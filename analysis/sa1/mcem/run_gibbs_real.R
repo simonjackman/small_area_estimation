@@ -1,0 +1,64 @@
+# Fit gibbs_sa1() to the real Wentworth data, one chain per process.
+#
+# surface = "linear": intercept + 4 standardised covariates
+# surface = "spline": intercept + natural cubic spline (up to 2 interior knots at the
+#                     terciles) of each covariate, columns standardised
+#
+# Chains start from different scales of Sigma and Omega so that agreement across
+# chains is informative about convergence.
+#
+# Run:  Rscript analysis/sa1/mcem/run_gibbs_real.R surface chain [n_iter] [n_warmup] [thin]
+
+suppressMessages(library(here))
+source(here("analysis/sa1/mcem/gibbs_sa1.R"))
+gs_load_so()
+
+args     <- commandArgs(trailingOnly = TRUE)
+surface  <- args[1]
+chain    <- as.integer(args[2])
+n_iter   <- if (length(args) >= 3) as.integer(args[3]) else 20000L
+n_warmup <- if (length(args) >= 4) as.integer(args[4]) else 5000L
+thin     <- if (length(args) >= 5) as.integer(args[5]) else 10L
+out_dir  <- here("analysis/sa1/mcem/gibbs_real")
+dir.create(out_dir, showWarnings = FALSE)
+
+gs_design <- function(Z, surface) {
+  if (surface == "linear") return(Z)
+  X <- Z[, -1, drop = FALSE]
+  S <- do.call(cbind, lapply(seq_len(ncol(X)), function(j) {
+    x  <- X[, j]
+    # skewed covariates can have terciles tied with the minimum; keep distinct interior knots only
+    kn <- unique(quantile(x, c(1 / 3, 2 / 3)))
+    kn <- kn[kn > min(x) & kn < max(x)]
+    s  <- splines::ns(x, knots = kn)
+    colnames(s) <- paste0(colnames(X)[j], "_ns", seq_len(ncol(s)))
+    s
+  }))
+  Zs <- cbind(intercept = 1, scale(S))
+  stopifnot(qr(Zs)$rank == ncol(Zs))
+  Zs
+}
+
+b <- readRDS(here("analysis/sa1/model_data_bundle.rds"))
+parties <- c(setdiff(colnames(b$V_counts), "Teal"), "Teal")
+Z   <- gs_design(b$Z_with_intercept, surface)
+dat <- gs_data(b$A_raw, b$V_counts[, parties], Z, b$venue_type)
+cat(sprintf("%s  surface = %s (%d columns, condition number %.0f), chain %d, %d sweeps\n",
+            format(Sys.time(), "%H:%M:%S"), surface, ncol(Z), kappa(crossprod(Z), exact = TRUE), chain, n_iter))
+
+set.seed(c(1873L, 5526L, 2947L, 8061L)[chain] + (surface == "spline") * 17L)
+t0 <- Sys.time()
+f  <- gibbs_sa1(dat, n_iter = n_iter, n_warmup = n_warmup, thin = thin,
+                init_scale = c(0.3, 1, 2, 4)[chain], verbose = max(1L, n_iter %/% 10L))
+secs <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
+
+q <- function(a) list(mean = apply(a, c(2, 3), mean), lo = apply(a, c(2, 3), quantile, 0.025),
+                      hi = apply(a, c(2, 3), quantile, 0.975))
+saveRDS(list(
+  surface = surface, chain = chain, n_iter = n_iter, n_warmup = n_warmup, thin = thin,
+  seconds = secs, design_cols = colnames(Z), parties = parties, n_k = dat$n_k,
+  realised = f$realised, latent = q(f$latent), g_mean = Z %*% apply(f$B, c(2, 3), mean),
+  Sigma = f$Sigma, Omega = f$Omega, Delta = f$Delta, B = f$B,
+  trace = f$trace, accept = f$accept, tune = f$tune, prior = f$prior
+), file.path(out_dir, sprintf("%s_chain%d.rds", surface, chain)))
+cat(sprintf("%s  done in %.0f s\n", format(Sys.time(), "%H:%M:%S"), secs))

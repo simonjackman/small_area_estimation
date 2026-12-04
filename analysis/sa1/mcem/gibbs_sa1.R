@@ -204,7 +204,8 @@ gs_update_par <- function(st, par, dat, prior, tune) {
 
 gibbs_sa1 <- function(dat, n_iter = 6000L, n_warmup = 2000L, thin = 5L,
                       prior = list(nu0 = NULL, sd_sigma = 0.5, sd_omega = 0.5),
-                      n_table_sweeps = 3L, init_table_sweeps = 50L, verbose = 500L) {
+                      n_table_sweeps = 3L, init_table_sweeps = 50L, verbose = 500L,
+                      init_scale = 1) {   # multiplies the starting SDs of Sigma and Omega (overdispersed chains)
   gs_load_so()
   Pm1 <- dat$P - 1L
   # inverse-Wishart priors with mean sd^2 * I and the fewest degrees of freedom that give a finite mean
@@ -217,8 +218,8 @@ gibbs_sa1 <- function(dat, n_iter = 6000L, n_warmup = 2000L, thin = 5L,
   prae <- Bm %*% (dat$V / rowSums(dat$V)); prae <- (prae + 1e-3) / rowSums(prae + 1e-3)
   eta0 <- unname(log(prae[, -dat$P, drop = FALSE] / prae[, dat$P]))
   B0 <- solve(crossprod(dat$Z), crossprod(dat$Z, eta0))
-  par <- list(B = B0, g = dat$Z %*% B0, Sigma = diag(prior$sd_sigma^2, Pm1),
-              Omega = diag(prior$sd_omega^2, Pm1), Delta = matrix(0, Pm1, dat$nv))
+  par <- list(B = B0, g = dat$Z %*% B0, Sigma = diag((init_scale * prior$sd_sigma)^2, Pm1),
+              Omega = diag((init_scale * prior$sd_omega)^2, Pm1), Delta = matrix(0, Pm1, dat$nv))
   st <- list(eta_k = eta0, eta_jk = eta0[dat$ck, , drop = FALSE], y = gs_init_tables(dat))
   st$y <- .Call("table_swap_sweeps", st$y, log(gs_softmax(st$eta_jk)), dat$start,
                 as.integer(init_table_sweeps))
