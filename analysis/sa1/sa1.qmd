@@ -704,6 +704,63 @@ Liberal support is strongest in a cluster in the north-east of the electorate, s
 
 :::
 
+:::: {.content-visible when-format="pdf"}
+
+Distinct geographic patterns in political support are clear across Wentworth.   The map in @fig-wentworth-map shows the location of polling places.   The size of each circle is proportional to the turnout recorded at the corresponding polling place and shading indicates the Teal share of the vote; note the popularity of postal voting and early voting at pre-poll voting centres (PPVCs).   Division-wide, "at large" methods of turning out (postal voting, declaration pre-polls, absentee voting) and smaller, mobile polling units (catering to hospitals, aged care facilities, prisons) without a fixed geographic location are plotted in a column on the right-hand side of the map.
+
+Liberal support is strongest in a cluster in the north-east of the electorate, spanning Dover Heights, Rose Bay, Vaucluse and Watsons Bay.  Liberal support falls to below 20% in the east of the electorate (Surry Hills, Darlinghurst, Woolloomooloo, Kings Cross).  The winning incumbent Teal, Allegra Spender, polled strongly almost everywhere, winning/tying a plurality of first preference votes at 42 out of 64 polling places, with her best results in two clusters, one in Paddington and the other around the beach suburbs of Bondi and Bronte.  Labor and Green support is strongest in the western edge of the Wentworth, added to division in a redistribution^[Or redistricting, in American parlance.] from the division of Sydney, a Labor Party stronghold.
+
+::: {#fig-wentworth-map}
+
+```{r}
+#| label: wentworth-map-static
+#| eval: !expr knitr::is_latex_output()
+#| fig-width: 6.5
+#| fig-height: 5.2
+map_sa1 <- st_read(here("data/2025/wentworth/sa1_wentworth_shp.json"), quiet = TRUE)
+map_div <- st_read(here("data/2025/wentworth/wentworth_shp.json"), quiet = TRUE)
+map_pp  <- st_read(here("data/2025/wentworth/pp_wentworth.json"), quiet = TRUE)
+map_pp <- map_pp |>
+  mutate(
+    lon = st_coordinates(map_pp)[, 1],
+    lat = st_coordinates(map_pp)[, 2],
+    at_large = premises_name == "At large or no single location"
+  ) |>
+  st_drop_geometry()
+
+map_bb   <- st_bbox(map_sa1)
+map_xlim <- c(151.196, max(map_pp$lon[map_pp$at_large]) + 0.12)
+map_ylim <- c(map_bb[["ymin"]] - 0.004, map_bb[["ymax"]] + 0.004)
+
+ggplot() +
+  geom_sf(data = map_sa1, fill = "grey96", colour = "grey80", linewidth = 0.1) +
+  geom_sf(data = map_div, fill = NA, colour = "grey20", linewidth = 0.4) +
+  geom_point(
+    data = map_pp,
+    aes(x = lon, y = lat, size = votes_total_pp, fill = Teal),
+    shape = 21, colour = "grey20", alpha = 0.85
+  ) +
+  geom_text(
+    data = filter(map_pp, at_large),
+    aes(x = lon, y = lat, label = pp_nm),
+    size = 2.2, nudge_x = 0.007, hjust = 0
+  ) +
+  scale_size_area(max_size = 9, labels = scales::comma, name = "Turnout") +
+  scale_fill_gradient(
+    low = "white", high = "#2a9d9f",
+    labels = scales::label_percent(accuracy = 1), name = "Teal share"
+  ) +
+  coord_sf(xlim = map_xlim, ylim = map_ylim) +
+  theme_void(base_size = 9) +
+  theme(legend.position = "bottom", legend.box = "vertical")
+```
+
+Map of the electoral division of Wentworth, showing the locations of polling places.  Circle area is proportional to turnout; shading shows the Teal share of the vote at each polling place.  Grey lines are SA1 boundaries.  At-large methods of voting (e.g., postal voting, declaration pre-polls, absentee voting) and small, mobile polling places have no fixed geographic location and are plotted in a column to the right of the map.  A small number of polling places used by Wentworth voters lie just outside the division.
+
+:::
+
+::::
+
 ```{r}
 #| eval: false
 #| label: geo-coded-pp
@@ -2414,6 +2471,33 @@ Choropleth map of Wentworth SA1s coloured by estimated vote share. Select party 
 ::::
 
 :::::
+
+:::: {.content-visible when-format="pdf"}
+
+@fig-wentworth-choropleth maps the mean of the sampled SA1-level vote shares for the Teal and Liberal candidates under each of the two algorithms.
+
+```{r}
+#| label: fig-wentworth-choropleth
+#| eval: !expr knitr::is_latex_output()
+#| fig-width: 6.5
+#| fig-height: 6.5
+#| fig-cap: "Choropleth maps of Wentworth SA1s shaded by estimated vote share (mean of Monte Carlo samples) for the Teal and Liberal candidates, under sequential multivariate hypergeometric (SMH) sampling and uniform sampling from the set of feasible tables.  A common colour scale is used across the four panels."
+st_read(here("data/2025/wentworth/sa1_wentworth_shp.json"), quiet = TRUE) |>
+  select(SA1) |>
+  inner_join(
+    combined |> filter(party %in% c("Teal", "LP")),
+    by = "SA1"
+  ) |>
+  mutate(party = factor(party, levels = c("Teal", "LP"), labels = c("Teal", "Liberal"))) |>
+  ggplot() +
+  geom_sf(aes(fill = mean), colour = "grey60", linewidth = 0.05) +
+  facet_grid(party ~ estimator) +
+  scale_fill_viridis_c(labels = scales::label_percent(accuracy = 1), name = "Vote share") +
+  theme_void(base_size = 9) +
+  theme(legend.position = "bottom")
+```
+
+::::
 
 A graphical comparison of the two sets of $\theta_{kp}$ estimates (means of the respective Monte Carlo samples) appears in @fig-smh-vs-uniform-means.  The SMH algorithm produces estimates of SA1-level vote shares $\theta_{kp}$ that are generally more homogeneous across SA1s than those produced by uniform sampling, which assigns greater weight to more heterogenous SA1-by-polling-place vote distributions and hence more heterogeneous SA1-level vote shares.  The difference in homogeneity is particularly pronounced for larger parties, and in more populous SA1s that route turnout to more polling places.  This is especially the case for estimates of Teal support, that range from around 30% to 45% for the PRAE, but from 20% to 60% for the uniform sampling algorithm.  In these cases the more homogenous SA1-by-polling place vote distributions produced by the SMH algorithm generates homogeneity at the SA1 level, or an under-sampling of lop-sided distributions of voter support at the SA1 level relative to the uniform sampling algorithm.  
 

@@ -346,6 +346,49 @@ I-projection, existence, uniqueness, convergence, BAN; Csiszár (1975) — geome
 
 ---
 
+## Session notes, 4 December 2026 (conference PDF push)
+
+**State of the paper.** `analysis/sa1/sa1.qmd` renders to PDF (`docs/analysis/sa1/sa1.pdf`).
+Render with `PATH="/Library/TeX/texbin:$PATH" quarto render sa1.qmd --to pdf` from `analysis/sa1`.
+OJS chunks are wrapped in `content-visible when-format="html"`; PDF gets `kable` tables and
+static `ggplot`/`sf` maps. The hierarchical-model section (after "Introducing SA1-level
+covariates") is still a stub, and there is no conclusion.
+
+**Machines.** The laptop (M1 Max, 10 cores) has no `cmdstanr` for R 4.7 and no CmdStan 2.38;
+the compiled Stan binaries in `analysis/sa1/` were built elsewhere. Stan fits saved in June were
+never written to disk.
+
+**Shared inputs.** `analysis/sa1/prep_model_data.R` builds `model_data_bundle.rds`
+(A_raw, V_counts in original column order, Z_with_intercept, venue_type).
+
+**Column order of the current MCEM fit.** `mcem_fit.RData` was fitted with Teal as the last
+(reference) column: IND, GRN, ON, LP, ALP, INF, Teal. `fit$Theta_k` has no column names.
+`fit$Eta_k` is the random-forest fitted surface (OOB predictions), so `Theta_k` is a pure
+covariate prediction, and `fit$sigma` is small (diagonal about 0.007 to 0.017).
+
+**`mcem_uncertainty_shrinkage()` discards its E-step.** It returns only
+`softmax(Eta_k + N(0, Sigma))`. Regenerated draws: `mcem/regen_uncertainty_shrinkage.R` ->
+`mcem/mcem_uncertainty_shrinkage.RData` (also keeps the margin-constrained imputed shares).
+
+**Interval widths for Teal (median 95% width across SA1s, percentage points).**
+MCEM shrinkage draw 6, MCEM constrained imputation 8, uniform (Burnside) sampler 37,
+Stan scalar Teal model 66 (realised share) / 70 (`inv_logit(alpha_k)`).
+The MCEM intervals exclude parameter uncertainty. The Stan Teal model is *wider* than the
+uniform sampler, so it does not support the abstract's "tighter credible bounds" claim.
+
+**Stan Teal model, refit 4 Dec.** 4 chains x (1000 + 1000), adapt_delta 0.95, CmdStan 2.38:
+4.3 to 6.5 minutes per chain on the laptop, no divergences, max rhat 1.005.
+sigma 0.83 (95% 0.06 to 1.81), omega 1.56, venue offsets PPVC -0.09, postal -0.35, absent -0.85.
+`theta_k = inv_logit(alpha_k)` is a latent ordinary-venue share: its turnout-weighted mean is
+0.333 against an observed 0.355. The realised SA1 share is the turnout-weighted mean of
+`theta_jk` (reproduces 0.355). Outputs in `analysis/sa1/stan_output/`; rerun with
+`analysis/sa1/run_teal_stan.R` (needs cmdstanr).
+
+**Burnside coverage of MCEM point estimates.** 93% of SA1-party cells overall; LP 81%, GRN 86%,
+ALP 88%, Teal 98%.
+
+---
+
 ## Output
 
 ```r

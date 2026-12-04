@@ -198,10 +198,10 @@
 \usepackage{amsthm}
 \theoremstyle{plain}
 \newtheorem{proposition}{Proposition}[section]
-\theoremstyle{definition}
-\newtheorem{definition}{Definition}[section]
 \theoremstyle{plain}
 \newtheorem{algorithm}{Algorithm}[section]
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
 \theoremstyle{remark}
 \AtBeginDocument{\renewcommand*{\proofname}{Proof}}
 \newtheorem*{remark}{Remark}
@@ -239,7 +239,7 @@
 
 \title{Spatial disaggregation of vote shares for Australian elections}
 \author{Simon Jackman}
-\date{3:10PM 4 December 2026}
+\date{3:26PM 4 December 2026}
 \begin{document}
 \maketitle
 \begin{abstract}
@@ -658,6 +658,49 @@ the southern shore of Sydney Harbour to the east of the Sydney CBD
 also includes less wealthy and more diverse neighbourhoods such as Bondi
 Junction, Darlinghurst, Woolloomooloo, East Sydney and parts of Randwick
 and Clovelly.
+
+Distinct geographic patterns in political support are clear across
+Wentworth. The map in Figure~\ref{fig-wentworth-map} shows the location
+of polling places. The size of each circle is proportional to the
+turnout recorded at the corresponding polling place and shading
+indicates the Teal share of the vote; note the popularity of postal
+voting and early voting at pre-poll voting centres (PPVCs).
+Division-wide, ``at large'' methods of turning out (postal voting,
+declaration pre-polls, absentee voting) and smaller, mobile polling
+units (catering to hospitals, aged care facilities, prisons) without a
+fixed geographic location are plotted in a column on the right-hand side
+of the map.
+
+Liberal support is strongest in a cluster in the north-east of the
+electorate, spanning Dover Heights, Rose Bay, Vaucluse and Watsons Bay.
+Liberal support falls to below 20\% in the east of the electorate (Surry
+Hills, Darlinghurst, Woolloomooloo, Kings Cross). The winning incumbent
+Teal, Allegra Spender, polled strongly almost everywhere, winning/tying
+a plurality of first preference votes at 42 out of 64 polling places,
+with her best results in two clusters, one in Paddington and the other
+around the beach suburbs of Bondi and Bronte. Labor and Green support is
+strongest in the western edge of the Wentworth, added to division in a
+redistribution\sidenote{\footnotesize Or redistricting, in American parlance.} from
+the division of Sydney, a Labor Party stronghold.
+
+\begin{figure}
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{sa1_files/figure-pdf/wentworth-map-static-1.pdf}}
+
+}
+
+\caption{\label{fig-wentworth-map}Map of the electoral division of
+Wentworth, showing the locations of polling places. Circle area is
+proportional to turnout; shading shows the Teal share of the vote at
+each polling place. Grey lines are SA1 boundaries. At-large methods of
+voting (e.g., postal voting, declaration pre-polls, absentee voting) and
+small, mobile polling places have no fixed geographic location and are
+plotted in a column to the right of the map. A small number of polling
+places used by Wentworth voters lie just outside the division.}
+
+\end{figure}%
 
 Postal votes (11.5\% of turnout) draw from across the entire electorate.
 Four large PPVCs account for another 29\% of turnout. 55\% of
@@ -1550,6 +1593,26 @@ levels such that the mean of the SMH algorithm's output is
 indistinguishable from the PRAE (per Proposition~\ref{prp-prae-smh}). We
 normalise the output such that vote shares for the parties are with
 respect to the formal vote, leaving informal vote shares unnormalised.
+
+Figure~\ref{fig-wentworth-choropleth} maps the mean of the sampled
+SA1-level vote shares for the Teal and Liberal candidates under each of
+the two algorithms.
+
+\begin{figure}
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{sa1_files/figure-pdf/fig-wentworth-choropleth-1.pdf}}
+
+}
+
+\caption{\label{fig-wentworth-choropleth}Choropleth maps of Wentworth
+SA1s shaded by estimated vote share (mean of Monte Carlo samples) for
+the Teal and Liberal candidates, under sequential multivariate
+hypergeometric (SMH) sampling and uniform sampling from the set of
+feasible tables. A common colour scale is used across the four panels.}
+
+\end{figure}%
 
 A graphical comparison of the two sets of \(\theta_{kp}\) estimates
 (means of the respective Monte Carlo samples) appears in
