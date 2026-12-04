@@ -1,7 +1,7 @@
 ---
 title: "Spatial disaggregation of vote shares for Australian elections"
 title-block-banner: true
-description: |
+description: &abstract |
   Australian electoral authorities publish (a) tabulations of votes at polling places (PPs) and (b) a routing matrix of voter turnout counts linking SA1s (Statistical Area 1, clusters of about 250 adult citizens) to polling places. Analysts frequently link these two sources of data to estimate vote shares at the SA1 level, to better understand the geographic spread and demographic profile of voters' preferences and to support campaign resource allocation. But there is little to no methodological guidance for this problem. The "PP-to-SA1" problem is ill-posed, admitting no unique solution. The feasible solutions form a high-dimensional polytope.  The concentration of voter turnout at a small number of early voting centres (PPVCs) and via postal voting makes a wide range of SA1-level estimates compatible with the data.  The commonly used proportional reverse allocation estimator (PRAE) rests on an untenable assumption that conditional on turning out at a given polling place, vote shares are invariant over the originating SA1s. The concentration of turnout on PPVCs and division-wide postal or absentee voting almost surely violates this assumption, inducing SA1-level estimates that are overly homogeneous. I highlight a variety of statistical and mathematical facets of this problem — drawing connections to ecological inference, operations research, and the algebraic statistics programme pioneered by Diaconis and collaborators — some of them quite subtle. Empirical examples from the 2025 Federal election animate the discussion, concluding with a Bayesian hierarchical model incorporating SA1-level Census data, inducing tighter credible bounds on SA1-level vote share estimates than existing methods.
    
 date: now
@@ -26,7 +26,14 @@ format:
     include-after-body:
       - file: js/accent-hack.js
       - file: js/appendix-toc.html
-  pdf: default
+  pdf:
+    abstract: *abstract
+    number-sections: true
+    include-in-header:
+      text: |
+        % Latin Modern has no Greek; fall back to New Computer Modern for those glyphs
+        \directlua{luaotfload.add_fallback("greekfb", {"file:NewCM10-Regular.otf:mode=node;"})}
+        \setmainfont{Latin Modern Roman}[RawFeature={fallback=greekfb}]
 ---
 \newcommand{\prae}{\hat{\boldsymbol{\theta}}^{\text{PRAE}}_p}
 \newcommand{\PRAE}{\hat{\boldsymbol{\Theta}}^{\text{PRAE}}}
@@ -46,8 +53,6 @@ format:
 \newcommand{\bfv}{\mathbf{v}}
 \newcommand{\bfV}{\mathbf{V}}
 \newcommand{\bfZ}{\mathbf{Z}}
-\renewcommand{\neq}{\mathrel{\mkern0mu\not\mkern2mu=}}
-\DeclareMathOperator*{\argmin}{arg\,min}
 
 ```{=html}
 <style>
@@ -153,6 +158,8 @@ div.algorithm {
 
 </style>
 ```
+::: {.content-visible when-format="html"}
+
 ```{ojs}
 geo = require("geotoolbox@latest")
 import {Legend, Swatches} from "@d3/color-legend"
@@ -161,6 +168,8 @@ d3 = require("d3@7", "d3-regression@1")
 polyOpacity = 0.7;
 margin = ({ top: 60, right: 60, bottom: 20, left: 20 })
 ```
+
+:::
 
 ```{r}
 #| label: setup-load-sa1-data
@@ -491,6 +500,8 @@ tab <- s90b_public %>%
 ojs_define(tab_ojs = tab)
 ```
 
+:::: {.content-visible when-format="html"}
+
 ```{ojs}
 tab_spread = transpose(tab_ojs)
 ```
@@ -530,6 +541,25 @@ Sparsity of SA1 turnout across polling places. Source: AEC SA1 file, 2025 federa
 
 :::
 
+::::
+
+:::: {.content-visible when-format="pdf"}
+
+```{r}
+#| label: tbl-sa1-spread
+#| tbl-cap: "Sparsity of SA1 turnout across polling places: cumulative share (%) of SA1 turnout accounted for by the first 20 polling places used by each SA1, in descending order of turnout; median and percentiles across SA1s. Source: AEC SA1 file, 2025 federal election."
+tab |>
+  filter(i <= 20) |>
+  mutate(across(c(q50, q05, q95), ~ sprintf("%.1f", 100 * .x))) |>
+  select(i, q50, q05, q95) |>
+  kbl(
+    col.names = c("Polling places", "Median", "5%", "95%"),
+    align = "c", booktabs = TRUE, linesep = ""
+  )
+```
+
+::::
+
 Two PPs typically account for about 60% of the voter turnout of a given
 SA1, and the three largest PPs typically account for about 75% of SA1
 turnout. A long tail of less utilized polling places is typically
@@ -560,6 +590,8 @@ tab <- s90b_public %>%
 
 ojs_define(pp_sa1_ojs=tab)
 ```
+
+:::: {.content-visible when-format="html"}
 
 ```{ojs}
 pp_sa1 = transpose(pp_sa1_ojs)
@@ -596,9 +628,28 @@ Inputs.table(pp_sa1, {
 })
 ```
 
-Sparisty of polling place turnout across SA1s. Source: AEC SA1 file, 2025 federal election.
+Sparsity of polling place turnout across SA1s. Source: AEC SA1 file, 2025 federal election.
 
 :::
+
+::::
+
+:::: {.content-visible when-format="pdf"}
+
+```{r}
+#| label: tbl-pp-spread
+#| tbl-cap: "Sparsity of polling place turnout across SA1s: cumulative share (%) of polling place turnout accounted for by selected numbers of SA1s, in descending order of contribution to polling place turnout; median and percentiles across polling places. Source: AEC SA1 file, 2025 federal election."
+tab |>
+  filter(i %in% c(1:10, 15, 20, 25, 32, 40, 50, 75, 100)) |>
+  mutate(across(c(q50, q05, q95), ~ sprintf("%.1f", 100 * .x))) |>
+  select(i, q50, q05, q95) |>
+  kbl(
+    col.names = c("SA1s", "Median", "5%", "95%"),
+    align = "c", booktabs = TRUE, linesep = ""
+  )
+```
+
+::::
 
 For half of all polling places, at least **six** SA1s are required to
 account for half of the turnout at the PP and more than **32** SA1s are
@@ -931,6 +982,8 @@ counts_long_concentrated <- s90b_public %>%
 
 ojs_define(count_long_ojs = counts_long_concentrated)
 ```
+
+:::: {.content-visible when-format="html"}
 
 ```{ojs}
 cdata = transpose(count_long_ojs)
@@ -1359,6 +1412,8 @@ map2 = {
  
 ```
 
+::::
+
 ::: {.content-visible when-format="html"}
 The popularity of pre-polling (early voting at PPVCs) and postal voting is also clearly apparent, the larger polling places displayed in @fig-wentworth-map. Postal votes (11.5% of turnout) draw from across the entire electorate.  Four large PPVCs account for another 29% of turnout.   55% of Wentworth's 2025 turnout is accounted for by just six PPVCs and two "at-large" methods of turning out (postals and declaration pre-polls).
 :::
@@ -1589,7 +1644,7 @@ We now have the necessary background to formally define the problem of estimatin
   
   - Let $\theta_{kp} = \tilde{\theta}_{kp} / n_k = \tilde{\theta}_{kp} / \sum_p \tilde{\theta}_{kp}$ be the unobserved share of vote in SA1 $k$ for candidate $p$.
 
-  - Similarly, let $\theta_{jkp}$ be the unobserved share of the vote for party/candidate $p$ cast at polling place $j$ by voters from SA1 $k$.  In the event that 
+  - Similarly, let $\theta_{jkp}$ be the unobserved share of the vote for party/candidate $p$ cast at polling place $j$ by voters from SA1 $k$.
 
   - Bold-faced notation denotes vectors and matrices of these quantities, subscripts denoting any relevant indexing.  For example:
 
@@ -1710,12 +1765,12 @@ $$
 $$ 
 which we operationalise with observed polling-place level vote shares $y_{jp}$.   We apply the law of total probability to recover an estimate of SA1-level vote shares
 $$
-\begin{align}
+\begin{aligned}
 \theta_{kp} = P(y = p | K = k) & = \sum_{j} P(y = p | J = j, K = k) P(J = j | K = k) \\
 & = \sum_{j} P(y = p | J = j, K = k ) P(J = j | K = k) \\
 & = \sum_{j} P(y =p | J = j) P(J = j | K = k) \\
 & = \sum_{j} y_{jp} \, B_{kj}
-\end{align}
+\end{aligned}
 $$ {#eq-Byp}
 where $\bfB = \{ B_{kj} \}$ is the matrix of reverse allocation probabilities defined in @def-reverse-allocation-probability.
 :::
@@ -1792,10 +1847,10 @@ tabData <- bounds  |>
     max_width = max(width),
     .by="party")
 
-kable(
+kbl(
   tabData, 
   col.names = c("Party", "Mean width", "Min width", "Max width"),
-  digits = 3, format.args = list(big.mark = ",")) |> 
+  digits = 3, format.args = list(big.mark = ","), booktabs = TRUE) |> 
   kableExtra::kable_styling()
 ```
 
@@ -1841,7 +1896,7 @@ and so the joint probability measure over the division-wide set of $J$ matrices 
 
 ## Sampling tables with fixed row and column sums
 
-Characterising the feasible set of tables with fixed row and column sums is a well-studied problem in operations research, with applications in transportation and logistics where the problem is known as the _transportion problem_  --- with a history dating back to at least the 1940s [@hitchcock1941; @kantorovich1942] --- and the feasible set is a _transportation polytope_.  Even determining the cardinality of the feasible set of tables is itself a difficult, open and active problem in combinatorial mathematics.^[The numbers get stupendously large very quickly.   For a 2 by 2 table with uniform row and column marginals of 2, there are just 3 feasible tables.   But consider a 3 by 9 table, with uniform row and column marginals of 99 and 33, respectively; $2.8 \times\ 10^21$ tables satisfy these row and column constraints [@canfield2010].  The tables $|\mathcal{K}_j| \times P$ tables in this context are usually _much_ larger than this.]
+Characterising the feasible set of tables with fixed row and column sums is a well-studied problem in operations research, with applications in transportation and logistics where the problem is known as the _transportion problem_  --- with a history dating back to at least the 1940s [@hitchcock1941; @kantorovich1942] --- and the feasible set is a _transportation polytope_.  Even determining the cardinality of the feasible set of tables is itself a difficult, open and active problem in combinatorial mathematics.^[The numbers get stupendously large very quickly.   For a 2 by 2 table with uniform row and column marginals of 2, there are just 3 feasible tables.   But consider a 3 by 9 table, with uniform row and column marginals of 99 and 33, respectively; $2.8 \times 10^{21}$ tables satisfy these row and column constraints [@canfield2010].  The tables $|\mathcal{K}_j| \times P$ tables in this context are usually _much_ larger than this.]
 
 Listing every feasible table is itself not feasible.   But statistical exploration of the space of feasible tables, via Monte Carlo sampling, _is_ feasible.  This too is a problem with a long history is statistics and mathematics, say in deriving the distributions of test statistics computed on contingency tables [@diaconis1985].   Monte Carlo exploration ---  randomly "filling in" a contingency table given its row and column marginals --- would seem an uncontroversial task, but there is no guarantee that the generated tables represent are being sampled uniformly from the feasible set of tables [@diaconis1998; @chenSequentialMonteCarlo2005].  For instance, consider the following algorithm for sampling $\bfZ_j$, a matrix with row sums given by the SA1 allocations $\tilde{\bfA}_j$ and column sums given by the observed vote counts $\bfV_j$ at polling place $j$:
 
@@ -1903,12 +1958,14 @@ V_{jp} / n_j$.  Since the $J$ polling-place subproblems are independent under
 the additivity decomposition, linearity of expectation gives:
 
 $$
+\begin{aligned}
 E_{\mathrm{SMH}}\!\left[\theta_{kp}\right]
-  = \frac{1}{n_k}\sum_j E_{\mathrm{SMH}}\!\left[V_{jkp}\right]
-  = \frac{1}{n_k}\sum_j \tilde{A}_{jk} \cdot \frac{V_{jp}}{n_j}
-  = \sum_j \frac{\tilde{A}_{jk}}{n_k} \cdot \frac{V_{jp}}{n_j}
+  &= \frac{1}{n_k}\sum_j E_{\mathrm{SMH}}\!\left[V_{jkp}\right]
+  = \frac{1}{n_k}\sum_j \tilde{A}_{jk} \cdot \frac{V_{jp}}{n_j} \\[4pt]
+  &= \sum_j \frac{\tilde{A}_{jk}}{n_k} \cdot \frac{V_{jp}}{n_j}
   = \sum_j B_{kj} Y_{jp}
   \;=\; \widehat{\theta}^{\,\mathrm{PRAE}}_{kp}
+\end{aligned}
 $$
 (recalling the definition of the PRAE in @eq-Byp),
 where $B_{kj} = \tilde{A}_{jk}/n_k$ and $Y_{jp} = V_{jp}/n_j$.  The PRAE 
@@ -2004,6 +2061,8 @@ plotData_hist <-
 ojs_define(combined_ojs = combined)
 ojs_define(plotData_hist_ojs = plotData_hist)
 ```
+
+::::: {.content-visible when-format="html"}
 
 ```{ojs}
 // ── data ──────────────────────────────────────────────────────────────
@@ -2354,6 +2413,8 @@ Choropleth map of Wentworth SA1s coloured by estimated vote share. Select party 
 
 ::::
 
+:::::
+
 A graphical comparison of the two sets of $\theta_{kp}$ estimates (means of the respective Monte Carlo samples) appears in @fig-smh-vs-uniform-means.  The SMH algorithm produces estimates of SA1-level vote shares $\theta_{kp}$ that are generally more homogeneous across SA1s than those produced by uniform sampling, which assigns greater weight to more heterogenous SA1-by-polling-place vote distributions and hence more heterogeneous SA1-level vote shares.  The difference in homogeneity is particularly pronounced for larger parties, and in more populous SA1s that route turnout to more polling places.  This is especially the case for estimates of Teal support, that range from around 30% to 45% for the PRAE, but from 20% to 60% for the uniform sampling algorithm.  In these cases the more homogenous SA1-by-polling place vote distributions produced by the SMH algorithm generates homogeneity at the SA1 level, or an under-sampling of lop-sided distributions of voter support at the SA1 level relative to the uniform sampling algorithm.  
 
 ```{r}
@@ -2479,7 +2540,7 @@ tabData <- bind_rows(
 ```{r}
 #| label: tbl-smh-vs-uniform-top-bottom
 #| tbl-cap: "Comparison of SA1-level vote share estimates ($\\theta_{kp}$) in Wentworth, generated by the proportional reverse allocation estimator (PRAE) --- corresponding to the expected values of the sequential multivariate hypergeometric sampling ([Algorithm @alg-sequential-multivariate-hypergeometric-sampling]) --- and uniform sampling from the set of feasible tables using the algorithm of @diaconisRandomSamplingContingency2025, for the three SA1s with the highest and lowest estimated vote shares for each of the three largest vote getters in Wentworth.  The table reports the mean and 95% credible intervals for the SA1-level vote share estimates for each of the two algorithms, along with the SA1's turnout."
-tabData |>
+tabOut <- tabData |>
   mutate(
     ci_u   = paste0("[", scales::percent(lo_burnside, accuracy = 0.1),
                     ", ", scales::percent(hi_burnside, accuracy = 0.1), "]"),
@@ -2488,7 +2549,25 @@ tabData |>
     mean_burnside = scales::percent(mean_burnside, accuracy = 0.1),
     mean_smh      = scales::percent(mean_smh,      accuracy = 0.1)
   ) |>
-  select(SA1, n_k, mean_burnside, ci_u, mean_smh, ci_smh) |>
+  select(SA1, n_k, mean_burnside, ci_u, mean_smh, ci_smh)
+
+if (knitr::is_latex_output()) {
+  # HTML-specific markup (<sub>, CSS) in the HTML branch below does not survive LaTeX
+  tabOut |>
+    kbl(
+      col.names = c("SA1", "Turnout", "Mean", "95% CI", "Mean", "95% CI"),
+      align     = c("c", "r", "r", "c", "r", "c"),
+      booktabs  = TRUE, linesep = ""
+    ) |>
+    kable_styling(font_size = 8) |>
+    add_header_above(c(" " = 2, "Uniform" = 2, "SMH" = 2)) |>
+    pack_rows("Teal: highest 3",  1,  3) |>
+    pack_rows("Teal: lowest 3",   4,  6) |>
+    pack_rows("LP: highest 3",    7,  9) |>
+    pack_rows("LP: lowest 3",    10, 12) |>
+    pack_rows("ALP: highest 3",  13, 15) |>
+    pack_rows("ALP: lowest 3",   16, 18)
+} else tabOut |>
   kbl(
     col.names = c("SA1", "n<sub>k</sub>", "Mean", "95% CI", "Mean", "95% CI"),
     align     = c("c", "r", "r", "c", "r", "c"),
@@ -2780,8 +2859,8 @@ allowing for the possibility that SA1-level vote shares are correlated with SA1-
 
 ## IPF step
 
-\begin{proposition}[IPF computes the constrained conditional mean]
-\label{prop:ipf-conditional-mean}
+::: {#prp-ipf-conditional-mean}
+**IPF computes the constrained conditional mean.**
 Fix polling place $j$ with active SA1s $\mathcal{K}_j$ and let the latent
 cell counts arise from independent multinomials
 $\mathbf{y}_{jk} \sim \mathrm{Multinomial}(\boldsymbol{\theta}_{jk}, n_{jk})$,
@@ -2792,7 +2871,7 @@ conditional likelihood subject to the margins --- equivalently, the table
 $\mathbf{M}^\ast = (M^\ast_{kp})$ minimising the $I$-divergence from the seed,
 $$
   \mathbf{M}^\ast
-  = \argmin_{\mathbf{M} \in \mathcal{T}(\mathbf{n}_{j\cdot}, \mathbf{V}_{j\cdot})}
+  = \operatorname*{arg\,min}_{\mathbf{M} \in \mathcal{T}(\mathbf{n}_{j\cdot}, \mathbf{V}_{j\cdot})}
     \sum_{k \in \mathcal{K}_j}\sum_{p=1}^{P}
     M_{kp}\log\frac{M_{kp}}{n_{jk}\theta_{jkp}},
 $$ {#eq-i-projection}
@@ -2804,21 +2883,20 @@ given the margins.  The minimiser exists, is unique, and is obtained as the
 limit of iterative proportional fitting (IPF): alternately rescaling the rows
 to match $n_{jk}$ and the columns to match $V_{jp}$.  The resulting estimates
 are best asymptotically normal (BAN).
-\end{proposition}
+:::
 
-\noindent
-The $I$-projection characterisation is due to \citet{ireland1968}, who
+The $I$-projection characterisation is due to @ireland1968, who
 establish existence, uniqueness, convergence of the IPF iteration, and the
-BAN property of the resulting estimates.  \citet{csiszar1975} develops the
+BAN property of the resulting estimates.  @csiszar1975 develops the
 underlying geometry: the $I$-projection onto a convex set of tables satisfies
 a Pythagorean-type identity analogous to that for Euclidean projection, but
 with the (asymmetric) $I$-divergence in place of squared Euclidean distance.
-We emphasise that IPF minimises $I$-divergence, \emph{not} squared Euclidean
+We emphasise that IPF minimises $I$-divergence, _not_ squared Euclidean
 distance; the two yield different projections, corresponding respectively to
 the conditional mean of the cell counts under a multinomial and under a
 Gaussian model.  Because the cell counts are multinomial, the $I$-projection
 is the appropriate one, and IPF is its computation.  The IPF algorithm itself
-originates with \citet{deming1940}.
+originates with @deming1940.
 
 
 
@@ -2887,6 +2965,8 @@ bad_rows_data <- y |>
 ojs_define(bad_rows_raw = bad_rows_data)
 ```
 
+:::: {.content-visible when-format="html"}
+
 ```{ojs}
 bad_rows = transpose(bad_rows_raw)
 ```
@@ -2922,6 +3002,31 @@ Inputs.table(bad_rows, {
 Discrepancies between polling place turnout counts and polling-place turnout implied by the AEC's SA1-to-polling place files, division of Wentworth, 2025 House of Representatives election.  Percentage discrepancies are computed relative to the polling place totals from the vote counts, so that a positive value indicates that the SA1 file implies a higher turnout than the vote counts, and a negative value indicates that the SA1 file implies a lower turnout than the vote counts.
 
 :::
+
+::::
+
+:::: {.content-visible when-format="pdf"}
+
+```{r}
+#| label: tbl-bad-rows
+#| tbl-cap: "Discrepancies between polling place turnout counts and polling-place turnout implied by the AEC's SA1-to-polling place files, division of Wentworth, 2025 House of Representatives election.  Polling places with no discrepancy are omitted.  Percentage discrepancies are computed relative to the polling place totals from the vote counts, so that a positive value indicates that the SA1 file implies a higher turnout than the vote counts."
+bad_rows_data |>
+  filter(delta != 0 | pp_nm == "Total") |>
+  mutate(
+    across(c(total, total_SA1_file, delta), ~ format(.x, big.mark = ",")),
+    delta_per = sprintf("%.2f\\%%", 100 * delta_per)
+  ) |>
+  kbl(
+    col.names = c("Polling place", "Results", "SA1 file",
+                  "$\\Delta$", "$\\Delta$ (\\%)"),
+    align = c("l", "r", "r", "r", "r"),
+    booktabs = TRUE, longtable = TRUE, linesep = "", escape = FALSE
+  ) |>
+  add_header_above(c(" " = 1, "Turnout" = 2, " " = 2)) |>
+  kable_styling(font_size = 8, latex_options = "repeat_header")
+```
+
+::::
 
 
 Overcounts of turnout relative to the election results are large in both both absolute and relative terms in "non-physical" polling places --- absentee voting, postal voting and declaration pre-polls --- and at some of the larger PPVCs.   Curiously, errors do not "cancel out" across the division: the SA1 file puts turnout at 113,640, 103 more than in the AEC's turnout tallies (the sum of formal and informal votes at each polling place).   In relative terms the division-wide discrepancy is small, less than 0.1% of turnout.   But the discrepancies do create issues when examining the structure and feasibility of finding _any_ solution to the forward equation @eq-forward, let alone characterizing and narrowing the set of solutions.   One "solution" might be to work with the _proportional_ allocation matrix defined in @def-allocation-probability, ignoring the mismatch between SA1-based turnout counts and polling place turnout counts, dividing each row of $\tilde{\mathbf{A}}$ by its (presumably incorrect) sum.   
@@ -3016,7 +3121,7 @@ Astar <- A_raw
 # Appendix B: Fréchet bounds under additivity and simplex constraints {#sec-frechet-bounds .appendix}
 
 ::: {#def-frechet-bounds}
-**Fréchet bounds under @eq-additivity.** The \emph{Fréchet bounds} on SA1-level vote shares $\theta_{kp}$
+**Fréchet bounds under @eq-additivity.** The _Fréchet bounds_ on SA1-level vote shares $\theta_{kp}$
 are the tightest interval $[L_{kp},\, U_{kp}]$ consistent with the
 additivity constraint @eq-additivity.  For each polling place
 $j$ at which SA1 $k$ is active ($A_{jk} > 0$), the contribution of
@@ -3026,18 +3131,18 @@ $A_{jk}\,\theta_{jkp} \geq Y_{jp} - (1 - A_{jk})$,
 yielding a per-polling-place feasible interval for $\theta_{jkp}$.
 Taking the intersection across all active polling places:
 $$
-\begin{align}
+\begin{aligned}
     L_{kp} &= \max_{j:\, A_{jk} > 0}\;
     \max\!\left(0,\;\frac{Y_{jp} - (1 - A_{jk})}{A_{jk}}\right) \\[4pt]
     U_{kp} &= \min_{j:\, A_{jk} > 0}\;
     \min\!\left(1,\;\frac{Y_{jp}}{A_{jk}}\right)
-\end{align}
+\end{aligned}
 $$ 
 
 :::
 
 
-The party-by-party bounds of Definition~\ref{def:frechet-bounds} treat
+The party-by-party bounds of @def-frechet-bounds treat
 each party $p$ independently, ignoring the cross-party constraint
 $\sum_p \theta_{kp} = 1$.  We now derive tighter bounds that
 incorporate the simplex constraint jointly across parties, while
@@ -3077,23 +3182,25 @@ Under the additivity constraint @eq-additivity-j, the joint
 feasible set for $\{\theta_{jkp}\}$ is the Cartesian product
 $\mathcal{F} = \prod_j \mathcal{F}_j$ where 
 $$
-\mathcal{F}_j = \left\{ \{\theta_{jkp}\}_{k \in \mathcal{K}_j} :
-    \sum_{k \in \mathcal{K}_j} A_{jk}\,\theta_{jkp} = Y_{jp}\; \forall\,p,\;
-    \sum_p \theta_{jkp} = 1,\; \theta_{jkp} \geq 0\;
-    \forall\, k \in \mathcal{K}_j \right\}
+\begin{aligned}
+\mathcal{F}_j = \Bigl\{ \{\theta_{jkp}\}_{k \in \mathcal{K}_j} :\;
+    & \textstyle\sum_{k \in \mathcal{K}_j} A_{jk}\,\theta_{jkp} = Y_{jp}\; \forall\,p, \\
+    & \textstyle\sum_p \theta_{jkp} = 1,\; \theta_{jkp} \geq 0\;
+    \forall\, k \in \mathcal{K}_j \Bigr\}
+\end{aligned}
 $$
 is the local feasible set at polling place $j$, involving only
 variables $\{\theta_{jkp}\}_{k \in \mathcal{K}_j}$.  The simplex-constrained
 bounds therefore decompose as:
 $$
-\begin{align}
+\begin{aligned}
     L^*_{kp} &= \sum_j B_{kj}\, L_{jkp},
     \qquad
-    L_{jkp} = \min_{\{\theta_{jk'p'}\} \in \mathcal{F}_j} \theta_{jkp}
+    L_{jkp} = \min_{\{\theta_{jk'p'}\} \in \mathcal{F}_j} \theta_{jkp} \\[4pt]
     U^*_{kp} &= \sum_j B_{kj}\, U_{jkp},
     \qquad
     U_{jkp} = \max_{\{\theta_{jk'p'}\} \in \mathcal{F}_j} \theta_{jkp}
-\end{align}
+\end{aligned}
 $$
 
 :::
@@ -3136,9 +3243,9 @@ variables and $P + |\mathcal{K}_j|$ equality constraints
 (additivity and simplex), and is solved $2 \times |\mathcal{K}_j|
 \times P$ times to bound each active SA1--party cell.  The local
 programs are independent and are solved in parallel.  For Wentworth,
-with a mean of approximately $\overline{|\mathcal{K}_j|} \approx$ `r round(Kj)` active SA1s per polling place, each local program involves on the order of $\overline{|\mathcal{K}_j|} \times P \approx `r round(Kj*P)` variables.
+with a mean of approximately $\overline{|\mathcal{K}_j|} \approx$ `r round(Kj)` active SA1s per polling place, each local program involves on the order of $\overline{|\mathcal{K}_j|} \times P \approx$ `r round(Kj*P)` variables.
 
-\paragraph{Uninformativeness for major parties.}
+_Uninformativeness for major parties._
 
 The bounds @eq-frechet-simplex-lower and @eq-frechet-simplex-upper are
 informative only when the observed polling place share $y_{jp}$ is
@@ -3150,7 +3257,7 @@ Specifically:
 $Y_{jp} > 1 - A_{jk}$ at some active polling place $j$ --- that is,
 the party's share at that polling place exceeds the complement of
 SA1 $k$'s allocation share.  This is a stringent condition: it
-requires the party to win an absolute majority of votes \emph{not}
+requires the party to win an absolute majority of votes _not_
 from SA1 $k$ at that polling place, which forces SA1 $k$ to have
 supplied at least some support.
 
@@ -3159,7 +3266,6 @@ $Y_{jp} < A_{jk}$ at some active polling place $j$ --- that is,
 the party's share is less than SA1 $k$'s contribution to that
 polling place's turnout.  This requires $Y_{jp}$ to be small and
 $A_{jk}$ to be large simultaneously.
-\end{itemize}
 
 In the Wentworth application, both conditions fail for the two
 largest vote-getters --- the Liberal Party (LP) and the Teal
@@ -3174,7 +3280,7 @@ The same obtains, to a lesser degree, for the ALP.
 
 The uninformativeness of the Fréchet bounds is a direct empirical
 consequence of the fundamental underdetermination of the inverse
-allocation problem characterised in Section~\ref{sec:identification}.
+allocation problem characterised in @sec-ill-posed.
 With $K = 433$ SA1s and $J = 63$ polling places, the null space
 of the allocation operator has dimension $(K-J)(P-1) = 2{,}220$,
 meaning that the polling place data --- even without the additional

@@ -12,7 +12,7 @@
 \usepackage{xcolor}
 \usepackage[left=1in,marginparwidth=2.0666666666667in,textwidth=4.1333333333333in,marginparsep=0.3in]{geometry}
 \usepackage{amsmath,amssymb}
-\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\setcounter{secnumdepth}{5}
 \usepackage{iftex}
 \ifPDFTeX
   \usepackage[T1]{fontenc}
@@ -67,46 +67,6 @@
 \fi
 \makeatother
 
-\usepackage{color}
-\usepackage{fancyvrb}
-\newcommand{\VerbBar}{|}
-\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
-\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
-% Add ',fontsize=\small' for more characters per line
-\usepackage{framed}
-\definecolor{shadecolor}{RGB}{241,243,245}
-\newenvironment{Shaded}{\begin{snugshade}}{\end{snugshade}}
-\newcommand{\AlertTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
-\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{#1}}
-\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.40,0.45,0.13}{#1}}
-\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
-\newcommand{\BuiltInTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{#1}}
-\newcommand{\CharTok}[1]{\textcolor[rgb]{0.13,0.47,0.30}{#1}}
-\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{#1}}
-\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{\textit{#1}}}
-\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{#1}}
-\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{\textbf{#1}}}
-\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
-\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
-\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{\textit{#1}}}
-\newcommand{\ErrorTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
-\newcommand{\ExtensionTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{#1}}
-\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
-\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.28,0.35,0.67}{#1}}
-\newcommand{\ImportTok}[1]{\textcolor[rgb]{0.00,0.46,0.62}{#1}}
-\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{#1}}
-\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{\textbf{#1}}}
-\newcommand{\NormalTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{#1}}
-\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{#1}}
-\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{#1}}
-\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
-\newcommand{\RegionMarkerTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{#1}}
-\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{#1}}
-\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.13,0.47,0.30}{#1}}
-\newcommand{\StringTok}[1]{\textcolor[rgb]{0.13,0.47,0.30}{#1}}
-\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.07,0.07,0.07}{#1}}
-\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.13,0.47,0.30}{#1}}
-\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{\textit{#1}}}
 
 \usepackage{longtable,booktabs,array}
 \newcounter{none} % for unnumbered tables
@@ -190,12 +150,16 @@
 \usepackage{float}
 \usepackage{colortbl}
 \usepackage{pdflscape}
-\usepackage{tabu}
+\usepackage{tabularx}
+\usepackage{xltabular}
 \usepackage{threeparttable}
 \usepackage{threeparttablex}
 \usepackage[normalem]{ulem}
 \usepackage{makecell}
 \usepackage{xcolor}
+% Latin Modern has no Greek; fall back to New Computer Modern for those glyphs
+\directlua{luaotfload.add_fallback("greekfb", {"file:NewCM10-Regular.otf:mode=node;"})}
+\setmainfont{Latin Modern Roman}[RawFeature={fallback=greekfb}]
 \KOMAoption{captions}{tablesignature}
 \makeatletter
 \@ifpackageloaded{caption}{}{\usepackage{caption}}
@@ -234,10 +198,10 @@
 \usepackage{amsthm}
 \theoremstyle{plain}
 \newtheorem{proposition}{Proposition}[section]
-\theoremstyle{plain}
-\newtheorem{algorithm}{Algorithm}[section]
 \theoremstyle{definition}
 \newtheorem{definition}{Definition}[section]
+\theoremstyle{plain}
+\newtheorem{algorithm}{Algorithm}[section]
 \theoremstyle{remark}
 \AtBeginDocument{\renewcommand*{\proofname}{Proof}}
 \newtheorem*{remark}{Remark}
@@ -258,6 +222,10 @@
 \usepackage{bookmark}
 \IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
 \urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
 \hypersetup{
   pdftitle={Spatial disaggregation of vote shares for Australian elections},
   pdfauthor={Simon Jackman},
@@ -271,9 +239,36 @@
 
 \title{Spatial disaggregation of vote shares for Australian elections}
 \author{Simon Jackman}
-\date{6:44PM 4 June 2026}
+\date{3:10PM 4 December 2026}
 \begin{document}
 \maketitle
+\begin{abstract}
+Australian electoral authorities publish (a) tabulations of votes at
+polling places (PPs) and (b) a routing matrix of voter turnout counts
+linking SA1s (Statistical Area 1, clusters of about 250 adult citizens)
+to polling places. Analysts frequently link these two sources of data to
+estimate vote shares at the SA1 level, to better understand the
+geographic spread and demographic profile of voters' preferences and to
+support campaign resource allocation. But there is little to no
+methodological guidance for this problem. The ``PP-to-SA1'' problem is
+ill-posed, admitting no unique solution. The feasible solutions form a
+high-dimensional polytope. The concentration of voter turnout at a small
+number of early voting centres (PPVCs) and via postal voting makes a
+wide range of SA1-level estimates compatible with the data. The commonly
+used proportional reverse allocation estimator (PRAE) rests on an
+untenable assumption that conditional on turning out at a given polling
+place, vote shares are invariant over the originating SA1s. The
+concentration of turnout on PPVCs and division-wide postal or absentee
+voting almost surely violates this assumption, inducing SA1-level
+estimates that are overly homogeneous. I highlight a variety of
+statistical and mathematical facets of this problem --- drawing
+connections to ecological inference, operations research, and the
+algebraic statistics programme pioneered by Diaconis and collaborators
+--- some of them quite subtle. Empirical examples from the 2025 Federal
+election animate the discussion, concluding with a Bayesian hierarchical
+model incorporating SA1-level Census data, inducing tighter credible
+bounds on SA1-level vote share estimates than existing methods.
+\end{abstract}
 
 \renewcommand*\contentsname{Table of contents}
 {
@@ -285,6 +280,9 @@
 \newcommand{\PRAE}{\hat{\boldsymbol{\Theta}}^{\text{PRAE}}}
 \newcommand{\bfTheta}{\boldsymbol{\Theta}}
 \newcommand{\bftheta}{\boldsymbol{\theta}}
+\newcommand{\bfbeta}{\boldsymbol{\beta}}
+\newcommand{\bfnu}{\boldsymbol{\nu}}
+\newcommand{\bfSigma}{\boldsymbol{\Sigma}}
 \newcommand{\AB}{\mathbf{A}\mathbf{B}}
 \newcommand{\bfA}{\mathbf{A}}
 \newcommand{\bfB}{\mathbf{B}}
@@ -296,18 +294,6 @@
 \newcommand{\bfv}{\mathbf{v}}
 \newcommand{\bfV}{\mathbf{V}}
 \newcommand{\bfZ}{\mathbf{Z}}
-\renewcommand{\neq}{\mathrel{\mkern0mu\not\mkern2mu=}}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{geo = require("geotoolbox@latest")}
-\NormalTok{import \{Legend, Swatches\} from "@d3/color{-}legend"}
-\NormalTok{import \{display\} from "@balazsbotond/object{-}visualization"}
-\NormalTok{d3 = require("d3@7", "d3{-}regression@1")}
-\NormalTok{polyOpacity = 0.7;}
-\NormalTok{margin = (\{ top: 60, right: 60, bottom: 20, left: 20 \})}
-\end{Highlighting}
-\end{Shaded}
 
 \section*{Summary}\label{summary}
 \addcontentsline{toc}{section}{Summary}
@@ -336,17 +322,15 @@
   In general, inferring SA1-level vote shares from PP-level results
   admits no unique solution, an instance of an \emph{ill-posed inverse
   problem} (Section~\ref{sec-ill-posed}). Absent assumptions or other
-  information, we might bound a range of equally plausible values for
-  SA1-level votes or induce a probability distribution over a set of
-  plausible values.
+  information, we might bound a range of plausible values for SA1-level
+  votes or induce a probability distribution over plausible values.
 \item
   Few practitioners recognize the ill-posed character of the
   ``PP-to-SA1'' problem, relying instead on a naïve approach for
-  recovering SA1-level vote shares (\textbf{?@sec-naive}) that not only
-  ignores the indeterminacy of the problem, but produces estimates that
-  are incompatible with observed election results
-  (\textbf{?@sec-inconsistency}), systematically understating geographic
-  heterogeneity in voting behaviour across SA1s.
+  recovering SA1-level vote shares (Section~\ref{sec-naive}) that not
+  only ignores the indeterminacy of the problem, but systematically
+  understates geographic heterogeneity in voting behaviour across SA1s
+  (Figure~\ref{fig-smh-vs-uniform-means}).
 \item
   We assess different approaches for generating plausible estimates of
   SA1 level vote shares, comparing their utility to practitioners and
@@ -366,7 +350,7 @@ member's vote share in each of those units. These choropleth
 maps\sidenote{\footnotesize The term comes from the Greek words χώρα (\emph{chóra}
   meaning area or region) and πλῆθος (\emph{plêthos} meaning multitude
   or quantity), referring to maps that use differences in shading or
-  coloring to indicate the value of a variable in different areas, the
+  colouring to indicate the value of a variable in different areas, the
   term coined by Wright (1938).} are a prominent feature of Australian
 electoral politics. The data underlying these maps are widely used by
 political parties, candidates, campaign consultants and analysts, to
@@ -383,20 +367,20 @@ tabulations of voter turnout counts linking polling places to SA1s (or
 ``Statistical Area 1''), small geographic areas typically encompassing
 about 260 adult citizens (see Section~\ref{sec-geography}). Political
 analysts use this mapping from polling places (PPs) to infer vote shares
-for parties and candidates at the SA1 level or other samll areas (e.g.,
+for parties and candidates at the SA1 level or other small areas (e.g.,
 SA2s, postcodes).
 
 The almost universally used procedure is a naïve, proportional
-allocation of votes from polling places to SA1s (\textbf{?@sec-naive}),
-which assumes that voters from a given SA1 who turn out at a given
-polling place cast their votes in the same proportions as everyone else
-turning out at the polling place. This is a very strong assumption,
-equivalent to assuming that conditional on knowing the polling place a
-voter utilised, the voter's SA1 provides no additional information about
-their vote choice. This is assumption is almost always wrong, so much so
-that the naïve estimates relying on this assumption are usually
-inconsistent with the very polling place level vote shares it relies on
-as an input.
+allocation of votes from polling places to SA1s
+(Section~\ref{sec-naive}), which assumes that voters from a given SA1
+who turn out at a given polling place cast their votes in the same
+proportions as everyone else turning out at the polling place. This is a
+very strong assumption, equivalent to assuming that conditional on
+knowing the polling place a voter utilised, the voter's SA1 provides no
+additional information about their vote choice. This is assumption is
+almost always wrong, so much so that the naïve estimates relying on this
+assumption are usually inconsistent with the very polling place level
+vote shares it relies on as an input.
 
 Moreover, these small area estimates are attempts to solve an
 \emph{ill-posed inverse problem}, an inferential problem admitting no
@@ -410,7 +394,7 @@ both, only a \emph{range} of equally plausible vote shares can be
 inferred at the SA1 level. In general, a \emph{distribution} over a
 feasible set of SA1 level estimates can be generated. We first present
 the dispersion of these distributions over SA1-level vote shares, before
-considereding how to make those distributions less dispersed. We
+considering how to make those distributions less dispersed. We
 incorporate SA1-level Census data in a Bayesian, hierarchical
 statistical model to shrink these distributions, inducing tighter bounds
 on feasible SA1-level estimates.
@@ -426,13 +410,13 @@ areas}\label{sec-polling-places}
 Australian voters have many options as to \emph{where} and \emph{how} or
 \emph{when} to turn out, consistent with lowering the costs of meeting
 the legal obligation to turn out. In particular, voters can turn out
-\emph{anywhere} in their electoral division\sidenote{\footnotesize The term
+\emph{anywhere} in their electoral division,\sidenote{\footnotesize The term
   ``electoral division'' is the formal term for the geographic units
   that each elect a member of the House of Representatives, the lower
   house of Australia's federal parliament. These are commonly referred
   to as ``electorates'' or ``seats''; the counterparts in the UK are
   ``constituencies'', ``districts'' in the US, ``ridings'' in Canada,
-  etc.}, by mail, or by submitting an absentee ballot from outside their
+  etc.} by mail, or by submitting an absentee ballot from outside their
 division.
 
 In 2025 elections were held for each of the 150 single-member electoral
@@ -512,7 +496,7 @@ allocation file} has
     counts such that when aggregated to polling place level, turnout
     matches polling place turnout in the AEC's published election
     results; details of this adjustment procedure appear in
-    \textbf{?@sec-preprocessing}.}
+    Section~\ref{sec-preprocessing}.}
 \end{itemize}
 
 \subsection{Voters from a given SA1 typically use many different polling
@@ -557,22 +541,44 @@ proportion of SA1 turnout and the 5th and 95th percentile of the
 cumulative turnout across SA1s. These quantities are reported in
 Table~\ref{tbl-sa1-spread}.
 
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{tab\_spread = transpose(tab\_ojs)}
-\end{Highlighting}
-\end{Shaded}
-
 \begin{table}
 
 \centering{
 
-Sparsity of SA1 turnout across polling places. Source: AEC SA1 file,
-2025 federal election.
+\begin{tabular}[t]{cccc}
+\toprule
+Polling places & Median & 5\% & 95\%\\
+\midrule
+1 & 38.6 & 20.9 & 68.4\\
+2 & 61.1 & 38.2 & 83.3\\
+3 & 74.3 & 51.8 & 90.7\\
+4 & 81.9 & 62.3 & 94.2\\
+5 & 86.6 & 69.9 & 96.5\\
+6 & 89.9 & 75.8 & 97.9\\
+7 & 92.3 & 80.3 & 98.7\\
+8 & 94.0 & 83.8 & 99.2\\
+9 & 95.3 & 86.5 & 99.5\\
+10 & 96.2 & 88.6 & 100.0\\
+11 & 96.9 & 90.2 & 100.0\\
+12 & 97.5 & 91.5 & 100.0\\
+13 & 97.9 & 92.6 & 100.0\\
+14 & 98.2 & 93.5 & 100.0\\
+15 & 98.5 & 94.3 & 100.0\\
+16 & 98.7 & 94.9 & 100.0\\
+17 & 98.9 & 95.4 & 100.0\\
+18 & 99.0 & 95.8 & 100.0\\
+19 & 99.1 & 96.2 & 100.0\\
+20 & 99.2 & 96.5 & 100.0\\
+\bottomrule
+\end{tabular}
 
 }
 
-\caption{\label{tbl-sa1-spread}}
+\caption{\label{tbl-sa1-spread}Sparsity of SA1 turnout across polling
+places: cumulative share (\%) of SA1 turnout accounted for by the first
+20 polling places used by each SA1, in descending order of turnout;
+median and percentiles across SA1s. Source: AEC SA1 file, 2025 federal
+election.}
 
 \end{table}%
 
@@ -589,51 +595,42 @@ We can also examine the mapping from PPs to SA1s with a similar
 procedure, with the roles of PPs and SA1s reversed, for physical polling
 places. Results appears in Table~\ref{tbl-pp-spread}.
 
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{pp\_sa1 = transpose(pp\_sa1\_ojs)}
-\end{Highlighting}
-\end{Shaded}
-
 \begin{table}
 
 \centering{
 
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{Inputs.table(pp\_sa1, \{}
-\NormalTok{  columns: [}
-\NormalTok{    "i",}
-\NormalTok{    "q50",}
-\NormalTok{    "q05",}
-\NormalTok{    "q95"}
-\NormalTok{    ],}
-\NormalTok{    align: \{}
-\NormalTok{      i: "center",}
-\NormalTok{      q50: "center",}
-\NormalTok{      q05: "center",}
-\NormalTok{      q95: "center"}
-\NormalTok{    \},}
-\NormalTok{    format: \{}
-\NormalTok{      i: x =\textgreater{} x.toFixed(0),}
-\NormalTok{      q50: x =\textgreater{} (100*x).toFixed(1),}
-\NormalTok{      q05: x =\textgreater{} (100*x).toFixed(1),}
-\NormalTok{      q95: x =\textgreater{} (100*x).toFixed(1)}
-\NormalTok{      \},}
-\NormalTok{   header: \{}
-\NormalTok{    i: "Cumulative SA1s",}
-\NormalTok{    q50: "Cumulative share of polling place turnout (median)",}
-\NormalTok{    q05: "5\%",}
-\NormalTok{    q95: "95\%" }
-\NormalTok{    \}}
-\NormalTok{\})}
-\end{Highlighting}
-\end{Shaded}
+\begin{tabular}[t]{cccc}
+\toprule
+SA1s & Median & 5\% & 95\%\\
+\midrule
+1 & 12.5 & 2.1 & 69.3\\
+2 & 22.4 & 3.8 & 85.7\\
+3 & 30.8 & 5.5 & 90.5\\
+4 & 38.0 & 7.0 & 92.9\\
+5 & 44.4 & 8.4 & 94.5\\
+6 & 50.0 & 9.8 & 95.5\\
+7 & 55.0 & 11.1 & 96.2\\
+8 & 59.3 & 12.4 & 96.7\\
+9 & 63.0 & 13.6 & 97.3\\
+10 & 66.4 & 14.8 & 97.6\\
+15 & 77.8 & 20.3 & 98.6\\
+20 & 83.5 & 25.0 & 99.1\\
+25 & 87.0 & 29.2 & 99.2\\
+32 & 90.0 & 34.6 & 99.3\\
+40 & 92.2 & 39.9 & 99.5\\
+50 & 93.9 & 45.6 & 99.6\\
+75 & 96.4 & 57.0 & 99.9\\
+100 & 97.3 & 63.3 & 99.9\\
+\bottomrule
+\end{tabular}
 
 }
 
-\caption{\label{tbl-pp-spread}Sparisty of polling place turnout across
-SA1s. Source: AEC SA1 file, 2025 federal election.}
+\caption{\label{tbl-pp-spread}Sparsity of polling place turnout across
+SA1s: cumulative share (\%) of polling place turnout accounted for by
+selected numbers of SA1s, in descending order of contribution to polling
+place turnout; median and percentiles across polling places. Source: AEC
+SA1 file, 2025 federal election.}
 
 \end{table}%
 
@@ -662,473 +659,10 @@ also includes less wealthy and more diverse neighbourhoods such as Bondi
 Junction, Darlinghurst, Woolloomooloo, East Sydney and parts of Randwick
 and Clovelly.
 
-Distinct geographic patterns in political support are clear across
-Wentworth. The map in \textbf{?@fig-wentworth-map} shows the location of
-polling places; hovering over each polling place will reveal results
-from that polling place (and they depart from division-wide results) and
-the SA1s contributing the most votes to each polling place.\sidenote{\footnotesize Computed
-  as the smallest set of SA1s generating 75\% of the turnout at a given
-  polling place.} The size of each circle is proportional to the turnout
-recorded at the corresponding polling place; note the popularity of
-postal voting and early voting at pre-poll voting centres (PPVCs).
-Division-wide, ``at large'' methods of turning out (postal voting,
-declaration pre-polls, absentee voting) and smaller, mobile polling
-units (catering to hospitals, aged care facilities, prisons) without a
-fixed geographic location are plotted in a column on the right-hand side
-of the map.
-
-Liberal support is strongest in a cluster in the north-east of the
-electorate, spanning Dover Heights, Rose Bay, Vaucluse and Watsons Bay.
-Liberal support falls to below 20\% in the east of the electorate (Surry
-Hills, Darlinghurst, Woolloomooloo, Kings Cross). The winning incumbent
-Teal, Allegra Spender, polled strongly almost everywhere, winning/tying
-a plurality of first preference votes at 42 out of 64 polling places,
-with her best results in two clusters, one in Paddington and the other
-around the beach suburbs of Bondi and Bronte. Labor and Green support is
-strongest in the western edge of the Wentworth, added to division in a
-redistribution\sidenote{\footnotesize Or redistricting, in American parlance.} from
-the division of Sydney, a Labor Party stronghold.
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{cdata = transpose(count\_long\_ojs)}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{wentworth\_json     = await FileAttachment("../../data/2025/wentworth/wentworth\_shp.json").json()}
-\NormalTok{sa1\_wentworth\_json = await FileAttachment("../../data/2025/wentworth/sa1\_wentworth\_shp.json").json()}
-\NormalTok{pp\_wentworth\_json  = await FileAttachment("../../data/2025/wentworth/pp\_wentworth.json").json()}
-\NormalTok{width = 800}
-\NormalTok{height= 800}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{//| label: fig{-}wentworth{-}map}
-\NormalTok{//| fig{-}cap: "Map of the electoral division of Wentworth, showing the locations of polling places and the SA1s that contribute to their vote tallies.  The map is interactive; hovering over a polling place highlights the SA1s that contribute to its vote tally and shows the vote shares for each party at that polling place.   Large PPVCs using the same premises as local polling places are jittered slightly to avoid overplotting.   At{-}large methods of voting (e.g., postal voting, declaration pre{-}polls, absentee voting) and small, mobile polling places are treated as polling places without a fixed geographic location and plotted in a column to the right of the map."}
-
-\NormalTok{//L = require(\textquotesingle{}leaflet\textquotesingle{})}
-
-\NormalTok{map2 = \{}
-\NormalTok{  let container = DOM.element (}
-\NormalTok{    \textquotesingle{}div\textquotesingle{}, }
-\NormalTok{    \{ }
-\NormalTok{      style: \textasciigrave{}width:$\{width\}px;height:$\{height\}px\textasciigrave{} }
-\NormalTok{    \}}
-\NormalTok{  );}
-\NormalTok{  yield container;}
-  
-\NormalTok{   // bounds of current data}
-\NormalTok{  const bounds\_selected = L.geoJSON(sa1\_wentworth\_json).getBounds();}
-  
-\NormalTok{  let map = L.map(container,}
-\NormalTok{    \{}
-\NormalTok{      zoom: 7,}
-\NormalTok{      //maxBounds: bounds\_selected,}
-
-\NormalTok{      width: width,}
-\NormalTok{      height: height}
-\NormalTok{    \}}
-\NormalTok{  );}
-  
-\NormalTok{  const PPVC\_OFFSET\_PX = 12;  // pixels to shift PPVC duplicates — tweak to taste}
-
-\NormalTok{  function applyPPVCOffsets() \{}
-\NormalTok{    PP\_Layer.eachLayer(function(layer) \{}
-\NormalTok{      if (!layer.feature.properties.dup\_ppvc) return;}
-
-\NormalTok{      const orig = L.latLng(}
-\NormalTok{        layer.feature.properties.latitude\_orig,}
-\NormalTok{        layer.feature.properties.longitude\_orig}
-\NormalTok{      );}
-
-\NormalTok{      // project to screen px, offset, unproject back}
-\NormalTok{      const pt  = map.latLngToContainerPoint(orig);}
-\NormalTok{      const pt2 = L.point(pt.x + PPVC\_OFFSET\_PX, pt.y {-} PPVC\_OFFSET\_PX);}
-\NormalTok{      const ll2 = map.containerPointToLatLng(pt2);}
-
-\NormalTok{      layer.setLatLng(ll2);}
-\NormalTok{    \});}
-\NormalTok{  \}}
-
-\NormalTok{  map.on("load",function() \{ }
-\NormalTok{    setTimeout(() =\textgreater{} \{}
-\NormalTok{      osmLayer().then((foo) =\textgreater{} foo.addTo(map));}
-\NormalTok{    \}, 1); }
-\NormalTok{   \});}
-  
-\NormalTok{  let osmLayer = async () =\textgreater{} \{}
-\NormalTok{    const out = await }
-\NormalTok{      L.tileLayer(}
-\NormalTok{        \textquotesingle{}https://\{s\}.basemaps.cartocdn.com/light\_all/\{z\}/\{x\}/\{y\}\{r\}.png\textquotesingle{},}
-\NormalTok{        \{}
-\NormalTok{          attribution: \textquotesingle{}\&copy; \textless{}a href="https://www.openstreetmap.org/copyright"\textgreater{}OpenStreetMap\textless{}/a\textgreater{} contributors \&copy; \textless{}a href="https://carto.com/attributions"\textgreater{}CARTO\textless{}/a\textgreater{}\textquotesingle{},}
-\NormalTok{            subdomains: \textquotesingle{}abcd\textquotesingle{},}
-\NormalTok{            detectRetina: false,}
-\NormalTok{            maxZoom: 30,}
-\NormalTok{            ext: \textquotesingle{}png\textquotesingle{},}
-\NormalTok{            opacity: 1.0}
-\NormalTok{      \}}
-\NormalTok{  );}
-\NormalTok{  return out;}
-\NormalTok{  \}}
-   
-\NormalTok{  osmLayer().then((foo) =\textgreater{} foo.addTo(map));}
-\NormalTok{  map.fitBounds(bounds\_selected);}
-  
-\NormalTok{  //Create selection using D3}
-\NormalTok{  const overlayPane = d3.select(map.getPanes().overlayPane)}
-\NormalTok{  L.svg(\{pane: \textquotesingle{}overlayPane\textquotesingle{}, clickable: true \}).addTo(map) // make the svg layer clickable}
-\NormalTok{  const units\_svg = overlayPane.select(\textquotesingle{}svg\textquotesingle{}).attr("pointer{-}events", "auto");}
-  
-\NormalTok{  // create a group that is hidden during zooming}
-\NormalTok{  const g = units\_svg.append(\textquotesingle{}g\textquotesingle{}); //.attr(\textquotesingle{}class\textquotesingle{}, \textquotesingle{}leaflet{-}zoom{-}hide\textquotesingle{})}
-  
-\NormalTok{  // variable that stores name of selected polling place}
-\NormalTok{  let thePP = "";}
-
-\NormalTok{  // layer for outline of division }
-\NormalTok{  let Division\_Layer  = L.geoJson(wentworth\_json, }
-\NormalTok{    \{}
-\NormalTok{      weight: 3, }
-\NormalTok{      color: "\#0000117f",}
-\NormalTok{    \}).addTo(map);}
-
-
-\NormalTok{  // SA1 layer set up}
-\NormalTok{  let init\_style\_SA1\_elements = \{}
-\NormalTok{    fillColor: "transparent",}
-\NormalTok{        weight: 0,}
-\NormalTok{        color: "transparent"}
-\NormalTok{  \};}
-  
-\NormalTok{  function init\_style\_SA1(feature) \{}
-\NormalTok{    return init\_style\_SA1\_elements;}
-\NormalTok{  \}}
-  
-\NormalTok{  function highlight\_style\_SA1(feature) \{}
-\NormalTok{    return \{}
-\NormalTok{      fillColor: "\#0000A0",}
-\NormalTok{      weight: 1,}
-\NormalTok{      color: "black"}
-\NormalTok{    \}}
-\NormalTok{  \}  }
-  
-\NormalTok{  //create SA layer}
-\NormalTok{  let SA1\_Layer = L.geoJson(}
-\NormalTok{    sa1\_wentworth\_json,}
-\NormalTok{    \{}
-\NormalTok{      style: init\_style\_SA1,}
-\NormalTok{      interactive: false}
-\NormalTok{    \}}
-\NormalTok{    ).addTo(map);}
-
-\NormalTok{  SA1\_Layer.update = function(props)\{}
-\NormalTok{    var theSA1s\_high = cdata}
-\NormalTok{      .filter(d =\textgreater{} d.pp\_nm == props.pp\_nm \&\& d.hi)}
-\NormalTok{      .map(d =\textgreater{} String(d.SA1));}
-
-\NormalTok{    var theSA1s\_low = cdata}
-\NormalTok{      .filter(d =\textgreater{} d.pp\_nm == props.pp\_nm \&\& !d.hi)}
-\NormalTok{      .map(d =\textgreater{} String(d.SA1));}
-
-\NormalTok{    //console.log("pp\_nm:", props.pp\_nm, "high SA1s:", theSA1s\_high.length);}
-
-\NormalTok{    // log the SA1 type from the first layer in the geojson}
-\NormalTok{    //this.eachLayer(function(layer)\{}
-\NormalTok{    //  console.log("SA1 type:", typeof layer.feature.properties.SA1,}
-\NormalTok{    //              "value:", layer.feature.properties.SA1);}
-\NormalTok{    //  return; // only need the first one}
-\NormalTok{    //\});     }
-    
-\NormalTok{    this.eachLayer(function(layer)\{}
-\NormalTok{      layer.setStyle(init\_style\_SA1\_elements);}
-\NormalTok{      if(theSA1s\_high.includes(layer.feature.properties.SA1))\{}
-\NormalTok{        var theColor = "\#0000B0";}
-\NormalTok{        layer.setStyle(\{}
-\NormalTok{        fillColor: theColor,}
-\NormalTok{        weight: 1,}
-\NormalTok{        color: "black"}
-\NormalTok{        \});}
-\NormalTok{        //console.log(layer.options);}
-\NormalTok{      \} else if(theSA1s\_low.includes(layer.feature.properties.SA1))\{}
-\NormalTok{        var theColor = "\#0000B030";}
-\NormalTok{        layer.setStyle(\{}
-\NormalTok{        fillColor: theColor,}
-\NormalTok{        weight: 1,}
-\NormalTok{        color: "black"}
-\NormalTok{        \});}
-\NormalTok{      \}}
-\NormalTok{      else \{}
-\NormalTok{        layer.setStyle(init\_style\_SA1\_elements);}
-\NormalTok{      \}}
-\NormalTok{    \}}
-\NormalTok{    );}
-\NormalTok{  \}}
-
-\NormalTok{  // polling place layer}
-\NormalTok{  // polling place layer}
-\NormalTok{  const maxVotes = Math.max(...pp\_wentworth\_json.features.map(f =\textgreater{} f.properties.votes\_total\_pp || 0));}
-\NormalTok{  const radiusScale = (v) =\textgreater{} 3 + 10 * Math.sqrt((v || 0) / maxVotes);}
-
-\NormalTok{  var geojsonMarkerOptions = \{}
-\NormalTok{    radius: 6,}
-\NormalTok{    fillColor: "\#ff7800",}
-\NormalTok{    color: "\#000",}
-\NormalTok{    weight: 1,}
-\NormalTok{    opacity: 1,}
-\NormalTok{    fillOpacity: 0.8}
-\NormalTok{    \};}
-  
-\NormalTok{  function init\_style\_pp(feature)\{}
-\NormalTok{    return \{}
-\NormalTok{      ...geojsonMarkerOptions,}
-\NormalTok{      radius: radiusScale(feature.properties.votes\_total\_pp)}
-\NormalTok{    \};}
-\NormalTok{  \}}
-
-\NormalTok{  // ...existing code...}
-
-\NormalTok{  function onEachPP(feature, layer) \{}
-\NormalTok{    layer.on(\{}
-\NormalTok{        mouseover: highlightFeature,}
-\NormalTok{        mouseout: resetHighlight}
-\NormalTok{    \});}
-\NormalTok{  \}}
-
-\NormalTok{  // highlight function}
-\NormalTok{  function highlightFeature(e) \{}
-\NormalTok{    var layer = e.target;}
-\NormalTok{    var baseRadius = radiusScale(layer.feature.properties.votes\_total\_pp);}
-    
-\NormalTok{    layer.setStyle(\{}
-\NormalTok{        weight: 2,}
-\NormalTok{        radius: baseRadius * 1.4}
-\NormalTok{    \});}
-    
-\NormalTok{    layer.openTooltip();}
-    
-\NormalTok{    layer.bringToFront();}
-    
-\NormalTok{    updateInfo(layer.feature.properties);}
-    
-\NormalTok{    thePP = layer.feature.properties.pp\_nm;}
-\NormalTok{    SA1\_Layer.update(layer.feature.properties);}
-\NormalTok{  \}}
-
-\NormalTok{  // mouseout function}
-\NormalTok{  function resetHighlight(e) \{}
-\NormalTok{    PP\_Layer.resetStyle(e.target);}
-\NormalTok{    SA1\_Layer.resetStyle();}
-\NormalTok{    info.\_div.innerHTML = "\textless{}i style=\textquotesingle{}color:\#999;font{-}size:11px\textquotesingle{}\textgreater{}Hover over a polling place\textless{}/i\textgreater{}";}
-\NormalTok{    //info.update();}
-\NormalTok{  \}}
-
-\NormalTok{  let PP\_Layer = L.geoJson(}
-\NormalTok{    pp\_wentworth\_json,}
-\NormalTok{    \{}
-\NormalTok{      pointToLayer: function (feature, latlng) \{}
-\NormalTok{        return L.circleMarker(latlng, \{}
-\NormalTok{          ...geojsonMarkerOptions,}
-\NormalTok{          radius: radiusScale(feature.properties.votes\_total\_pp)}
-\NormalTok{        \});}
-\NormalTok{        \},}
-\NormalTok{      style: init\_style\_pp,}
-\NormalTok{      onEachFeature: onEachPP}
-\NormalTok{    \}}
-\NormalTok{    ).addTo(map);}
-  
-\NormalTok{  // also call once immediately after PP\_Layer is added}
-\NormalTok{  applyPPVCOffsets();}
-
-\NormalTok{  //map.fitBounds(Division\_Layer.getBounds());}
-  
-\NormalTok{  const partyColors = \{}
-\NormalTok{    Teal:  "\#69C2C4",}
-\NormalTok{    ALP:   "\#E3000F",}
-\NormalTok{    LP:    "\#002B7F",}
-\NormalTok{    GRN:   "\#10783C",}
-\NormalTok{    IND:   "\#808080",}
-\NormalTok{    ON:    "\#FF6600"}
-\NormalTok{  \};}
-
-\NormalTok{  const fmt = d3.format(".1\%");}
-\NormalTok{  const barMaxWidth = 100; // px — adjust to suit your info box width}
-\NormalTok{  const barSvgWidth = barMaxWidth + 38; }
-\NormalTok{  function delta\_fmt(x)\{}
-\NormalTok{      return d3.format("+.1f")(100.0*x);}
-\NormalTok{    \}}
-\NormalTok{  const deltaMaxWidth = 50;  // half{-}width, so full bar range is 120px}
-\NormalTok{  const deltaMid = 20; // deltaMaxWidth + 4;  // x{-}position of the zero line in the SVG}
-\NormalTok{  const deltaSvgWidth = deltaMid + deltaMaxWidth + 30; }
-
-\NormalTok{  // information/text }
-\NormalTok{  var info = L.control(\{ position: \textquotesingle{}topright\textquotesingle{} \});}
-  
-\NormalTok{  info.onAdd = function(map) \{}
-\NormalTok{    this.\_div = L.DomUtil.create(\textquotesingle{}div\textquotesingle{}, \textquotesingle{}info\textquotesingle{});}
-\NormalTok{    this.\_div.style.cssText = "padding:6px 8px; line{-}height:1.4; background:white; border{-}radius:5px; box{-}shadow:0 0 15px rgba(0,0,0,0.2); pointer{-}events: none;";}
-\NormalTok{    this.\_div.innerHTML = "\textless{}i style=\textquotesingle{}color:\#999;font{-}size:11px\textquotesingle{}\textgreater{}Hover over a polling place\textless{}/i\textgreater{}";}
-\NormalTok{    return this.\_div;}
-\NormalTok{\};}
-
-\NormalTok{  // method that we will use to update the control based on feature properties passed}
-
-\NormalTok{    function updateInfo(props) \{}
-\NormalTok{    const parties  = ["Teal", "ALP", "LP", "GRN", "IND", "ON"];}
-\NormalTok{    const targetBarWidth = 140;  // px for votes bar + label}
-\NormalTok{    const deltaColWidth  = 80;   // px for delta bar (both sides) + label}
-\NormalTok{    const col1           = 28;   // x where vote bars start}
-\NormalTok{    const col2           = col1 + targetBarWidth + 12;  // zero line}
-\NormalTok{    const svgW           = col2 + deltaColWidth;        // total width}
-\NormalTok{    const rowH     = 16;}
-\NormalTok{    const svgH     = parties.length * rowH + 20;}
-  
-\NormalTok{    // {-}{-}{-} scale votes column to longest bar+label {-}{-}{-}}
-\NormalTok{    const fmt = d3.format(".1\%");}
-\NormalTok{    // estimate label width: \textasciitilde{}6px per character at font{-}size 10}
-\NormalTok{    const labelWidth = (val) =\textgreater{} fmt(val).length * 6;}
-\NormalTok{    const maxValWidth = d3.max(parties, p =\textgreater{} \{}
-\NormalTok{      const val = props[p] ?? 0;}
-\NormalTok{      return val * 1 + labelWidth(val) / targetBarWidth;  // relative width}
-\NormalTok{    \});}
-\NormalTok{    // barMax: scale so longest (bar + label) = targetBarWidth}
-\NormalTok{    const maxVal = d3.max(parties, p =\textgreater{} props[p] ?? 0);}
-\NormalTok{    const longestLabel = d3.max(parties, p =\textgreater{} labelWidth(props[p] ?? 0));}
-\NormalTok{    const barMax = targetBarWidth {-} longestLabel;  // leave room for longest label}
-  
-\NormalTok{    // {-}{-}{-} scale delta column {-}{-}{-}}
-\NormalTok{    const maxAbsDelta   = d3.max(parties, p =\textgreater{} Math.abs(props[p + "\_delta"] ?? 0));}
-\NormalTok{    const dHalf         = deltaColWidth * 0.45;   // max bar extent each side}
-\NormalTok{    const dMax          = maxAbsDelta \textgreater{} 0 ? dHalf / maxAbsDelta : dHalf;}
-
-\NormalTok{    const headerRow = \textasciigrave{}}
-\NormalTok{      \textless{}text x="$\{col1\}" y="12" font{-}size="10" fill="\#888"\textgreater{}Votes\textless{}/text\textgreater{}}
-\NormalTok{      \textless{}text x="$\{col2\}" y="12" font{-}size="10" fill="\#888" text{-}anchor="middle"\textgreater{}Δ from Division\textless{}/text\textgreater{}}
-\NormalTok{      \textless{}line x1="$\{col2\}" y1="14" x2="$\{col2\}" y2="$\{svgH\}" stroke="\#ddd" stroke{-}width="0.5"/\textgreater{}}
-\NormalTok{    \textasciigrave{};}
-  
-\NormalTok{    const rows = parties.map((party, i) =\textgreater{} \{}
-\NormalTok{      const val    = props[party] ?? 0;}
-\NormalTok{      const delta  = props[party + "\_delta"] ?? 0;}
-\NormalTok{      const col    = partyColors[party] ?? "\#aaa";}
-\NormalTok{      const y      = 20 + i * rowH;}
-\NormalTok{      const mid    = y + rowH / 2;}
-\NormalTok{      const bw     = val * barMax;}
-\NormalTok{      const dw     = Math.abs(delta) * dMax;}
-\NormalTok{      const dBarX  = delta \textgreater{}= 0 ? col2 : col2 {-} dw;}
-  
-\NormalTok{      return \textasciigrave{}}
-\NormalTok{        \textless{}text x="$\{col1 {-} 3\}" y="$\{mid + 4\}" font{-}size="11" fill="\#333" text{-}anchor="end"\textgreater{}$\{party\}\textless{}/text\textgreater{}}
-\NormalTok{        \textless{}rect x="$\{col1\}" y="$\{mid {-} 5\}" width="$\{bw\}" height="10" fill="$\{col\}" rx="2"/\textgreater{}}
-\NormalTok{        \textless{}text x="$\{col1 + bw + 2\}" y="$\{mid + 4\}" font{-}size="10" fill="\#555"\textgreater{}$\{fmt(val)\}\textless{}/text\textgreater{}}
-\NormalTok{        \textless{}rect x="$\{dBarX\}" y="$\{mid {-} 4\}" width="$\{dw\}" height="8" fill="$\{col\}" rx="1" opacity="0.85"/\textgreater{}}
-\NormalTok{        \textless{}text}
-\NormalTok{          x="$\{delta \textgreater{}= 0 ? col2 + dw + 2 : col2 {-} dw {-} 2\}"}
-\NormalTok{          y="$\{mid + 4\}"}
-\NormalTok{          font{-}size="10" fill="\#555"}
-\NormalTok{          text{-}anchor="$\{delta \textgreater{}= 0 ? \textquotesingle{}start\textquotesingle{} : \textquotesingle{}end\textquotesingle{}\}"\textgreater{}$\{delta\_fmt(delta)\}\textless{}/text\textgreater{}}
-\NormalTok{      \textasciigrave{};}
-\NormalTok{    \}).join("");}
-  
-\NormalTok{    info.\_div.innerHTML = \textasciigrave{}}
-\NormalTok{      \textless{}div style="font{-}weight:bold;font{-}size:13px;text{-}align:center;margin{-}bottom:1px"\textgreater{}$\{props.pp\_nm\}\textless{}/div\textgreater{}}
-\NormalTok{      \textless{}div style="font{-}size:11px;color:\#555;text{-}align:center;margin{-}bottom:1px"\textgreater{}$\{props.premises\_name\}\textless{}/div\textgreater{}}
-\NormalTok{      \textless{}div style="font{-}size:11px;color:\#555;text{-}align:center;margin{-}bottom:4px"\textgreater{}Turnout: $\{d3.format(",")(props.votes\_total\_pp)\}\textless{}/div\textgreater{}}
-\NormalTok{      \textless{}svg width="$\{svgW\}" height="$\{svgH\}" style="display:block;margin:0;padding:0;overflow:visible"\textgreater{}}
-\NormalTok{        $\{headerRow\}}
-\NormalTok{        $\{rows\}}
-\NormalTok{      \textless{}/svg\textgreater{}\textasciigrave{};}
-\NormalTok{  \}}
-
-\NormalTok{/*}
-\NormalTok{  info.update = function (props) \{}
-  
-\NormalTok{    const f = d3.format(".1\%");}
-\NormalTok{    const g = function(x)\{}
-\NormalTok{      return d3.format("+.1f")(100.0*x);}
-\NormalTok{    \};}
-    
-\NormalTok{    var infoTab = (props ? }
-\NormalTok{      "\textless{}table class = \textquotesingle{}leaflet\_popup\_tab\textquotesingle{}\textgreater{}" + }
-\NormalTok{      "\textless{}tr\textgreater{}\textless{}th\textgreater{}Party\textless{}/th\textgreater{}\textless{}th style=\textquotesingle{}text{-}align:center\textquotesingle{}\textgreater{}\%\textless{}/th\textgreater{}" + }
-\NormalTok{      "\textless{}th style=\textquotesingle{}text{-}align:center\textquotesingle{}\textgreater{}Division \%\textless{}/th\textgreater{}" +}
-\NormalTok{      "\textless{}th style=\textquotesingle{}text{-}align:center\textquotesingle{}\textgreater{}∆\textless{}/th\textgreater{}" +}
-\NormalTok{      "\textless{}/tr\textgreater{}" +}
-\NormalTok{      "\textless{}tr\textgreater{}" + }
-\NormalTok{      "\textless{}td\textgreater{}Teal\textless{}/td\textgreater{}" + }
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + f(props.Teal)       + "\textless{}/td\textgreater{}" + }
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + f(props.Teal\_div)   + "\textless{}/td\textgreater{}" + }
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + g(props.Teal\_delta) + "\textless{}/td\textgreater{}" +}
-\NormalTok{      "\textless{}/tr\textgreater{}" + }
-\NormalTok{      "\textless{}tr\textgreater{}" + }
-\NormalTok{      "\textless{}td\textgreater{}ALP\textless{}/td\textgreater{}" + }
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + f(props.ALP)       + "\textless{}/td\textgreater{}" + }
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + f(props.ALP\_div)   + "\textless{}/td\textgreater{}" + }
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + g(props.ALP\_delta) + "\textless{}/td\textgreater{}" +}
-\NormalTok{      "\textless{}/tr\textgreater{}" + }
-\NormalTok{      "\textless{}tr\textgreater{}" + }
-\NormalTok{      "\textless{}td\textgreater{}GRN\textless{}/td\textgreater{}" +}
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + f(props.GRN) + "\textless{}/td\textgreater{}" + }
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + f(props.GRN\_div) + "\textless{}/td\textgreater{}" +  }
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + g(props.GRN\_delta) + "\textless{}/td\textgreater{}" + }
-\NormalTok{      "\textless{}/tr\textgreater{}" +}
-\NormalTok{      "\textless{}tr\textgreater{}" + }
-\NormalTok{      "\textless{}td\textgreater{}IND\textless{}/td\textgreater{}" +}
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + f(props.IND) + "\textless{}/td\textgreater{}" + }
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + f(props.IND\_div) + "\textless{}/td\textgreater{}" +  }
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + g(props.IND\_delta) + "\textless{}/td\textgreater{}" + }
-\NormalTok{      "\textless{}/tr\textgreater{}" +}
-\NormalTok{      "\textless{}tr\textgreater{}" + }
-\NormalTok{      "\textless{}td\textgreater{}LP\textless{}/td\textgreater{}" +}
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + f(props.LP) + "\textless{}/td\textgreater{}" + }
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + f(props.LP\_div) + "\textless{}/td\textgreater{}" +  }
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + g(props.LP\_delta) + "\textless{}/td\textgreater{}" + }
-\NormalTok{      "\textless{}/tr\textgreater{}" +}
-\NormalTok{      "\textless{}tr\textgreater{}" + }
-\NormalTok{      "\textless{}td\textgreater{}ON\textless{}/td\textgreater{}" +}
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + f(props.ON) + "\textless{}/td\textgreater{}" + }
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + f(props.ON\_div) + "\textless{}/td\textgreater{}" +  }
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + g(props.ON\_delta) + "\textless{}/td\textgreater{}" + }
-\NormalTok{      "\textless{}/tr\textgreater{}" +}
-\NormalTok{      "\textless{}tr\textgreater{}" + }
-\NormalTok{      "\textless{}td\textgreater{}INF\textless{}/td\textgreater{}" +}
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + f(props.INF) + "\textless{}/td\textgreater{}" + }
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + f(props.INF\_div) + "\textless{}/td\textgreater{}" +  }
-\NormalTok{      "\textless{}td style=\textquotesingle{}text{-}align: right\textquotesingle{}\textgreater{}" + g(props.INF\_delta) + "\textless{}/td\textgreater{}" + }
-\NormalTok{      "\textless{}/tr\textgreater{}" +}
-\NormalTok{      "\textless{}/table\textgreater{}" }
-\NormalTok{      : "");}
-  
-\NormalTok{    this.\_div.innerHTML = \textquotesingle{}\textless{}h4\textgreater{}Wentworth polling places\textless{}/h4\textgreater{}\textquotesingle{} +  (props ?}
-\NormalTok{        \textquotesingle{}\textless{}b\textgreater{}\textquotesingle{} + props.pp\_nm + \textquotesingle{}\textless{}/b\textgreater{}\textquotesingle{} + }
-\NormalTok{        \textquotesingle{}\textless{}br\textgreater{}\textquotesingle{} + props.premises\_name + \textquotesingle{}\textless{}br\textgreater{}\textquotesingle{} + }
-\NormalTok{        \textquotesingle{}\textless{}br\textgreater{}\textquotesingle{} + "Turnout: " + d3.format(",")(props.votes\_total\_pp) + "\textless{}br\textgreater{}" + "\textless{}br\textgreater{}" + infoTab}
-\NormalTok{        : \textquotesingle{}Hover over a polling place\textquotesingle{});}
-\NormalTok{  \};}
-
-\NormalTok{ */}
-
-\NormalTok{  info.addTo(map);}
-  
-\NormalTok{  map.on(\textquotesingle{}zoomend\textquotesingle{}, applyPPVCOffsets);}
-\NormalTok{  map.on(\textquotesingle{}load\textquotesingle{},    applyPPVCOffsets);}
-
-\NormalTok{\}}
- 
-\end{Highlighting}
-\end{Shaded}
-
-The popularity of pre-polling (early voting at PPVCs) and postal voting
-is also clearly apparent, the larger polling places displayed in
-\textbf{?@fig-wentworth-map}. Postal votes (11.5\% of turnout) draw from
-across the entire electorate. Four large PPVCs account for another 29\%
-of turnout. 55\% of Wentworth's 2025 turnout is accounted for by just
-six PPVCs and two ``at-large'' methods of turning out (postals and
-declaration pre-polls).
+Postal votes (11.5\% of turnout) draw from across the entire electorate.
+Four large PPVCs account for another 29\% of turnout. 55\% of
+Wentworth's 2025 turnout is accounted for by just six PPVCs and two
+``at-large'' methods of turning out (postals and declaration pre-polls).
 
 Figure~\ref{fig-sa1-pp-rect} shows the distribution of votes from each
 SA1 across polling place types, with each horizontal stripe
@@ -1175,7 +709,7 @@ SA1s.
 
 The commonly used naïve estimator --- assigning each polling place's
 vote shares proportionally back to its constituent SA1s (see
-\textbf{?@sec-naive}) --- treats the mixed signal from each polling
+Section~\ref{sec-naive}) --- treats the mixed signal from each polling
 place as if it were uniform across all contributing SA1s. The effect is
 not merely imprecision but a systematic bias toward homogeneity:
 SA1-level variation in party support is compressed, genuine geographic
@@ -1265,7 +799,7 @@ polling place level, not the SA1 level.
 \item
   Similarly, let \(\theta_{jkp}\) be the unobserved share of the vote
   for party/candidate \(p\) cast at polling place \(j\) by voters from
-  SA1 \(k\). In the event that
+  SA1 \(k\).
 \item
   Bold-faced notation denotes vectors and matrices of these quantities,
   subscripts denoting any relevant indexing. For example:
@@ -1361,10 +895,10 @@ This is not a statistical model, but an \emph{accounting identity} that
 \emph{must} hold given an allocation matrix \(\mathbf{A}\) and observed
 polling place vote shares \(\mathbf{y}_j\).
 
-\section{Absent assumptions, SA1 level vote shares can not be uniquely
-recovered from polling place vote shares}\label{sec-ill-posed}
+\section{Unrealistic assumptions that make the problem
+tractable}\label{sec-ill-posed}
 
-Australian electoral divisions have many more SA1s than polling places,
+Australian electoral divisions span many more SA1s than polling places,
 or \(K > J\), meaning we are trying to estimate more unknowns than we
 have data points. The accounting identity in
 Equation~\ref{eq-accounting} makes this abdundantly clear, which
@@ -1379,7 +913,7 @@ specifies \((a - JP) \times (P-1)\) unique parameters, where:
   we subtract \(JP\) since for each \(j = 1, \ldots, J\) we can recover
   one of the unknown \(\boldsymbol{\theta}_{jk}\) given the others,
   since
-  \(\boldsymbol{\theta}_{jk'} = \mathbf{y}_j - \sum_{k \mathrel{\mkern 0mu\not\mkern 2mu=}k'} A_{jk} \boldsymbol{\theta}_{jk}\),
+  \(\boldsymbol{\theta}_{jk'} = \mathbf{y}_j - \sum_{k \neq k'} A_{jk} \boldsymbol{\theta}_{jk}\),
   and
 \item
   the simplex constraint on the remaining parameters means we have
@@ -1505,8 +1039,7 @@ An equivalent statement is that voters are considered
 to originate from any of the SA1s routing to the polling place, with
 probability \(\tilde{A}_{jk}/n_j\).
 
-\subsection{Proportional reverse allocation
-estimator}\label{proportional-reverse-allocation-estimator}
+\subsection{Proportional reverse allocation estimator}\label{sec-naive}
 
 This within-polling place homogeneity assumption in
 Definition~\ref{def-conditional-independence-backward} rationalises the
@@ -1523,12 +1056,12 @@ Definition~\ref{def-conditional-independence-backward}, \[
 \(y_{jp}\). We apply the law of total probability to recover an estimate
 of SA1-level vote shares
 \begin{equation}\protect\phantomsection\label{eq-Byp}{
-\begin{align}
+\begin{aligned}
 \theta_{kp} = P(y = p | K = k) & = \sum_{j} P(y = p | J = j, K = k) P(J = j | K = k) \\
 & = \sum_{j} P(y = p | J = j, K = k ) P(J = j | K = k) \\
 & = \sum_{j} P(y =p | J = j) P(J = j | K = k) \\
 & = \sum_{j} y_{jp} \, B_{kj}
-\end{align}
+\end{aligned}
 }\end{equation} where \(\mathbf{B}= \{ B_{kj} \}\) is the matrix of
 reverse allocation probabilities defined in
 Definition~\ref{def-reverse-allocation-probability}.
@@ -1628,11 +1161,10 @@ only on observed polling place results \(\mathbf{Y}\) and the allocation
 matrix \(\mathbf{A}\) and the accounting identity
 Equation~\ref{eq-accounting}. No assumption is made about the
 relationship between \(\theta_{jkp}\) and \(\theta_{jkp'}\) for
-\(j \mathrel{\mkern 0mu\not\mkern 2mu=}j'\); these are not constrained
-to be equal neither across polling places for a given SA1 \(k\), nor
-across SA1s for a given polling place \(j\). The SA1-level vote share of
-interest is then the routing-weighted average of cell-level shares
-across polling places:
+\(j \neq j'\); these are not constrained to be equal neither across
+polling places for a given SA1 \(k\), nor across SA1s for a given
+polling place \(j\). The SA1-level vote share of interest is then the
+routing-weighted average of cell-level shares across polling places:
 \begin{equation}\protect\phantomsection\label{eq-additivity}{
     \theta_{kp} = \sum_j B_{kj}\,\theta_{jkp},
     \qquad B_{kj} = \frac{\tilde{A}_{jk}}{n_k}
@@ -1677,8 +1209,12 @@ classical ecological inference problem in political science.
 \subsection{Example: division of
 Wentworth}\label{example-division-of-wentworth}
 
-\begin{longtable}[t]{lrrr}
+\begin{table}
 
+\centering{
+
+\centering
+\begin{tabular}[t]{lrrr}
 \toprule
 Party & Mean width & Min width & Max width\\
 \midrule
@@ -1691,7 +1227,9 @@ ALP & 0.986 & 0.621 & 1\\
 Teal & 0.999 & 0.908 & 1\\
 INF & 0.887 & 0.575 & 1\\
 \bottomrule
+\end{tabular}
 
+}
 
 \caption{\label{tbl-frechet-summary}Mean Fréchet bound width
 \(\overline{U_{kp}-L_{kp}}\) across \(K=433\) SA1s, by party, under the
@@ -1700,8 +1238,7 @@ indicates that every value in \([0,1]\) is logically permissible given
 Wentworth's polling place level results and the allocation matrix
 \(\mathbf{A}\).}
 
-\tabularnewline
-\end{longtable}
+\end{table}%
 
 Table~\ref{tbl-frechet-summary} reports the mean Fréchet bound width
 \(\overline{U_{kp} - L_{kp}}\) averaged across all \(K = 433\) SA1s, for
@@ -1818,7 +1355,7 @@ problem in combinatorial mathematics.\sidenote{\footnotesize The numbers get
   stupendously large very quickly. For a 2 by 2 table with uniform row
   and column marginals of 2, there are just 3 feasible tables. But
   consider a 3 by 9 table, with uniform row and column marginals of 99
-  and 33, respectively; \(2.8 \times\ 10^21\) tables satisfy these row
+  and 33, respectively; \(2.8 \times 10^{21}\) tables satisfy these row
   and column constraints (Canfield and McKay 2010). The tables
   \(|\mathcal{K}_j| \times P\) tables in this context are usually
   \emph{much} larger than this.}
@@ -1865,7 +1402,7 @@ the observed vote counts \(\mathbf{V}_j\) at polling place \(j\):
 \item
   the contents of the last unfilled row, \(k'\) are simply the remaining
   counts of balls by color, i.e.,
-  \(Z_{jk'p} = V_{jp} - \sum_{k \mathrel{\mkern 0mu\not\mkern 2mu=}k'} Z_{jkp}\).
+  \(Z_{jk'p} = V_{jp} - \sum_{k \neq k'} Z_{jkp}\).
 \end{itemize}
 
 \end{algorithm}
@@ -1931,48 +1468,583 @@ voters (since many yield the same table). That is, voters are
 don't care \emph{which} voters are assigned to which cells, but only as
 to the unique configurations of cell counts that result. Diaconis and
 Howes (2025) draw on long-standing results in group theory to provide a
-computational intensive but remarkably efficienct Monte Carlo algorithm
+computational intensive but remarkably efficient Monte Carlo algorithm
 that --- when left to run for arbitrarily many iterations --- samples
 uniformly from \(\mathcal{T}_j\). We summarise some of the key ideas of
-this algorithm in the Appendix, but refer the reader to the original
-paper for details and proofs.
+this algorithm in Section~\ref{sec-sampling}, but refer the reader to
+the original paper for details and proofs.
 
-\begin{proposition}[PRAE as Expected Value under Sequential Multivariate
-Hypergeometric
-Sampling]\protect\hypertarget{prp-prae-smh}{}\label{prp-prae-smh}
+We implement both the SMH algorithm (Algorithm
+alg.~\ref{alg-sequential-multivariate-hypergeometric-sampling}) and the
+uniform sampling algorithm of Diaconis and Howes (2025), and compare the
+resulting distributions of SA1-level vote shares induced by these two
+algorithms. Before comparing the results, we note that the the SMH
+algorithm generates the PRAE in expectation (i.e., averaging over
+arbitrarily many Monte Carlo samples).
 
-Let \(N_{jkp}\) denote the count of votes cast at polling place \(j\),
-originating from SA1 \(k\), for party \(p\). Under the sequential
-multivariate hypergeometric (SMH) proposal, each voter at polling place
-\(j\) is exchangeable --- drawn uniformly without replacement from a
-population of \(A_{jk}\) atoms labelled by SA1 and \(V_{jp}\) atoms
-labelled by party. Then:
+\begin{proposition}[]\protect\hypertarget{prp-prae-smh}{}\label{prp-prae-smh}
+
+\textbf{PRAE as Expected Value under Sequential Multivariate
+Hypergeometric Sampling} Let \(V_{jkp}\) denote the count of votes cast
+at polling place \(j\), originating from SA1 \(k\), for party \(p\), and
+let \(n_j = \sum_k \tilde{A}_{jk} = \sum_p
+V_{jp}\) denote total turnout at polling place \(j\). Under the
+sequential multivariate hypergeometric (SMH) proposal
+(Algorithm~\ref{alg-sequential-multivariate-hypergeometric-sampling}),
+the \(V_{jp}\) votes for party \(p\) at polling place \(j\) are
+distributed among SA1s by drawing without replacement from an urn of
+\(n_j\) voters of whom \(\tilde{A}_{jk}\) belong to SA1 \(k\), giving
 
 \[
-E_{\text{SMH}}\!\left[N_{jkp}\right] = A_{jk} \cdot \frac{V_{jp}}{n_j}
-\]
-
-where \(n_j = \sum_k A_{jk} = \sum_p V_{jp}\) is the total turnout at
-polling place \(j\). Aggregating over polling places and normalising by
-\(n_k = \sum_j
-A_{jk}\):
+V_{jkp} \;\sim\; \operatorname{Hypergeometric}\!\left(\tilde{A}_{jk},\;
+n_j - \tilde{A}_{jk},\; V_{jp}\right)
+\] and \(E_{\mathrm{SMH}}[V_{jkp}] = \tilde{A}_{jk} \cdot
+V_{jp} / n_j\). Since the \(J\) polling-place subproblems are
+independent under the additivity decomposition, linearity of expectation
+gives:
 
 \[
-E_{\text{SMH}}\!\left[\theta_{kp}\right]
-  = \frac{1}{n_k}\sum_j E_{\text{SMH}}\!\left[N_{jkp}\right]
-  = \frac{1}{n_k}\sum_j A_{jk} \cdot \frac{V_{jp}}{n_j}
-  \;=\; \widehat{\theta}^{\,\text{PRAE}}_{kp}
-\]
-
-That is, the PRAE is the mean of the SMH distribution over feasible
-tables.
+\begin{aligned}
+E_{\mathrm{SMH}}\!\left[\theta_{kp}\right]
+  &= \frac{1}{n_k}\sum_j E_{\mathrm{SMH}}\!\left[V_{jkp}\right]
+  = \frac{1}{n_k}\sum_j \tilde{A}_{jk} \cdot \frac{V_{jp}}{n_j} \\[4pt]
+  &= \sum_j \frac{\tilde{A}_{jk}}{n_k} \cdot \frac{V_{jp}}{n_j}
+  = \sum_j B_{kj} Y_{jp}
+  \;=\; \widehat{\theta}^{\,\mathrm{PRAE}}_{kp}
+\end{aligned}
+\] (recalling the definition of the PRAE in Equation~\ref{eq-Byp}),
+where \(B_{kj} = \tilde{A}_{jk}/n_k\) and \(Y_{jp} = V_{jp}/n_j\). The
+PRAE is the mean of the SMH distribution over feasible tables.
 
 \end{proposition}
 
-\section*{Appendix A Pre-processing and correcting errors in the AEC's
+The SMH algorithm overweights balanced tables --- those where each SA1's
+votes are distributed across parties in proportion to the polling place
+average --- relative to the uniform distribution over
+\(\mathcal{T}_j\).\\
+Since the SMH mean coincides with the PRAE, this overweighting implies
+that the SMH distribution concentrates mass near tables where SA1-level
+vote shares are similar to the polling place average \(Y_{jp}\), pulling
+the SA1-level estimates toward the division-wide mean and producing
+estimates that are more homogeneous across SA1s than the discrete
+centroid produced by uniform sampling.
+
+Conversely, the uniform distribution over feasible tables assigns
+greater weight to extreme tables --- those concentrated near the
+vertices of the transportation polytope --- where SA1s are more sharply
+differentiated. As a consequence, credible intervals for \(\theta_{kp}\)
+derived from uniform sampling via the Burnside process are generally
+wider than those derived from SMH sampling, reflecting the greater
+probability mass the uniform distribution places on tables with
+heterogeneous SA1-level vote shares.
+
+\section{Feasible estimates for
+Wentworth}\label{feasible-estimates-for-wentworth}
+
+We deploy both the SMH algorithm and the uniform sampling algorithm of
+Diaconis and Howes (2025) to sample from the feasible set of SA1-level
+vote shares \(\boldsymbol{\Theta}= \{ \theta_{kp} \}\) in Wentworth and
+compare the resulting estimates. One million iterations of each
+respective algorithm are run, driving Monte Carlo error to neglible
+levels such that the mean of the SMH algorithm's output is
+indistinguishable from the PRAE (per Proposition~\ref{prp-prae-smh}). We
+normalise the output such that vote shares for the parties are with
+respect to the formal vote, leaving informal vote shares unnormalised.
+
+A graphical comparison of the two sets of \(\theta_{kp}\) estimates
+(means of the respective Monte Carlo samples) appears in
+Figure~\ref{fig-smh-vs-uniform-means}. The SMH algorithm produces
+estimates of SA1-level vote shares \(\theta_{kp}\) that are generally
+more homogeneous across SA1s than those produced by uniform sampling,
+which assigns greater weight to more heterogenous SA1-by-polling-place
+vote distributions and hence more heterogeneous SA1-level vote shares.
+The difference in homogeneity is particularly pronounced for larger
+parties, and in more populous SA1s that route turnout to more polling
+places. This is especially the case for estimates of Teal support, that
+range from around 30\% to 45\% for the PRAE, but from 20\% to 60\% for
+the uniform sampling algorithm. In these cases the more homogenous
+SA1-by-polling place vote distributions produced by the SMH algorithm
+generates homogeneity at the SA1 level, or an under-sampling of
+lop-sided distributions of voter support at the SA1 level relative to
+the uniform sampling algorithm.
+
+\begin{figure}
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{sa1_files/figure-pdf/fig-smh-vs-uniform-means-1.pdf}}
+
+}
+
+\caption{\label{fig-smh-vs-uniform-means}Comparison of SA1-level vote
+share estimates (\(\theta_{kp}\)) in Wentworth, generated by the
+proportional reverse allocation estimator (PRAE) --- corresponding to
+the expected values of the sequential multivariate hypergeometric
+sampling
+(Algorithm~\ref{alg-sequential-multivariate-hypergeometric-sampling}),
+on the horizontal axis --- by uniform sampling from the set of feasible
+tables using the algorithm of Diaconis and Howes (2025) (vertical axis),
+by party. Each point corresponds to an SA1, with size proportional to
+the SA1's turnout. The diagonal line corresponds to equality between the
+two sets of estimates. The SMH algorithm produces estimates that are
+more homogeneous across SA1s than the uniform sampling algorithm,
+pulling estimates toward the division-wide mean and producing estimates
+that are more similar across SA1s than those produced by uniform
+sampling, which assigns greater weight to more heterogenous
+SA1-by-polling-place vote distributions and hence more heterogeneous
+SA1-level vote shares.}
+
+\end{figure}%
+
+The SMH algorithm almost always produces credible intervals on the
+SA1-level estimates \(\theta_{kp}\) that are narrower than those
+produced by uniform sampling
+(Figure~\ref{fig-smh-vs-uniform-credible-intervals}). The difference in
+credible interval widths is particularly pronounced for larger parties,
+and in larger SA1s that route turnout to more polling places. In these
+cases the more homogenous SA1-by-polling place vote distributions
+produced by the SMH algorithm result in under-sampling more lop-sided
+distributions of voter support at the SA1 level.
+
+\begin{figure}
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{sa1_files/figure-pdf/fig-smh-vs-uniform-credible-intervals-1.pdf}}
+
+}
+
+\caption{\label{fig-smh-vs-uniform-credible-intervals}Comparison of
+credible intervals on SA1-level vote share estimates (\(\theta_{kp}\))
+in Wentworth, under the sequential multivariate hypergeometric (SMH)
+sampling algorithm (horizontal axis) and those generated by uniform
+sampling from the set of feasible tables using the algorithm of Diaconis
+and Howes (2025). Each point corresponds to an SA1, with size
+proportional to the SA1's turnout. Logarithmic scaling of the axes is
+used to better visualize the right-skewed data. The diagonal line
+corresponds to equality between the two sets of credible intervals.
+Almost all data points lie above the 45 degree line, indicating that the
+uniform sampling algorithm produces wider credible intervals than the
+SMH algorithm, reflecting the greater probability mass it places on
+tables with heterogeneous SA1-level vote shares.}
+
+\end{figure}%
+
+The key point here is to observe just how uninformative the available
+data is with respect to the SA1-level vote shares. We already
+established that the data do bound the SA1-level vote shares to ranges
+any tighter than the entire unit interval (Section~\ref{sec-bounds}).
+Simulation based exploration of the feasible set of SA1-level reveals
+that the data do suggest that some values of \(\theta_{kp}\) are more
+likely than others, with distributions that are \emph{not} uniform over
+the Fréchet bounds, but are nonetheless quite wide.
+Table~\ref{tbl-smh-vs-uniform-top-bottom} compares the estimates of
+\(\theta_{kp}\) for the three SA1s with the highest and lowest estimated
+vote shares for each of the three largest parties in Wentworth, under
+both the SMH and uniform sampling algorithms. The table reports the mean
+and 95\% credible intervals for the SA1-level vote share estimates for
+each of the two algorithms, along with the SA1's turnout.
+
+\begin{table}
+
+\centering{
+
+\centering\begingroup\fontsize{8}{10}\selectfont
+
+\begin{tabular}[t]{crrcrc}
+\toprule
+\multicolumn{2}{c}{ } & \multicolumn{2}{c}{Uniform} & \multicolumn{2}{c}{SMH} \\
+\cmidrule(l{3pt}r{3pt}){3-4} \cmidrule(l{3pt}r{3pt}){5-6}
+SA1 & Turnout & Mean & 95\% CI & Mean & 95\% CI\\
+\midrule
+\addlinespace[0.3em]
+\multicolumn{6}{l}{\textbf{Teal: highest 3}}\\
+\hspace{1em}11703133305 & 442 & 58.9\% & {}[31.6\%, 76.3\%] & 40.2\% & {}[35.6\%, 44.7\%]\\
+\hspace{1em}11801134529 & 396 & 54.7\% & {}[27.2\%, 73.3\%] & 42.9\% & {}[38.1\%, 47.6\%]\\
+\hspace{1em}11801134528 & 362 & 53.5\% & {}[30.1\%, 72.0\%] & 42.9\% & {}[37.9\%, 47.9\%]\\
+\addlinespace[0.3em]
+\multicolumn{6}{l}{\textbf{Teal: lowest 3}}\\
+\hspace{1em}11801134136 & 1 & 20.7\% & {}[0.0\%, 100.0\%] & 32.7\% & {}[0.0\%, 99.9\%]\\
+\hspace{1em}11801134620 & 488 & 21.2\% & {}[10.6\%, 35.9\%] & 30.4\% & {}[26.4\%, 34.5\%]\\
+\hspace{1em}11801134625 & 428 & 22.5\% & {}[9.5\%, 40.9\%] & 29.6\% & {}[25.3\%, 33.9\%]\\
+\addlinespace[0.3em]
+\multicolumn{6}{l}{\textbf{LP: highest 3}}\\
+\hspace{1em}11801134625 & 428 & 64.5\% & {}[45.8\%, 78.1\%] & 51.5\% & {}[46.8\%, 56.1\%]\\
+\hspace{1em}11801134620 & 488 & 64.5\% & {}[49.7\%, 75.6\%] & 50.3\% & {}[45.9\%, 54.5\%]\\
+\hspace{1em}11801134618 & 445 & 60.3\% & {}[43.4\%, 73.1\%] & 50.9\% & {}[46.3\%, 55.4\%]\\
+\addlinespace[0.3em]
+\multicolumn{6}{l}{\textbf{LP: lowest 3}}\\
+\hspace{1em}11703133305 & 442 & 18.1\% & {}[6.6\%, 41.2\%] & 24.5\% & {}[20.5\%, 28.4\%]\\
+\hspace{1em}11703132912 & 272 & 19.8\% & {}[9.1\%, 34.6\%] & 23.5\% & {}[18.7\%, 28.4\%]\\
+\hspace{1em}11703133327 & 76 & 20.2\% & {}[4.5\%, 45.8\%] & 20.3\% & {}[11.7\%, 29.5\%]\\
+\addlinespace[0.3em]
+\multicolumn{6}{l}{\textbf{ALP: highest 3}}\\
+\hspace{1em}11703133327 & 76 & 24.3\% & {}[5.3\%, 53.4\%] & 22.7\% & {}[13.6\%, 32.4\%]\\
+\hspace{1em}11703133328 & 168 & 23.9\% & {}[6.8\%, 47.5\%] & 21.3\% & {}[15.3\%, 27.6\%]\\
+\hspace{1em}11703133323 & 210 & 23.5\% & {}[7.0\%, 46.2\%] & 21.1\% & {}[15.7\%, 26.6\%]\\
+\addlinespace[0.3em]
+\multicolumn{6}{l}{\textbf{ALP: lowest 3}}\\
+\hspace{1em}11801134625 & 428 & 6.2\% & {}[2.8\%, 10.8\%] & 9.0\% & {}[6.4\%, 11.8\%]\\
+\hspace{1em}11801134111 & 421 & 6.3\% & {}[2.6\%, 12.0\%] & 13.2\% & {}[10.0\%, 16.5\%]\\
+\hspace{1em}11801134620 & 488 & 6.7\% & {}[3.5\%, 11.0\%] & 9.2\% & {}[6.7\%, 11.7\%]\\
+\bottomrule
+\end{tabular}
+\endgroup{}
+
+}
+
+\caption{\label{tbl-smh-vs-uniform-top-bottom}Comparison of SA1-level
+vote share estimates (\(\theta_{kp}\)) in Wentworth, generated by the
+proportional reverse allocation estimator (PRAE) --- corresponding to
+the expected values of the sequential multivariate hypergeometric
+sampling
+(Algorithm~\ref{alg-sequential-multivariate-hypergeometric-sampling})
+--- and uniform sampling from the set of feasible tables using the
+algorithm of Diaconis and Howes (2025), for the three SA1s with the
+highest and lowest estimated vote shares for each of the three largest
+vote getters in Wentworth. The table reports the mean and 95\% credible
+intervals for the SA1-level vote share estimates for each of the two
+algorithms, along with the SA1's turnout.}
+
+\end{table}%
+
+Under the uniform sampling algorithm --- preferred here, since it makes
+weaker assumptions than the SMH algorithm's conditional independence
+assumption (Definition~\ref{def-conditional-independence-backward}) ---
+we observe a 95\% credible interval spanning 40 percentage points or
+more around point estimates of Teal support in SA1s with high levels of
+estimated Teal support. Among the Liberal Party's best SA1s (not
+unexpectedly, corresponding to some of worst performing SA1s for the
+Teal candidate), 95\% credible intervals span 25 to 30 percentage
+points. The ALP's best performing SA1 spans just 76 voters in
+Wooloomooloo --- and is also the Liberal Party's worst performing SA1
+--- but the point estimate of 24.3\% is accompanied with 95\% credible
+interval spanning 50 percentage points (5.3\% to 53.4\%); Liberal Party
+support in this SA1 has a point estimate of 20.2\% and a 95\% credible
+interval spanning 40 percentage points (4.5\% to 45.8\%).
+
+These wide credible intervals reflect the fact that the data are
+consistent with a very wide range of SA1-level vote shares, and that the
+data do not provide strong evidence in favour of any particular values
+of \(\theta_{kp}\) over others. The SMH algorithm's estimates are more
+precise, but this precision is illusory, reflecting the algorithm's
+stronger assumptions rather than information in the data.
+
+\section{Consequences of uncertainty in SA1-level
+estimates}\label{sec-consequences-uncertainty}
+
+Critically, these wide credible intervals should give pause to analysts
+using point estimates as in ``downstream'' analyses. The uncertainty
+accompanying these estimates is large and could easily disrupt apparent
+conclusions about the relationship of SA1-level support with
+socio-demographic characteristics. Recommendations about campaign
+resource allocation on the basis of these uncertain SA1-level estimates
+are also threatened by the uncertainty in these estimates.
+
+\subsection{Rank ordering and assignments of
+SA1s}\label{rank-ordering-and-assignments-of-sa1s}
+
+We demonstrate the practical consequences of this uncertainty by showing
+how it impacts the reliability of rank ordering SA1s by their level of
+support for a given party, a fairly typical application of the SA1-level
+estimates by candidates and campaigns.
+
+With each iteration of the uniform sampling algorithm, we rank order the
+\(\theta_{kp}\) for each party \(p\) across SA1s, and assign SA1s to
+ranks, by party. Uncertainty in \(\theta_{kp}\) means that order
+statistics are also subject to uncertainty; across many Monte Carlo
+iterations we compute the probability as the relative frequency with
+which a given SA1 is assigned to particular rank.
+
+In Figure~\ref{fig-ranks} we select a SA1 with a high, medium and low
+level of estimated vote share for each of the ALP, Green, Liberal Party
+and Teal candidates. We graphically summarise the probability mass
+function over the rank of that SA1 with respect to the corresponding
+party's level of support across all SA1s. Imprecision in the estimates
+of SA1-level vote share induces uncertainty when attempting to rank
+order SA1. This is especially the case for Teal support, which is more
+geographically diffuse than support than for other parties. Indeed, the
+SA1 with the ``medium level'' of Teal support has an almost identical
+probability of being a low-ranked or highly-ranked SA1, a consequence of
+the relatively diffuse support for the Teal incumbent and the underlying
+imprecision in estimating SA1-levels of support.
+
+The wide highest probability intervals on the rank of SA1s ---
+especially for Teal support --- suggest that rank ordering SA1s by point
+estimates of \(\theta_{kp}\) is a very unreliable exercise, and that any
+conclusions drawn from such rank orderings are likely to be highly
+sensitive to the underlying uncertainty in the SA1-level estimates. In
+Figure~\ref{fig-ranks} we display both 50\% and 95\% bounds, the former
+more typical of what might be implemented in a campaign setting,
+answering the question ``is it more likely than not that this SA1 is
+\emph{where} in the distribution of support'' across the electorate's
+SA1s. But even these 50\% highest probability intervals are wide, again,
+especially for the ``middle'' SA1s and especially with respect to Teal
+support.
+
+Visual inspection of the width of these intervals is that assigning SA1s
+to terciles might be more reliably supported.
+
+\begin{figure}
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{sa1_files/figure-pdf/fig-ranks-1.pdf}}
+
+}
+
+\caption{\label{fig-ranks}How reliably can an SA1s be rank ordered? For
+each of four parties we select a SA1 with a high, medium and low level
+of estimated vote share. We graphically summarise the probability mass
+function (generated with the output of the Monte Carlo simulations using
+the uniform sampling algorithm) over the rank of that SA1 with respect
+to the corresponding party's level of support across all SA1s.
+Imprecision in the estimates of SA1-level vote share induces uncertainty
+when attempting to rank order SA1. This is especially the case for Teal
+support, which is more geographically diffuse than support than for
+other parties (n.b., the almost uniform distribution over the rank of a
+``medium'' Teal SA1, middle panel, bottom row). Yellow tick marks bound
+a 50\% highest probability interval on the rank of the SA1, while red
+tick marks bound a 95\% highest probability interval.}
+
+\end{figure}%
+
+\begin{figure}
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{sa1_files/figure-pdf/fig-terciles-1.pdf}}
+
+}
+
+\caption{\label{fig-terciles}How reliably can an SA1s be allocated to
+terciles? For each SA1 and for the four displayed parties, we plot the
+probability of an SA1 being allocated to each tercile of support (the
+relative frequency of that tercile allocation over the Monte Carlo
+simulations using the uniform sampling algorithm, vertical axis) against
+the point estimate of \(\theta_{kp}\) (the mean of Monte Carlo draws,
+horizontal axis). The dashed line corresponds to the 33\% probability
+that would be expected under a uniform distribution over tercile
+assignment. The more diffuse support for the Teal incumbent results in
+less reliable allocation to the middle tercile than for other parties.
+This analysis suggests a reliable two-fold split of SA1s is serviceable
+for Teal support, while assigning SA1s to terciles seems viable for the
+other parties.}
+
+\end{figure}%
+
+\section{Introducing SA1-level
+covariates}\label{introducing-sa1-level-covariates}
+
+Thus far, the analysis has relied only on (a) vote tallies from polling
+places annd (b) the allocation matrix \(\tilde{\mathbf{A}}\) to estimate
+SA1-level vote shares \(\theta_{kp}\). However, we also have access to a
+rich set of SA1-level covariates from the 2021 Census. We choose
+covariates that are likely to to be correlated with the vote shares in
+the context of Wentworth. To the extent that these covariates are
+correlated with the SA1-level vote shares, they can be used to improve
+the precision of our estimates of \(\theta_{kp}\), and --- at the same
+time --- to help us understand ethe relationship between SA1-level
+support for a given party and socio-demographic characteristics of SA1s.
+If a covariate is strongly correlated with SA1-level support for a given
+party, then the covariate can be used to ``borrow strength'' across
+SA1s, improving the precision of our estimates of \(\theta_{kp}\) by
+effectively pooling information across SA1s with similar values of the
+covariate. Even if a covariate is not strongly correlated with SA1-level
+support for a given party, it can still be used to explore the
+relationship between SA1-level support and socio-demographic
+characteristics of SA1s, albeit without improving the precision of our
+estimates of \(\theta_{kp}\).
+
+The covariates we select for inclusion are socio-demographic indicators
+that plausibly span the political cleavages of Wentworth: i.e.,
+
+\begin{itemize}
+\item
+  the percentage of the adult, citizen population that identifies as
+  Jewish, likely to be associated with support for the Liberal Party
+  candidate. Wentworth has the highest proportion of Jewish residents of
+  any electoral division in Australia (13.5\%). 67 SA1s spanning 16.7\%
+  of Wentworth's turnout have a Jewish share of the adult, citizen
+  population of 25\% or more, largely in the North Bondi and Dover
+  Heights neighbourhoods. Moreover, only 175 SA1s across Australia have
+  Jewish population shares exceeding 25\%: almost 40\% of these are in
+  Wentworth, another indication of the unusually large proportion of
+  Jewish residents in Wentworth. Issues of special relevance for the
+  electorate's Jewish community were especially salient in the 2025
+  election. After the October 7 2023 attacks on Israel --- and Israel's
+  subsequent military campaign in Gaza --- synagoges, Jewish schools and
+  Jewish owned businesses in Wentworth were repeatedly subject to
+  vandalism. The Teal incumbent Allegra Spender was subject to intense
+  scrutiny on the question of support for the Jewish community in
+  Wentworth. An anonymous campaign --- later found to be
+  illegal\sidenote{\footnotesize \href{https://www.judgments.fedcourt.gov.au/judgments/Judgments/fca/single/2026/2026fca0652}{\emph{Electoral
+    Commissioner v Davis} {[}2026{]} FCA 652.}} --- alleged Spender was
+  ``weak'' on antisemitism.\sidenote{\footnotesize Martino, Matt. ``Pamplets attacking
+    Allegra Spender for being weak on antisemitism investigated''.
+    \href{https://www.abc.net.au/news/2025-04-22/spender-wentworth-pamphlets-antisemitism-hidden-campaign/105198582}{\emph{ABC
+    News}}, 22 April 2025.}
+\item
+  percentage reporting having no religion, highly associated with
+  support for Teal, Green and ALP candidates, and exceeding 70\% in
+  neighbourhoods close to the Sydney CBD (Darlinghurst, Surry Hills,
+  Paddington); the 5th to 95th percentiles on this indicator ranges from
+  21.3\% to 64.5\% across Wentworth SA1s. This indicator is highly
+  correlated with the percentage of the adult citizen population that
+  identifies as Jewish (weighted by SA1 population, \(r\) = -.79), but
+  also captures a broader segment of the electorate that is likely to be
+  supportive of the Teal and Green candidates, and to a lesser extent
+  the ALP candidate.
+\item
+  percentage reports working in a professional occupation\sidenote{\footnotesize The
+    Australian Bureau of Statistics used the Australian and New Zeland
+    Standard Classification of Occupations (2013, Version 1.3) in the
+    2021 Census,
+    \href{https://www.abs.gov.au/statistics/classifications/anzsco-australian-and-new-zealand-standard-classification-occupations/2021/browse-classification/2}{which
+    states} that ``Professionals perform analytical, conceptual and
+    creative tasks through the application of theoretical knowledge and
+    experience in the fields of the arts, media, business, design,
+    engineering, the physical and life sciences, transport, education,
+    health, information and communication technology, the law, social
+    sciences and social welfare.'' Typically an bachelors degree or
+    higher qualification is required for the jobs and roles in these
+    occupational categories.}; this taps a traditional left-right
+  ALP-Liberal Party cleavage elsewhere in Australia, but taps a
+  Teal-Liberal Party distinction in Wentworth. Wentworth has a very high
+  proportion of professionals, with the 5th to 95th percentiles on this
+  indicator ranging from 20.7\% to 40.1\%, much higher than elsewhere in
+  Australia.
+\item
+  median age, with younger voters more likely to support the Teal and
+  Green candidates, and older voters more likely to support the Liberal
+  Party or One Nation.
+\item
+  percentage reporting speaking a language other than English at home,
+  often associated with higher levels of voting for the ALP.
+\item
+  percentage reporting being indigenous (Australian Aboriginal or Torres
+  Strait Islander or both); the neighbourhood of Wooloomooloo added to
+  Wentworth ahead of the 2025 election takes in some SA1s with
+  relatively large indigenous shares of the adult, citizen population;
+  these neighbourhoods are also among the poorest in Wentworth, and are
+  likely to be supportive of the ALP candidate.
+\end{itemize}
+
+\subsection{Hierarchical model for between-SA1 and within-SA1 variation
+in vote
+shares}\label{hierarchical-model-for-between-sa1-and-within-sa1-variation-in-vote-shares}
+
+We now specify a hierarchical model that has (a) SA1-specific covariates
+supplying information about SA1-specific vote shares; (b) random
+variation within SA1s in the partiuclar mixes of votes routed to a given
+polling place; (c) offsets for particular types of polling places,
+recognizing that irrespective of originating SA1, votes shares in postal
+votes, pre-poll votes and absent votes differ systematically from
+in-person votes. This model is also fit to the constraints imposed by
+observed polling place vote shares and the allocation matrix
+\(\tilde{\mathbf{A}}\).
+
+Let \(\boldsymbol{\nu}_k\) be a \(P-1\) vector of log-odds of support
+for parties 1 to \(P-1\) relative to a baseline party \(P\) in SA1
+\(k\). We model \(\boldsymbol{\nu}_k\) as a function of SA1-level
+covariates \(\mathbf{X}_k\): \[
+\boldsymbol{\nu}_k = \left[ 
+  \begin{array}{c} 
+  \theta_{k1}/\theta_{kP} \\ 
+  \theta_{k2}/\theta_{kP} \\ 
+  \vdots \\ 
+  \theta_{k,P-1}/\theta_{kP} \end{array} \right] \sim 
+N 
+\left(
+  \left[
+  \begin{array}{c}
+    g_1(\mathbf{X}_k) \\
+    g_2(\mathbf{X}_k) \\
+    \vdots \\
+    g_{P-1}(\mathbf{X}_k)
+  \end{array}
+  \right], n_k \cdot \boldsymbol{\Sigma}
+\right)
+\] where - the functions
+\(g_p(\mathbf{X}_k) = \sum_{m=1}^M h_{mp}(X_{km})\) are sums of natural
+cubic splines over the \(M\) SA1-level covariates \(\mathbf{X}_k\) -
+\(\boldsymbol{\Sigma}\) is a \((P-1) \times (P-1)\) covariance matrix
+that captures the residual correlation in the log-odds of support for
+different parties across SA1s, after controlling for the covariates.
+
+linear functions of the covariates \(\mathbf{X}_k\) for party \(p\), and
+\(\boldsymbol{\Sigma}\) is a covariance matrix that captures the
+residual correlation in the log-odds of support for different parties
+across SA1s, after controlling for the covariates. The model also
+includes random effects at the polling place level to capture within-SA1
+variation in vote shares across polling places, and offsets for
+different types of polling places to capture systematic differences in
+vote shares across different types of votes. The model is fit to the
+constraints imposed by the observed polling place vote shares and the
+allocation matrix \(\tilde{\mathbf{A}}\), ensuring that the estimated
+SA1-level vote shares are consistent with the observed data.
+
+The SA1-level covariates enter
+
+allowing for the possibility that SA1-level vote shares are correlated
+with SA1-level covariates. We use the same set of covariates described
+above, and we allow for the possibility that the relationship between
+these covariates and SA1-level vote shares differs by party. We also
+allow for the possibility of spatial correlation in SA1-level vote
+shares, by including a spatially structured random effect in our model.
+The model is fit using Markov chain Monte Carlo (MCMC) methods, and we
+use the posterior distribution of the model parameters to generate
+estimates of SA1-level vote shares and their associated uncertainty.
+
+\subsection{IPF step}\label{ipf-step}
+
+\begin{proposition}[]\protect\hypertarget{prp-ipf-conditional-mean}{}\label{prp-ipf-conditional-mean}
+
+\textbf{IPF computes the constrained conditional mean.} Fix polling
+place \(j\) with active SA1s \(\mathcal{K}_j\) and let the latent cell
+counts arise from independent multinomials
+\(\mathbf{y}_{jk} \sim \mathrm{Multinomial}(\boldsymbol{\theta}_{jk}, n_{jk})\),
+\(k \in \mathcal{K}_j\), so that the seed table has entries
+\(\pi_{kp} = n_{jk}\theta_{jkp}\) with row sums \(n_{jk}\). Condition on
+the observed party totals \(V_{jp} = \sum_k y_{jkp}\). Then the
+maximiser of the conditional likelihood subject to the margins ---
+equivalently, the table \(\mathbf{M}^\ast = (M^\ast_{kp})\) minimising
+the \(I\)-divergence from the seed,
+\begin{equation}\protect\phantomsection\label{eq-i-projection}{
+  \mathbf{M}^\ast
+  = \operatorname*{arg\,min}_{\mathbf{M} \in \mathcal{T}(\mathbf{n}_{j\cdot}, \mathbf{V}_{j\cdot})}
+    \sum_{k \in \mathcal{K}_j}\sum_{p=1}^{P}
+    M_{kp}\log\frac{M_{kp}}{n_{jk}\theta_{jkp}},
+}\end{equation} where \(\mathcal{T}(\mathbf{r},\mathbf{c})\) denotes the
+transportation polytope with row margins \(\mathbf{r}\) and column
+margins \(\mathbf{c}\) --- coincides with the conditional expectation
+\(\mathbb{E}[\,\mathbf{y}_{jk} \mid
+\boldsymbol{\theta}_{jk},\, V_{j\cdot},\, n_{j\cdot}\,]\) of the cell
+counts given the margins. The minimiser exists, is unique, and is
+obtained as the limit of iterative proportional fitting (IPF):
+alternately rescaling the rows to match \(n_{jk}\) and the columns to
+match \(V_{jp}\). The resulting estimates are best asymptotically normal
+(BAN).
+
+\end{proposition}
+
+The \(I\)-projection characterisation is due to Ireland and Kullback
+(1968), who establish existence, uniqueness, convergence of the IPF
+iteration, and the BAN property of the resulting estimates. Csiszár
+(1975) develops the underlying geometry: the \(I\)-projection onto a
+convex set of tables satisfies a Pythagorean-type identity analogous to
+that for Euclidean projection, but with the (asymmetric)
+\(I\)-divergence in place of squared Euclidean distance. We emphasise
+that IPF minimises \(I\)-divergence, \emph{not} squared Euclidean
+distance; the two yield different projections, corresponding
+respectively to the conditional mean of the cell counts under a
+multinomial and under a Gaussian model. Because the cell counts are
+multinomial, the \(I\)-projection is the appropriate one, and IPF is its
+computation. The IPF algorithm itself originates with Deming and Stephan
+(1940).
+
+\section{Appendix A Pre-processing and correcting errors in the AEC's
 SA1-to-polling place allocations}\label{sec-preprocessing}
-\addcontentsline{toc}{section}{Appendix A Pre-processing and correcting
-errors in the AEC's SA1-to-polling place allocations}
 
 The allocation matrix \(\tilde{\mathbf{A}}\) (derived from the AEC's
 SA1-to-polling place file) and the polling place vote counts
@@ -1988,10 +2060,8 @@ vote counts due to rounding occurring in the data preparation''
 (\href{https://www.aec.gov.au/election/fe25/downloads-statistics.htm}{AEC,
 ``SA1 vote statistics''}).
 
-\subsection*{Example: division of Wentworth in
+\subsection{Example: division of Wentworth in
 2025}\label{sec-wentworth-inconsistency}
-\addcontentsline{toc}{subsection}{Example: division of Wentworth in
-2025}
 
 These issues are present in the SA1--to-polling place allocations
 provided by the AEC for Wentworth with respect to the House of
@@ -2004,55 +2074,94 @@ maximum discrepancy is 31 votes, with an average absolute discrepancy of
 3.4 votes across all polling places; Table~\ref{tbl-bad-rows} provides
 details.
 
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{bad\_rows = transpose(bad\_rows\_raw)}
-\end{Highlighting}
-\end{Shaded}
+\begingroup\fontsize{8}{10}\selectfont
 
-\begin{table}
+\begin{longtable}[t]{lrrrr}
 
-\centering{
+\toprule
+\multicolumn{1}{c}{ } & \multicolumn{2}{c}{Turnout} & \multicolumn{2}{c}{ } \\
+\cmidrule(l{3pt}r{3pt}){2-3}
+Polling place & Results & SA1 file & $\Delta$ & $\Delta$ (\%)\\
+\midrule
+\endfirsthead
+\multicolumn{5}{@{}l}{\textit{(continued)}}\\
+\toprule
+\multicolumn{1}{c}{ } & \multicolumn{2}{c}{Turnout} & \multicolumn{2}{c}{ } \\
+\cmidrule(l{3pt}r{3pt}){2-3}
+Polling place & Results & SA1 file & $\Delta$ & $\Delta$ (\%)\\
+\midrule
+\endhead
 
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{Inputs.table(bad\_rows, \{}
-\NormalTok{  columns: ["pp\_nm", "total", "total\_SA1\_file", "delta", "delta\_per"],}
-\NormalTok{  header: \{}
-\NormalTok{    pp\_nm:          "Polling place",}
-\NormalTok{    total:          "Turnout, results",}
-\NormalTok{    total\_SA1\_file: "Turnout, SA1 file",}
-\NormalTok{    delta:          "Δ",}
-\NormalTok{    delta\_per:      "Δ (\%)"}
-\NormalTok{  \},}
-\NormalTok{  rows: 70,}
+\endfoot
+\bottomrule
 
-\NormalTok{  format: \{}
-\NormalTok{    pp\_nm:          x =\textgreater{} x === "Total" ? htl.html\textasciigrave{}\textless{}b\textgreater{}$\{x\}\textless{}/b\textgreater{}\textasciigrave{} : x,}
-\NormalTok{    total:          (x, i) =\textgreater{} htl.html\textasciigrave{}\textless{}span style=$\{bad\_rows[i].pp\_nm === "Total" ? "font{-}weight:bold" : ""\}\textgreater{}$\{x == null ? "" : d3.format(",")(x)\}\textless{}/span\textgreater{}\textasciigrave{},}
-\NormalTok{    total\_SA1\_file: (x, i) =\textgreater{} htl.html\textasciigrave{}\textless{}span style=$\{bad\_rows[i].pp\_nm === "Total" ? "font{-}weight:bold" : ""\}\textgreater{}$\{x == null ? "" : d3.format(",")(x)\}\textless{}/span\textgreater{}\textasciigrave{},}
-\NormalTok{    delta:          (x, i) =\textgreater{} htl.html\textasciigrave{}\textless{}span style=$\{bad\_rows[i].pp\_nm === "Total" ? "font{-}weight:bold" : ""\}\textgreater{}$\{x == null ? "" : d3.format(",")(x)\}\textless{}/span\textgreater{}\textasciigrave{},}
-\NormalTok{    delta\_per:      (x, i) =\textgreater{} htl.html\textasciigrave{}\textless{}span style=$\{bad\_rows[i].pp\_nm === "Total" ? "font{-}weight:bold" : ""\}\textgreater{}$\{x == null ? "" : d3.format(".2\%")(x)\}\textless{}/span\textgreater{}\textasciigrave{}}
-\NormalTok{  \},}
-\NormalTok{  align: \{}
-\NormalTok{    pp\_nm: "left"}
-\NormalTok{  \}}
-\NormalTok{\})}
-\end{Highlighting}
-\end{Shaded}
 
-}
-
+\tabularnewline
 \caption{\label{tbl-bad-rows}Discrepancies between polling place turnout
 counts and polling-place turnout implied by the AEC's SA1-to-polling
 place files, division of Wentworth, 2025 House of Representatives
-election. Percentage discrepancies are computed relative to the polling
-place totals from the vote counts, so that a positive value indicates
-that the SA1 file implies a higher turnout than the vote counts, and a
-negative value indicates that the SA1 file implies a lower turnout than
-the vote counts.}
+election. Polling places with no discrepancy are omitted. Percentage
+discrepancies are computed relative to the polling place totals from the
+vote counts, so that a positive value indicates that the SA1 file
+implies a higher turnout than the vote counts.}
 
-\end{table}%
+\tabularnewline
+\endlastfoot
+Absent & 3,496 & 3,527 & 31 & 0.89\%\\
+Postal & 13,087 & 13,111 & 24 & 0.18\%\\
+Rose Bay PPVC & 6,391 & 6,374 & -17 & -0.27\%\\
+Waverley PPVC & 8,947 & 8,960 & 13 & 0.15\%\\
+Pre-Poll & 5,462 & 5,470 & 8 & 0.15\%\\
+Randwick PPVC & 5,316 & 5,324 & 8 & 0.15\%\\
+Clovelly & 1,387 & 1,380 & -7 & -0.50\%\\
+Bondi Junction PPVC & 10,055 & 10,049 & -6 & -0.06\%\\
+Double Bay & 2,044 & 2,050 & 6 & 0.29\%\\
+Special Hospital Team 3 & 311 & 305 & -6 & -1.93\%\\
+Wynyard PPVC & 1,919 & 1,924 & 5 & 0.26\%\\
+Clovelly North & 953 & 958 & 5 & 0.52\%\\
+Randwick West & 420 & 415 & -5 & -1.19\%\\
+Kings Cross PPVC & 7,567 & 7,571 & 4 & 0.05\%\\
+Paddington North & 940 & 944 & 4 & 0.43\%\\
+Rose Bay Central & 762 & 766 & 4 & 0.52\%\\
+Wynyard & 123 & 119 & -4 & -3.25\%\\
+Bondi Beach & 2,105 & 2,109 & 4 & 0.19\%\\
+Rose Bay & 1,740 & 1,744 & 4 & 0.23\%\\
+Randwick & 1,041 & 1,045 & 4 & 0.38\%\\
+Bondi Surf & 1,076 & 1,073 & -3 & -0.28\%\\
+Waverley Park & 1,146 & 1,149 & 3 & 0.26\%\\
+Bondi Junction North & 1,135 & 1,138 & 3 & 0.26\%\\
+Darlinghurst East & 1,217 & 1,219 & 2 & 0.16\%\\
+Elizabeth Bay & 759 & 761 & 2 & 0.26\%\\
+Paddington South & 736 & 738 & 2 & 0.27\%\\
+Special Hospital Team 2 & 215 & 217 & 2 & 0.93\%\\
+Bellevue Hill South & 894 & 896 & 2 & 0.22\%\\
+Provisional & 202 & 204 & 2 & 0.99\%\\
+Bondi North & 925 & 927 & 2 & 0.22\%\\
+Waverley & 1,356 & 1,358 & 2 & 0.15\%\\
+Bellevue Hill & 1,706 & 1,708 & 2 & 0.12\%\\
+EAV Wentworth PPVC & 19 & 21 & 2 & 10.53\%\\
+Haymarket PPVC & 962 & 961 & -1 & -0.10\%\\
+Kings Cross & 1,186 & 1,185 & -1 & -0.08\%\\
+Kings Cross Central & 1,453 & 1,454 & 1 & 0.07\%\\
+Paddington PPVC & 5,271 & 5,272 & 1 & 0.02\%\\
+Surry Hills East & 365 & 364 & -1 & -0.27\%\\
+Woolloomooloo & 892 & 891 & -1 & -0.11\%\\
+Bondi Junction & 658 & 657 & -1 & -0.15\%\\
+Woollahra & 1,256 & 1,257 & 1 & 0.08\%\\
+Randwick North & 1,494 & 1,495 & 1 & 0.07\%\\
+Woollahra South & 679 & 680 & 1 & 0.15\%\\
+Darling Point & 1,151 & 1,152 & 1 & 0.09\%\\
+Vaucluse East & 1,352 & 1,353 & 1 & 0.07\%\\
+Clovelly Beach & 1,135 & 1,134 & -1 & -0.09\%\\
+Edgecliff & 349 & 348 & -1 & -0.29\%\\
+Watsons Bay & 807 & 808 & 1 & 0.12\%\\
+Bondi & 1,107 & 1,108 & 1 & 0.09\%\\
+Dover Heights & 1,125 & 1,124 & -1 & -0.09\%\\
+Total & 113,537 & 113,640 & 103 & 0.09\%\\*
+
+\end{longtable}
+
+\endgroup{}
 
 Overcounts of turnout relative to the election results are large in both
 both absolute and relative terms in ``non-physical'' polling places ---
@@ -2091,17 +2200,15 @@ counts. Corrections are focused on the rows of \(\tilde{\mathbf{A}}\)
 whose sum (turnout at the corresponding polling place) does not match
 actual turnout counts.
 
-\subsection*{Adjusting the Allocation Matrix}\label{sec-correction}
-\addcontentsline{toc}{subsection}{Adjusting the Allocation Matrix}
+\subsection{Adjusting the Allocation Matrix}\label{sec-correction}
 
 Letting \(\delta_j = \sum_k A_{jk} - n_j\) denote the signed discrepancy
-for polling place \(j\), rows with
-\(\delta_j \mathrel{\mkern 0mu\not\mkern 2mu=}0\) are infeasible and
-require adjustment. Let \(\mathcal{S}_j = \{k : A_{jk} > 0\}\) be the
-set of non-zero entries in row \(j\), the non-zero SA1-to-PP allocations
-for polling place \(j\). For each such row we solve a small integer
-linear program -- using the {lpSolve} package for {R} (Berkelaar 2024)
---- that finds a vector of non-negative integer adjustments
+for polling place \(j\), rows with \(\delta_j \neq 0\) are infeasible
+and require adjustment. Let \(\mathcal{S}_j = \{k : A_{jk} > 0\}\) be
+the set of non-zero entries in row \(j\), the non-zero SA1-to-PP
+allocations for polling place \(j\). For each such row we solve a small
+integer linear program -- using the {lpSolve} package for {R} (Berkelaar
+2024) --- that finds a vector of non-negative integer adjustments
 \(\mathbf{d} \in \mathbb{Z}_{\geq 0}^{|\mathcal{S}_j|}\), one per
 non-zero cell in the row, satisfying:
 
@@ -2124,15 +2231,8 @@ adjusted matrix \(\mathbf{A}_{\text{adj}}\) satisfies
 \(\sum_k A_{\text{adj},jk} = n_j\) for all \(j\), making its row sums
 exactly consistent with the turnout totals.
 
-\subsection*{Result of the correction procedure for
-Wentworth}\label{result-of-the-correction-procedure-for-wentworth}
-\addcontentsline{toc}{subsection}{Result of the correction procedure for
-Wentworth}
-
-\section*{Appendix B: Fréchet bounds under additivity and simplex
+\section{Appendix B: Fréchet bounds under additivity and simplex
 constraints}\label{sec-frechet-bounds}
-\addcontentsline{toc}{section}{Appendix B: Fréchet bounds under
-additivity and simplex constraints}
 
 \begin{definition}[]\protect\hypertarget{def-frechet-bounds}{}\label{def-frechet-bounds}
 
@@ -2145,20 +2245,19 @@ which SA1 \(k\) is active (\(A_{jk} > 0\)), the contribution of SA1
 \(A_{jk}\,\theta_{jkp} \leq Y_{jp}\) and
 \(A_{jk}\,\theta_{jkp} \geq Y_{jp} - (1 - A_{jk})\), yielding a
 per-polling-place feasible interval for \(\theta_{jkp}\). Taking the
-intersection across all active polling places:
-\begin{align}
+intersection across all active polling places: \[
+\begin{aligned}
     L_{kp} &= \max_{j:\, A_{jk} > 0}\;
     \max\!\left(0,\;\frac{Y_{jp} - (1 - A_{jk})}{A_{jk}}\right) \\[4pt]
     U_{kp} &= \min_{j:\, A_{jk} > 0}\;
     \min\!\left(1,\;\frac{Y_{jp}}{A_{jk}}\right)
-\end{align}
-\{eq:frechet\}\}
+\end{aligned}
+\]
 
 \end{definition}
 
-The party-by-party bounds of
-Definition\textasciitilde{}\ref{def:frechet-bounds} treat each party
-\(p\) independently, ignoring the cross-party constraint
+The party-by-party bounds of Definition~\ref{def-frechet-bounds} treat
+each party \(p\) independently, ignoring the cross-party constraint
 \(\sum_p \theta_{kp} = 1\). We now derive tighter bounds that
 incorporate the simplex constraint jointly across parties, while
 retaining the additivity constraint Equation~\ref{eq-additivity}:
@@ -2199,21 +2298,24 @@ at polling place \(j\). These can be decomposed across polling places.
 places.} Under the additivity constraint Equation~\ref{eq-additivity-j},
 the joint feasible set for \(\{\theta_{jkp}\}\) is the Cartesian product
 \(\mathcal{F} = \prod_j \mathcal{F}_j\) where \[
-\mathcal{F}_j = \left\{ \{\theta_{jkp}\}_{k \in \mathcal{K}_j} :
-    \sum_{k \in \mathcal{K}_j} A_{jk}\,\theta_{jkp} = Y_{jp}\; \forall\,p,\;
-    \sum_p \theta_{jkp} = 1,\; \theta_{jkp} \geq 0\;
-    \forall\, k \in \mathcal{K}_j \right\}
+\begin{aligned}
+\mathcal{F}_j = \Bigl\{ \{\theta_{jkp}\}_{k \in \mathcal{K}_j} :\;
+    & \textstyle\sum_{k \in \mathcal{K}_j} A_{jk}\,\theta_{jkp} = Y_{jp}\; \forall\,p, \\
+    & \textstyle\sum_p \theta_{jkp} = 1,\; \theta_{jkp} \geq 0\;
+    \forall\, k \in \mathcal{K}_j \Bigr\}
+\end{aligned}
 \] is the local feasible set at polling place \(j\), involving only
 variables \(\{\theta_{jkp}\}_{k \in \mathcal{K}_j}\). The
-simplex-constrained bounds therefore decompose as:
-\begin{align}
+simplex-constrained bounds therefore decompose as: \[
+\begin{aligned}
     L^*_{kp} &= \sum_j B_{kj}\, L_{jkp},
     \qquad
-    L_{jkp} = \min_{\{\theta_{jk'p'}\} \in \mathcal{F}_j} \theta_{jkp}
+    L_{jkp} = \min_{\{\theta_{jk'p'}\} \in \mathcal{F}_j} \theta_{jkp} \\[4pt]
     U^*_{kp} &= \sum_j B_{kj}\, U_{jkp},
     \qquad
     U_{jkp} = \max_{\{\theta_{jk'p'}\} \in \mathcal{F}_j} \theta_{jkp}
-\end{align}
+\end{aligned}
+\]
 
 \end{proposition}
 
@@ -2224,10 +2326,9 @@ on variables at polling place \(j\). The feasible set \(\mathcal{F}\) is
 a Cartesian product because the constraints at different polling places
 involve disjoint sets of variables: \(\theta_{jkp}\) appears only in the
 constraint at polling place \(j\), and no constraint links
-\(\theta_{jkp}\) and \(\theta_{j'kp}\) for
-\(j \mathrel{\mkern 0mu\not\mkern 2mu=}j'\). Any combination of locally
-feasible solutions \(\theta_{jkp} \in \mathcal{F}_j\) is therefore
-jointly feasible.
+\(\theta_{jkp}\) and \(\theta_{j'kp}\) for \(j \neq j'\). Any
+combination of locally feasible solutions
+\(\theta_{jkp} \in \mathcal{F}_j\) is therefore jointly feasible.
 
 The decomposition of the minimum then follows directly: for any jointly
 feasible solution, \[
@@ -2252,15 +2353,15 @@ and is solved \(2 \times |\mathcal{K}_j|
 programs are independent and are solved in parallel. For Wentworth, with
 a mean of approximately \(\overline{|\mathcal{K}_j|} \approx\) 159
 active SA1s per polling place, each local program involves on the order
-of \$\overline{|\mathcal{K}_j|} \times P \approx 1112 variables.
+of \(\overline{|\mathcal{K}_j|} \times P \approx\) 1112 variables.
 
-\paragraph{Uninformativeness for major parties.}
+\emph{Uninformativeness for major parties.}
 
-The bounds \eqref{eq:frechet-lower}--\eqref{eq:frechet-upper} are
-informative only when the observed polling place share \(y_{jp}\) is
-large enough --- or small enough --- relative to the allocation share
-\(A_{jk}\) to impose a binding constraint on \(\theta_{jkp}\).
-Specifically:
+The bounds Equation~\ref{eq-frechet-simplex-lower} and
+Equation~\ref{eq-frechet-simplex-upper} are informative only when the
+observed polling place share \(y_{jp}\) is large enough --- or small
+enough --- relative to the allocation share \(A_{jk}\) to impose a
+binding constraint on \(\theta_{jkp}\). Specifically:
 
 \begin{itemize}
 \item
@@ -2275,7 +2376,7 @@ Specifically:
   active polling place \(j\) --- that is, the party's share is less than
   SA1 \(k\)'s contribution to that polling place's turnout. This
   requires \(Y_{jp}\) to be small and \(A_{jk}\) to be large
-  simultaneously. \textbackslash end\{itemize\}
+  simultaneously.
 \end{itemize}
 
 In the Wentworth application, both conditions fail for the two largest
@@ -2291,21 +2392,19 @@ degree, for the ALP.
 
 The uninformativeness of the Fréchet bounds is a direct empirical
 consequence of the fundamental underdetermination of the inverse
-allocation problem characterised in
-Section\textasciitilde{}\ref{sec:identification}. With \(K = 433\) SA1s
-and \(J = 63\) polling places, the null space of the allocation operator
-has dimension \((K-J)(P-1) = 2{,}220\), meaning that the polling place
-data --- even without the additional constraint of cross-polling-place
-homogeneity --- constrain only a small fraction of the SA1-level
-parameter space. The Fréchet bounds are the pointwise projection of this
-high-dimensional underdetermination onto the marginal coordinates
-\(\theta_{kp}\): they reveal that, for the parties of greatest
-substantive interest, the projection is the entire unit interval.
+allocation problem characterised in Section~\ref{sec-ill-posed}. With
+\(K = 433\) SA1s and \(J = 63\) polling places, the null space of the
+allocation operator has dimension \((K-J)(P-1) = 2{,}220\), meaning that
+the polling place data --- even without the additional constraint of
+cross-polling-place homogeneity --- constrain only a small fraction of
+the SA1-level parameter space. The Fréchet bounds are the pointwise
+projection of this high-dimensional underdetermination onto the marginal
+coordinates \(\theta_{kp}\): they reveal that, for the parties of
+greatest substantive interest, the projection is the entire unit
+interval.
 
-\section*{Appendix C: Diaconis-Howes algorithm for sampling uniformly
+\section{Appendix C: Diaconis-Howes algorithm for sampling uniformly
 from the set of feasible tables}\label{sec-sampling}
-\addcontentsline{toc}{section}{Appendix C: Diaconis-Howes algorithm for
-sampling uniformly from the set of feasible tables}
 
 In the language of group theory, the symmetric group \(S_{n_j}\) acts on
 the \(n_j\) voters at polling place \(j\) by permuting their labels. A
@@ -2471,6 +2570,19 @@ Chen, Yuguo, Persi Diaconis, Susan P. Holmes, and Jun S. Liu. 2005.
 \emph{Journal of the American Statistical Association} 100(469):
 109--20. \url{https://www.jstor.org/stable/27590522}.
 
+\bibitem[\citeproctext]{ref-csiszar1975}
+Csiszár, Imre. 1975. {``{\(I\)}-Divergence Geometry of Probability
+Distributions and Minimization Problems.''} \emph{The Annals of
+Probability} 3(1): 146--58.
+doi:\href{https://doi.org/10.1214/aop/1176996454}{10.1214/aop/1176996454}.
+
+\bibitem[\citeproctext]{ref-deming1940}
+Deming, W. Edwards, and Frederick F. Stephan. 1940. {``On a Least
+Squares Adjustment of a Sampled Frequency Table When the Expected
+Marginal Totals Are Known.''} \emph{The Annals of Mathematical
+Statistics} 11(4): 427--44.
+doi:\href{https://doi.org/10.1214/aoms/1177731829}{10.1214/aoms/1177731829}.
+
 \bibitem[\citeproctext]{ref-diaconis1985}
 Diaconis, Persi, and Bradley Efron. 1985. {``Testing for Independence in
 a Two-Way Table: New Interpretations of the Chi-Square Statistic.''}
@@ -2508,6 +2620,11 @@ doi:\href{https://doi.org/10.1177/0193841X9101500602}{10.1177/0193841X9101500602
 Hitchcock, Frank L. 1941. {``The Distribution of a Product from Several
 Sources to Numerous Localities.''} \emph{Journal of Mathematics and
 Physics} 20: 224--30.
+
+\bibitem[\citeproctext]{ref-ireland1968}
+Ireland, C. T., and S. Kullback. 1968. {``Contingency Tables with Given
+Marginals.''} \emph{Biometrika} 55(1): 179--88.
+doi:\href{https://doi.org/10.1093/biomet/55.1.179}{10.1093/biomet/55.1.179}.
 
 \bibitem[\citeproctext]{ref-kantorovich1942}
 Kantorovich, Leonid V. 1942. {``On the Translocation of Masses.''}
