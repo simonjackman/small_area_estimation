@@ -7,6 +7,12 @@
 #   y_jk   ~ Multinomial(n_jk, softmax(eta_jk))
 #   sum_k y_jk = V_j                                        observed booth totals, exact
 #
+# With booth_effect = TRUE the cell level gains a booth effect, b_j ~ N(0, Tau):
+#   eta_jk = eta_k + delta_v(j) + b_j + xi_jk
+# b_j is fixed at zero for venue types with a single booth (postal, absent), where it
+# cannot be told apart from the venue offset. b_j and Tau are updated in gs_update_par
+# (conjugate draws plus shift and rescaling Metropolis moves).
+#
 # Latent quantities, one sweep (gs_sweep):
 #   1. tables y | eta_jk, margins     exact 2 x 2 conditional updates (table_swap.c)
 #   2. eta_jk | y_jk, eta_k           elliptical slice sampling, cell by cell
@@ -163,23 +169,31 @@ gs_update_par <- function(st, par, dat, prior, tune) {
   ll  <- function(e) sum(gs_ll_cell(e, st$y, dat$cn))
   acc <- c(sigma = 0, omega = 0, delta = 0, b = 0, tau = 0)
 
-  # B | eta_k, Sigma (flat prior)
-  ZtZi <- solve(crossprod(Z))
+  # B | eta_k, Sigma. Flat prior, except rows listed in dat$pen (e.g. spatial basis columns),
+  # which have B[q, ] ~ N(0, Sigma / lambda) with lambda ~ Gamma(1, 1)
+  pen <- dat$pen; np <- length(pen)
+  Lam <- numeric(ncol(Z)); if (np) Lam[pen] <- par$lambda
+  ZtZi <- solve(crossprod(Z) + diag(Lam, ncol(Z)))
   par$B <- ZtZi %*% crossprod(Z, st$eta_k) +
     t(chol(ZtZi)) %*% matrix(rnorm(ncol(Z) * Pm1), ncol(Z), Pm1) %*% chol(par$Sigma)
   par$g <- Z %*% par$B
 
   # Sigma | eta_k, B
   R <- st$eta_k - par$g
-  par$Sigma <- gs_riwish(prior$nu0 + dat$K, prior$S0_sigma + crossprod(R))
+  BtB <- if (np) crossprod(par$B[pen, , drop = FALSE]) else matrix(0, Pm1, Pm1)
+  par$Sigma <- gs_riwish(prior$nu0 + dat$K + np, prior$S0_sigma + crossprod(R) + par$lambda * BtB)
+  # the penalised coefficients' prior scales with Sigma, so it enters the rescaling move below
+  pen_scale <- function(lc) if (np) -(np * Pm1 / 2) * lc -
+    0.5 * par$lambda * sum(diag(solve(par$Sigma, BtB))) * (exp(-lc) - 1) else 0
 
   # rescale Sigma with the standardised SA1 effects held fixed
   lc <- rnorm(1, 0, tune[["sigma"]])
   ek <- par$g + exp(lc / 2) * R
   ejk <- st$eta_jk + (ek - st$eta_k)[dat$ck, , drop = FALSE]
-  if (log(runif(1)) < ll(ejk) - ll(st$eta_jk) + gs_liw_scale(lc, par$Sigma, prior$nu0, prior$S0_sigma) + nsc * lc) {
+  if (log(runif(1)) < ll(ejk) - ll(st$eta_jk) + gs_liw_scale(lc, par$Sigma, prior$nu0, prior$S0_sigma) + pen_scale(lc) + nsc * lc) {
     st$eta_k <- ek; st$eta_jk <- ejk; par$Sigma <- exp(lc) * par$Sigma; acc[["sigma"]] <- 1
   }
+  if (np) par$lambda <- rgamma(1, 1 + np * Pm1 / 2, 1 + 0.5 * sum(diag(solve(par$Sigma, BtB))))
 
   # delta | eta_jk, eta_k, Omega (flat prior; ordinary venues are the reference)
   D <- st$eta_jk - st$eta_k[dat$ck, , drop = FALSE]
@@ -270,6 +284,7 @@ gibbs_sa1 <- function(dat, n_iter = 6000L, n_warmup = 2000L, thin = 5L,
   par <- list(B = B0, g = dat$Z %*% B0, Sigma = diag((init_scale * prior$sd_sigma)^2, Pm1),
               Omega = diag((init_scale * prior$sd_omega)^2, Pm1), Delta = matrix(0, Pm1, dat$nv))
   if (booth_effect) { par$b <- matrix(0, dat$J, Pm1); par$Tau <- diag(prior$sd_tau^2, Pm1) }
+  par$lambda <- 1
   st <- list(eta_k = eta0, eta_jk = eta0[dat$ck, , drop = FALSE], y = gs_init_tables(dat))
   st$y <- .Call("table_swap_sweeps", st$y, log(gs_softmax(st$eta_jk)), dat$start,
                 as.integer(init_table_sweeps))
@@ -277,6 +292,7 @@ gibbs_sa1 <- function(dat, n_iter = 6000L, n_warmup = 2000L, thin = 5L,
   tune <- c(sigma = 0.1, omega = 0.02, delta = 0.02, b = 0.02, tau = 0.2)
   keep <- seq(n_warmup + thin, n_iter, by = thin); nk <- length(keep)
   dn <- list(NULL, dat$sa1, dat$parties)
+  lambda_trace <- numeric(n_iter)
   out <- list(
     realised = array(NA_real_, c(nk, dat$K, dat$P), dimnames = dn),
     latent   = array(NA_real_, c(nk, dat$K, dat$P), dimnames = dn),
@@ -294,6 +310,7 @@ gibbs_sa1 <- function(dat, n_iter = 6000L, n_warmup = 2000L, thin = 5L,
     st <- u$st; par <- u$par
     if (t <= n_warmup) tune <- tune * exp(0.05 * (u$acc - 0.3)) else acc_sum <- acc_sum + u$acc
     trace[t, ] <- c(sqrt(mean(diag(par$Sigma))), sqrt(mean(diag(par$Omega))))
+    lambda_trace[t] <- par$lambda
     i <- match(t, keep)
     if (!is.na(i)) {
       yk <- matrix(0, dat$K, dat$P); r <- rowsum(st$y, dat$ck, reorder = TRUE)
@@ -308,6 +325,6 @@ gibbs_sa1 <- function(dat, n_iter = 6000L, n_warmup = 2000L, thin = 5L,
       cat(sprintf("%s iter %5d  RMS SD: Sigma %.3f  Omega %.3f\n", format(Sys.time(), "%H:%M:%S"), t,
                   trace[t, 1], trace[t, 2]))
   }
-  c(out, list(trace = trace, accept = acc_sum / max(1, n_iter - n_warmup), tune = tune, prior = prior,
+  c(out, list(lambda = lambda_trace, trace = trace, accept = acc_sum / max(1, n_iter - n_warmup), tune = tune, prior = prior,
               n_iter = n_iter, n_warmup = n_warmup, thin = thin, state = st, par = par))
 }

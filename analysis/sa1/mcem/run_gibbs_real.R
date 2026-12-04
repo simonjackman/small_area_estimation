@@ -55,8 +55,11 @@ gs_design <- function(Z, surface, sa1_ids = b$sa1_ids) {
 b <- readRDS(here("analysis/sa1/model_data_bundle.rds"))
 parties <- c(setdiff(colnames(b$V_counts), "Teal"), "Teal")
 booth <- grepl("_booth$", surface)          # e.g. "linear_booth": add booth random effects
-Z   <- gs_design(b$Z_with_intercept, sub("_booth$", "", surface))
+base  <- sub("_booth$", "", surface)
+# "linspatialpen": the linspatial design with a shrinkage prior on the spatial coefficients
+Z   <- gs_design(b$Z_with_intercept, sub("pen$", "", base))
 dat <- gs_data(b$A_raw, b$V_counts[, parties], Z, b$venue_type)
+if (grepl("pen$", base)) dat$pen <- grep("^spatial", colnames(Z))
 cat(sprintf("%s  surface = %s (%d columns, condition number %.0f), chain %d, %d sweeps\n",
             format(Sys.time(), "%H:%M:%S"), surface, ncol(Z), kappa(crossprod(Z), exact = TRUE), chain, n_iter))
 
@@ -72,7 +75,7 @@ saveRDS(list(
   surface = surface, chain = chain, n_iter = n_iter, n_warmup = n_warmup, thin = thin,
   seconds = secs, design_cols = colnames(Z), parties = parties, n_k = dat$n_k,
   realised = f$realised, latent = q(f$latent), g_mean = Z %*% apply(f$B, c(2, 3), mean),
-  Sigma = f$Sigma, Omega = f$Omega, Delta = f$Delta, B = f$B, Tau = f$Tau, b = f$b,
+  Sigma = f$Sigma, Omega = f$Omega, Delta = f$Delta, B = f$B, Tau = f$Tau, b = f$b, lambda = f$lambda, pen = dat$pen,
   trace = f$trace, accept = f$accept, tune = f$tune, prior = f$prior
 ), file.path(out_dir, sprintf("%s%s_chain%d.rds", surface, tag, chain)))
 cat(sprintf("%s  done in %.0f s\n", format(Sys.time(), "%H:%M:%S"), secs))

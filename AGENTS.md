@@ -2,14 +2,115 @@
 
 ## Project overview
 
-SA1-level vote share estimation for the Wentworth federal electorate (NSW, Australia)
-using a Monte Carlo EM (MCEM) algorithm with a multivariate random forest (MRF) M-step,
-plus a family of Stan hierarchical models (scalar and multivariate) for proper posterior
-credible intervals.
+SA1-level vote share estimation for the Wentworth federal electorate (NSW, Australia).
+The current model is a Bayesian hierarchical multinomial model with hard polling place
+margins and polling place effects, fitted by a purpose-built Gibbs sampler
+(`analysis/sa1/mcem/gibbs_sa1.R`); see "Current model" below.
+
+The earlier approaches documented further down (the MCEM with a multivariate random forest
+M-step, SAEM, DEM, joint MAP, and the Stan models) are **superseded**. They are kept for
+reference. `mcem_fit.RData` is a point estimate only: its variance components and intervals
+are not valid (see the 4 December notes).
 
 ---
 
-## Model architecture
+## Current model (as of 5 December 2026)
+
+```
+SA1 level:    eta_k  ~ N(Gamma' b(x_k), Sigma)
+Cell level:   eta_jk = eta_k + delta_{v(j)} + beta_j + xi_jk
+              beta_j ~ N(0, Tau)     polling place effect; fixed at 0 for postal and absent
+              xi_jk  ~ N(0, Omega)
+Counts:       Z_jk   ~ Multinomial(A_jk, softmax([eta_jk, 0]))
+              sum_k Z_jkp = V_jp     exact (tables live on the transportation polytope)
+```
+
+- **Reference category is Teal** (parties reordered so Teal is last), not informal.
+- **Priors:** flat on Gamma and delta; inverse-Wishart with P+1 d.f. on Sigma, Omega
+  (prior mean 0.5^2 I) and Tau (prior mean 0.3^2 I).
+- **Venue types:** 51 ordinary, 10 PPVC, 1 postal, 1 absent. Postal and absent are single
+  division-wide tables, so each of those offsets rests on one table.
+- **Reported quantity:** the realised SA1 share (sum of sampled table counts over polling
+  places / n_k), not `softmax(eta_k)`.
+- In `sa1.qmd` the notation is Gamma, beta_j, T; in the code it is `B`, `b`, `Tau`.
+
+**Code.**
+
+| File | Purpose |
+|------|---------|
+| `analysis/sa1/mcem/gibbs_sa1.R` | Sampler: `gs_data()`, `gibbs_sa1(dat, booth_effect = TRUE)` |
+| `analysis/sa1/mcem/table_swap.c` (`.so`) | Exact 2x2 conditional table updates; build with `R CMD SHLIB` |
+| `analysis/sa1/mcem/run_gibbs_real.R` | One chain per process: `Rscript run_gibbs_real.R surface chain [n_iter] [n_warmup] [thin] [tag]`; surface is `linear`, `spline` or `linspatial`, with suffix `_booth` to add polling place effects |
+| `analysis/sa1/mcem/check_gibbs_recovery.R` | Simulation recovery check, no polling place effects |
+| `analysis/sa1/mcem/check_gibbs_booth.R`, `check_gibbs_booth_recovery.R` | Simulation checks with polling place effects |
+| `analysis/sa1/mcem/check_em_map.R` | How informative the booth totals are about Sigma and Omega |
+
+**Fit reported in the paper** (`linear_booth`): 4 chains x 60,000 sweeps, 10,000 warm-up,
+thin 20, linear surface in the 4 standardised covariates. Chains in
+`mcem/gibbs_real/booth60k/`; summaries read by `sa1.qmd` are
+`mcem/gibbs_real_booth60k_params.rds` and `mcem/gibbs_real_booth60k_summary.rds`. The
+no-polling-place-effect comparison is `mcem/gibbs_real_summary.rds` (chains in
+`mcem/gibbs_real/run20k/`, linear and spline). The script that builds these summary files
+has not been identified; check before regenerating.
+
+**Results (from the paper's results section and the summary files).**
+
+- RMS posterior SD on the log-odds scale: Sigma 0.32 (95% 0.21 to 0.50), Omega 0.31
+  (0.22 to 0.43), Tau 0.31 (0.26 to 0.38). Rhat for the RMS summaries 1.06, 1.09, 1.00;
+  individual Omega elements reach about 1.3, so Sigma and Omega are not fully mixed.
+- Venue offsets relative to Teal: postal LP +0.54; absent ALP +0.84, GRN +0.81.
+- Median 95% interval width for realised SA1 shares (percentage points; uniform sampler ->
+  model without polling place effects -> model with them): Teal 38 -> 53 -> 25,
+  Liberal 37 -> 48 -> 32, Labor 18 -> 41 -> 20, Greens 14 -> 21 -> 14. With polling place
+  effects the model is narrower than uniform in 98% of SA1s for Teal, 78% Liberal,
+  46% Labor, 57% Greens.
+- **Polling place effects are essential.** Without them Omega and Sigma inflate to RMS SDs
+  of about 1.4 and 1.1 and every party's intervals are wider than uniform sampling.
+- So the supportable claim is: narrower intervals than uniform sampling for Teal and
+  Liberal, not for Labor or the Greens. The abstract and summary now say this.
+
+**Caveats.** Sigma and Omega are weakly identified and prior-sensitive; residuals at polling
+places are spatially clustered (more for Teal than Liberal). `linspatial_booth` chains
+(60,000 sweeps; adds a thin-plate spline in SA1 centroid coordinates) were running on the
+night of 4 December and had not been summarised.
+
+**Why not the Burnside process for the table step.** It targets the uniform distribution on
+feasible tables; the Gibbs step needs the multinomial-given-margins distribution, which is
+far more concentrated. The 2x2 update redraws each sub-table from its exact conditional
+(Fisher's noncentral hypergeometric), so it can move many votes and leave zeros, unlike the
++/-1 swap chain.
+
+---
+
+## State of the paper (5 December 2026)
+
+- Sections added on 4 December: "Relation to the ecological inference problem" (`#sec-ei`,
+  with `#sec-ei-analogues` on mixing problems in other fields and `#sec-ei-hierarchical` on
+  the King / Rosen / Wakefield / Greiner-Quinn lineage); the hierarchical model section
+  (`#sec-hierarchical`: Model, Quantities of interest, Relation to sampling from the
+  feasible set, Sources of information, Computation, Results for Wentworth); and Appendix D
+  on IPF (`#sec-ipf`). There is still no conclusion.
+- The covariate list in the paper now has the four model covariates; no-religion and
+  language are described as considered and set aside.
+- **PDF render:** `PATH="/Library/TeX/texbin:$PATH" quarto render sa1.qmd --to pdf` from
+  `analysis/sa1`; about 2 minutes, 45 pages, no warnings. Each render deletes the tracked
+  `sa1.tex` and rewrites the tracked PDFs under `sa1_files/figure-pdf/`.
+- **Appendices in PDF** are lettered by a raw `\appendix` block before Appendix A; the
+  literal "Appendix X:" in each heading is HTML-only. Refer to appendices as
+  `[Appendix @sec-...]`.
+- **OJS chunks and non-HTML output.** Pandoc pre-scans the knitted file without recognising
+  `{ojs}` fences; a long OJS chunk with blank lines then triggers spurious "Div ... unclosed"
+  warnings. Each such chunk is followed by an empty raw-HTML block to prevent this. Add one
+  after any new long OJS chunk.
+- **HTML render** works and the Leaflet maps render (checked 5 December by serving
+  `docs/` over HTTP in headless Chrome; OJS does not run from `file://`). The front matter
+  lists `js/appendix-toc.html` under `include-after-body`, which does not exist, so Quarto
+  reports an error about it although the HTML is still written.
+- In kable tables with `escape = FALSE`, a bare `%` in a header breaks the LaTeX build.
+
+---
+
+## Model architecture (original form, before polling place effects)
 
 Three-level hierarchical multinomial in log-odds / softmax parameterisation:
 
@@ -307,7 +408,14 @@ plot_dem_history(dem_fit)
 
 ---
 
-## IPF E-step justification (sa1.qmd §IPF step, ~line 2782)
+## IPF E-step justification (now Appendix D of sa1.qmd, `#sec-ipf`)
+
+**Correction (4 December 2026).** The claim below that the IPF table *coincides with* the
+conditional expectation of the cell counts is wrong; it is a large-sample approximation.
+Counterexample: rows of 3 and 2 voters with support probabilities 0.8 and 0.3 and 3 votes
+observed give 2.4 by IPF against an exact conditional mean of 2.58. Appendix D states the
+corrected result and explains why a single fitted table cannot support estimation of Sigma
+and Omega.
 
 **Proposition (Ireland & Kullback 1968):** Fix booth j. The table M* minimising the
 I-divergence from the seed π_{kp} = n_{jk}·θ_{jkp} subject to the observed margins
@@ -351,8 +459,8 @@ I-projection, existence, uniqueness, convergence, BAN; Csiszár (1975) — geome
 **State of the paper.** `analysis/sa1/sa1.qmd` renders to PDF (`docs/analysis/sa1/sa1.pdf`).
 Render with `PATH="/Library/TeX/texbin:$PATH" quarto render sa1.qmd --to pdf` from `analysis/sa1`.
 OJS chunks are wrapped in `content-visible when-format="html"`; PDF gets `kable` tables and
-static `ggplot`/`sf` maps. The hierarchical-model section (after "Introducing SA1-level
-covariates") is still a stub, and there is no conclusion.
+static `ggplot`/`sf` maps. (As at the afternoon of 4 December the hierarchical-model section
+was a stub; it has since been written. See "State of the paper" near the top.)
 
 **Machines.** The laptop (M1 Max, 10 cores) has no `cmdstanr` for R 4.7 and no CmdStan 2.38;
 the compiled Stan binaries in `analysis/sa1/` were built elsewhere. Stan fits saved in June were
@@ -402,7 +510,8 @@ Omega track the truth but are pulled toward the prior (SD 0.5) and the chains ar
 mixed at 6000 sweeps. A single-draw SAEM wrapper around the same sampler collapsed (Sigma
 drifts to zero), because the booth totals move the EM update only 2-10% per step
 (`mcem/check_em_map.R`). On the real data, with the old RF surface held fixed, that EM map
-points to an SA1-level SD of roughly 1 or more, not 0.1. Not yet run on the real data.
+points to an SA1-level SD of roughly 1 or more, not 0.1. Since run on the real data, with
+polling place effects added; see "Current model" near the top.
 
 **Where the old MCEM spends its time.** At M = 200 the E-step is about 22 s sequential
 against about 1 s for the M-step; IPF (`weighted_table_sample`) is about two thirds of the
