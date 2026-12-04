@@ -1,6 +1,7 @@
 # Fit gibbs_sa1() to the real Wentworth data, one chain per process.
 #
 # surface = "linear": intercept + 4 standardised covariates
+# surface = "linspatial": linear plus a smooth function of SA1 centroid coordinates (9 columns)
 # surface = "spline": intercept + natural cubic spline (up to 2 interior knots at the
 #                     terciles) of each covariate, columns standardised
 #
@@ -23,8 +24,19 @@ tag      <- if (length(args) >= 6) args[6] else ""      # suffix for the output 
 out_dir  <- here("analysis/sa1/mcem/gibbs_real")
 dir.create(out_dir, showWarnings = FALSE)
 
-gs_design <- function(Z, surface) {
+gs_design <- function(Z, surface, sa1_ids = b$sa1_ids) {
   if (surface == "linear") return(Z)
+  if (surface == "linspatial") {
+    # linear covariates plus a thin-plate regression spline in the SA1 centroid coordinates
+    shp <- sf::st_read(here("data/2025/wentworth/sa1_wentworth_shp.json"), quiet = TRUE)
+    xy  <- suppressWarnings(sf::st_coordinates(sf::st_centroid(sf::st_geometry(shp))))[match(sa1_ids, shp$SA1), ]
+    d   <- data.frame(x = scale(xy[, 1])[, 1], y = scale(xy[, 2])[, 1])
+    S   <- mgcv::smoothCon(mgcv::s(x, y, k = 10), data = d, absorb.cons = TRUE)[[1]]$X
+    colnames(S) <- paste0("spatial", seq_len(ncol(S)))
+    Zs <- cbind(Z, scale(S))
+    stopifnot(!anyNA(Zs), qr(Zs)$rank == ncol(Zs))
+    return(Zs)
+  }
   X <- Z[, -1, drop = FALSE]
   S <- do.call(cbind, lapply(seq_len(ncol(X)), function(j) {
     x  <- X[, j]
