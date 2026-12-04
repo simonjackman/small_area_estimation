@@ -19,6 +19,7 @@ chain    <- as.integer(args[2])
 n_iter   <- if (length(args) >= 3) as.integer(args[3]) else 20000L
 n_warmup <- if (length(args) >= 4) as.integer(args[4]) else 5000L
 thin     <- if (length(args) >= 5) as.integer(args[5]) else 10L
+tag      <- if (length(args) >= 6) args[6] else ""      # suffix for the output file, e.g. "_long"
 out_dir  <- here("analysis/sa1/mcem/gibbs_real")
 dir.create(out_dir, showWarnings = FALSE)
 
@@ -61,5 +62,5 @@ saveRDS(list(
   realised = f$realised, latent = q(f$latent), g_mean = Z %*% apply(f$B, c(2, 3), mean),
   Sigma = f$Sigma, Omega = f$Omega, Delta = f$Delta, B = f$B, Tau = f$Tau, b = f$b,
   trace = f$trace, accept = f$accept, tune = f$tune, prior = f$prior
-), file.path(out_dir, sprintf("%s_chain%d.rds", surface, chain)))
+), file.path(out_dir, sprintf("%s%s_chain%d.rds", surface, tag, chain)))
 cat(sprintf("%s  done in %.0f s\n", format(Sys.time(), "%H:%M:%S"), secs))
