@@ -1,0 +1,4 @@
+- source: wentworth_sa1.qmd
+  netlify:
+    - id: b1515048-1610-4783-b429-1c47f51eb3dd
+      url: 'https://cozy-gaufre-26e19a.netlify.app'

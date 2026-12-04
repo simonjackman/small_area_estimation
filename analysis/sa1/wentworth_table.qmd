@@ -1,0 +1,67 @@
+```{r}
+ojs_define(
+  y_wentworth_ojs = y %>%
+    rename(n = total, denom = formal) %>% 
+    mutate(pp_nm = str_remove(pp_nm, pattern = "WENTWORTH ")) %>% 
+    mutate(pp_nm = str_remove(pp_nm, pattern = " \\(Wentworth\\)")) %>%
+    mutate(pp_nm = str_remove(pp_nm, pattern = "Wentworth "))
+  )
+```
+
+```{ojs}
+y_wentworth = transpose(y_wentworth_ojs)
+```
+
+<style>
+/* vertical line before the last column in tbl-wentworth-pp */
+#tbl-wentworth-pp table td:last-child,
+#tbl-wentworth-pp table th:last-child {
+  border-left: 1px solid #aaa;
+  padding-left: 8px;
+}
+</style>
+
+
+::: {#tbl-wentworth-pp}
+
+```{ojs}
+Inputs.table(y_wentworth, {
+  rows: 1000,
+  columns: [
+    "pp_nm",
+    "n",
+    "per_ALP",
+    "per_GRN",
+    "per_Teal",
+    "per_LP",
+    "per_ON",
+    "per_INF"
+ ],
+    align: {
+      pp_nm: "left"
+    },
+    format: {
+      n: x => d3.format(",")(x),
+      per_ALP: x => (100*x).toFixed(1),
+      per_GRN: x => (100*x).toFixed(1),
+      per_Teal: x => (100*x).toFixed(1),
+      per_LP: x => (100*x).toFixed(1),
+      per_ON: x => (100*x).toFixed(1),
+      per_INF: x => (100*x).toFixed(1)
+      },
+   header: {
+    pp_nm: "Polling Place",
+    n: "Votes",
+    per_ALP: "ALP",
+    per_GRN: "GRN",
+    per_Teal: "Teal",
+    per_LP: "LP",
+    per_ON: "ON",
+    per_INF: "Informal"
+    }
+})
+```
+
+Wentworth first preference vote shares by polling place, 2025 House of Representatives election.  "INF" (informal) is the proportion of total ballots that are excluded from the count for not correctly indicating a [complete, valid](https://www.aec.gov.au/Voting/How_to_Vote/Voting_HOR.htm) rank order over the candidates[^3] or are "spoiled" ballots; vote shares in the body of the table are computed excluding informal ballots. The table can be sorted by clicking on the column headers. Source: Australian Electoral Commission. 
+
+:::

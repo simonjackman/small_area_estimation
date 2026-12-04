@@ -1,0 +1,1443 @@
+---
+title: "Untitled"
+format: html
+---
+
+
+
+```{r}
+pp_wins <- y  |> pivot_longer(cols=c("IND","GRN","ON","LP","ALP","Teal"),names_to="party",values_to = "votes")  |> select(pp_nm,party,votes)  |> slice_max(votes,by=pp_nm)  |> count(party)
+```
+
+The allocation from SA1s to polling places is given by the elements of
+$\boldsymbol{V} = \{ V_{jk} \}$, in this case a
+`r nrow(y)` (polling places) by
+`r n_distinct(s90b_public %>% filter(Division=="Wentworth") %>% pull(ccd_id))` 
+(SA1s) matrix. 
+Of the
+`r format(n_distinct(s90b_public %>% filter(Division=="Wentworth") %>% pull(ccd_id)) * nrow(y),big.mark=",")` 
+entries in
+$\boldsymbol{V}$ only `r format(nrow(s90b_public %>% filter(Division=="Wentworth")),,big.mark=",")` or
+`r round(mean(z)*100,1)`% are non-zero, since while many SA1s contribute
+to any given polling place, 
+
+
+
+
+
+
+
+
+
+# Estimating SA1 level vote shares {#sec-estimating-sa1-level-vote-shares}
+
+Of the voters turning out at PP, usually only a small proportion come
+from a given SA1 *and* they usually constitute only a small proportion
+of the voters residing in a SA1. Thus, in general, vote counts observed
+at the polling place level will not supply much information about the
+vote shares of any particular SA1.
+
+To foreshadow the formal, mathematical and statistical treatment below,
+we adopt the following definitions and notation.
+
+- let $i \in 1, \ldots, P$ index parties/candidates, let $j \in 1, \ldots, N$ index PPs and let $k \in 1, \ldots, M$ index SA1s.
+
+- let $V$ denote counts specific to accompanying subscripts, such that $V_{ij}$ is the number of votes for candidate $i$ at polling place $j$, $V_j = \sum_i V_{ij}$ is the number of votes cast at polling place $j$, and $V_{jk}$ is the number of votes cast by voters from SA1 $k$ at polling place $j$.    
+
+-   let $\boldsymbol{P}$ be a $N \times M$ matrix of normalized voter
+    turnout counts, with each *row* summing to one, such that element
+    $P_{jk} = V_{jk}/\sum_{k=1}^M V_{jk} = V_{jk}/V_j$ is the share of the voter
+    turnout at PP $j$ from SA1 $k$.
+    
+- suppose $\boldsymbol{w} = (w_1, \ldots, w_n)'$ is a collection of proportions (or probabilities) over a mutually exclusive and exhaustive set of $n$ events, i.e., $w_i \geq 0 \, \forall\ i \in 1, \ldots, n$ and $\sum_{i=1}^n w_i = 1$; then $\boldsymbol{w}$ is said to lie in the $n-1$ _standard simplex_^[For $n=2$ the standard simplex is the diagonal of the unit square, a line connecting the points $(0,1)$ and $(1,0)$.  For $n=3$, the standard simplex is an equilateral triangle with vertices at $(0,0,1), (0,1,0), (1,0,0)$; etc.] conventionally denoted $\Delta^{n-1}$.
+
+-   let $\pi_{ijk}$ be the unobserved shares of vote for candidate $i$
+    among voters turning out at PP $j$ who reside in SA1 $k$; we refer
+    to these subsets of voters at the PP-by-SA1 level as "slices" or
+    "segments" of voters.  Each $\boldsymbol{\pi}_{jk} = (\pi_{1jk}, \ldots, \pi_{Pjk})' \in \Delta^{P-1}$.
+
+-   observed PP-level vote shares are merely the sums
+    of the corresponding segments, i.e., the share of the vote won by candidate $i$ at PP $j$ is
+    $$ y_{ij} = \sum_{k=1}^M P_{jk} \, \pi_{ijk}, $$ {#eq-pp-vote-share} 
+    Each $\boldsymbol{y}_{j} = (y_{ij}, \ldots, y_{Pj})' \in \Delta^{P-1}$.
+    
+-   let $\boldsymbol{Q}$ be a $N \times M$ matrix of normalized turnout
+    counts, with each *column* summing to one, such that
+    $Q_{jk} = V_{jk}/\sum_{j=1}^N V_{jk} = V_{jk}/V_k$ is the share of the voter turnout from
+    from SA1 $k$ utilizing PP $j$,
+    
+-   unobserved SA1-level vote shares are
+    $$ \xi_{ik} = \sum_{j=1}^N Q_{jk} \, \pi_{ijk} $$ {#eq-sa1-vote-share}
+    and each $\boldsymbol{\xi}_{k} = (\xi_{1k}, \ldots, \xi_{Pk})' \in \Delta^{P-1}$.
+    
+ 
+Polling place level vote shares $\boldsymbol{Y} = \{ \boldsymbol{y}_j \}$ and the allocation
+matrices $\boldsymbol{P}$ and $\boldsymbol{Q}$ are observed. Vote shares
+in the PP-by-SA1 segments, $\boldsymbol{\pi}_{jk}$, are unobserved and so too are the
+SA1 level vote shares $\boldsymbol{\xi}_k$.
+
+If we knew $\boldsymbol{\pi}_{jk}$ then estimating $\boldsymbol{\xi}_k$ is trivial via
+@eq-sa1-vote-share. Hence attention focuses on first learning about $\boldsymbol{\pi}_{jk}$
+from the observed polling place level vote shares $\boldsymbol{y}_j$ and the
+allocation matrix $\boldsymbol{P}$.
+
+## An ill-posed inverse problem
+
+In Wentworth we have $R$ = `r format(sum(z),big.mark=",")` non-null
+PP-to-SA1 segments and hence $r$ = `r format(sum(z),big.mark=",")`
+non-null $\boldsymbol{\pi}_{jk}$. The allocation matrix $\boldsymbol{P}$ tells us how
+these sum together to form the 57 observed PP-level sets of vote shares
+$\boldsymbol{Y}$ (@eq-pp-vote-share). But the *inverse* problem,
+recovering all $R$ non-null $\boldsymbol{\pi}_{jk}$ from $\boldsymbol{Y}$ is *ill-posed*,
+admitting no unique solution with $R > N$. More formally, the system of
+linear equations implied by @eq-pp-vote-share is *under-determined* with
+far more unknowns than equations and constraints.  This is a general feature of the "PP-to-SA1" problem, not limited to the specific case of Wentworth.
+
+## Similarities and differences with $R$-by-$C$ ecological inference
+
+The problem of recovering the $\boldsymbol{\pi}_{jk}$ from the observed PP-level vote
+shares $\boldsymbol{y}$ and the allocation matrix $\boldsymbol{P}$ is an
+*ecological inference* (EI) problem of a fashion, albeit of much greater
+dimensionality than those typically encountered in political science.
+
+The *locus classicus* for EI --- estimating the rates at which white
+voters and non-white voters turn out, or vote for either Democratic or
+Republican candidates, both instances of "2-by-2" EI --- animates work
+from @robinsonEcologicalCorrelationsBehavior1950 to
+@kingSolutionEcologicalInference1997. Extensions to the $R$-by-$C$ case
+include a 3-by-3 case[^5] and a 5 by 5 case.[^6]
+
+[^5]: Democratic/Republican/Abstain vs White/Black/Hispanic in the 249
+    precincts comprising Texas' 24th Congressional district in the 2000
+    US Presidential election; @greinerEcologicalInferenceBounds2009.
+
+[^6]: support for 5 parties among 5 occupational groups across 695
+    *Kreise* (regions) in the 1932 election for the German Reichstag;
+    @rosenBayesianFrequentistInference2001.
+
+Beyond the contrived, illustrative "2-by-2" example below
+(@sec-hypothetical-2-by-2), the high dimensionality and sparsity of the
+PP-to-SA1 problem limits the usefulness of methods developed for
+$R$-by-$C$ EI. For instance, in the case of Wentworth, $R = M = 350$ (the
+number of Wentworth SA1s, and admittedly, many contribute no votes to
+some PPs) and $C = P = 6$ (after collapsing vote choices to Liberal, ALP,
+Green, Independent, Other, and Informal). No single PP offers a great
+deal of information about the voting preferences of voters at any
+particular SA1.
+
+# A simple hypothetical example {#sec-hypothetical-2-by-2}
+
+Consider the simple, contrived example shown below, where two SA1s 
+$k \in \{ 1, 2 \}$ each have 200 voters, turning out at two polling places
+$j \in \{1, 2\}$: 120 of SA1 1's voters attend PP 1 while 120 of SA1 2's voters attend PP 2.  An analyst observes that candidate $i = 1$ wins 105 votes at PP 1 and 54 votes at PP2, but not the PP-by-SA1 vote counts $V_{ijk}$ nor vote shares $\pi_{ijk}$.
+
+```{r}
+#| label: tbl-sim-data
+#| tbl-cap: Data for hypothetical two SA1, two polling place example. PP-by-SA1 turnout counts $V_{jk}$ are observed, along with PP-level vote counts $V_{ij}$ and shares $\pi_{ij}$, but not PP-by-SA1 vote counts $V_{ijk}$ nor vote shares $\pi_{ijk}$.
+sim_data <- tribble(
+  ~SA1, ~PP, ~y, ~n,
+  1, 1, 75, 120,
+  1, 2, 30, 80,
+  2, 1, 30, 80,
+  2, 2, 24, 120) %>% 
+  mutate(pi_ij = y/n) %>% 
+  mutate(P_ij = n/sum(n),.by = "PP") %>% 
+  mutate(Q_ij = n/sum(n),.by = "SA1")
+         
+sim_data_pp <- sim_data %>%
+  summarise(y=sum(y),n=sum(n),.by="PP") %>% 
+  mutate(p = y/n)
+
+sim_data_sa1 <- sim_data %>%
+  summarise(y=sum(y),n=sum(n),.by="SA1") %>% 
+  mutate(p = y/n)
+
+naive <- sim_data %>%
+  select(SA1,PP,n) %>%
+  mutate(w_j = n/sum(n),.by="PP") %>%
+  left_join(
+    sim_data_pp %>%
+      select(PP,p),
+    by = "PP"
+    ) %>%
+  summarise(naive = sum(p*w_j)/sum(w_j),.by = "SA1") %>%
+  left_join(
+    sim_data_sa1 %>% select(SA1,p),
+    by = "SA1"
+    )
+
+kable(sim_data %>%
+        select(PP,SA1,PP,y,n,pi_ij,P_ij,Q_ij) %>% 
+        arrange(PP,SA1),
+      col.names=c("PP","SA1","$V_{1jk}$","$V_{jk}$","$\\pi_{1jk}$","$P_{jk}$","$Q_{jk}$"),
+      )
+```
+
+```{r}
+#| eval: false
+source(here("code", "SA1", "simulated_CVXR.R"))
+```
+
+Application of @eq-pp-vote-share and @eq-sa1-vote-share yields PP vote
+shares $\{ y_{1j} \}$ = (105/200, 54/200)' = 
+(`r sim_data %>% summarise(v=sum(y)/sum(n),.by="PP") %>% pull(v)`)' and
+(given the symmetry assumed in this hypothetical
+example) SA1 vote shares $\{ \xi_{1k} \}$ =
+(`r sim_data %>% summarise(v=sum(y)/sum(n),.by="SA1") %>% pull(v)`)'.
+
+For each polling place we observe the row and column margins of 
+a two-dimensional contingency table $\tilde{T}_j = \{ V_{ijk} \}$, where
+$V_{ijk}$ is the unobserved number of votes for party/candidate $i$ at polling place $j$ among voters from SA1 $k$.  The row margin of $\tilde{T}_j$ is given by vote counts for each candidate and the
+column margin of $\tilde{T}_j$ is given are the PP-by-SA1 turnout counts $V_{jk}$. We remove any column $k$ from $\tilde{T}_j$ where
+$V_{jk} = 0$ and any row $i$ where candidate $i$ received no votes at
+polling place $j$.  
+
+In this formulation, SA1-level vote counts for candidate $i$ are
+$V_{ik} = \sum_{j=1} V_{ijk}$ (summing over polling places $j \in 1, \ldots, N$) and
+SA1-level vote shares for candidate $i$ are simply
+$$\xi_{ik} = V_{ik}/\sum_{i} V_{ik}$$ {#eq-pi-jk-map}
+where the denominator is the number of voters from SA1 $k$.
+Without loss of generality we focus on candidate 1.
+
+Each polling place $j$ has a set of feasible tables $\mathcal{T}_j = \{ T_j \}$.
+Consider a collection of such sets formed by taking one $T_j$ for each polling place, yielding  $T = \cup_{j=1}^N T_j$ and let $\mathcal{T} = \{ T \}$ be the set of all collections of feasible sets.    Computing @eq-pi-jk-map $\forall\ T \in \mathcal{T}$ provides a complete listing of all feasible $\pi_k$, which is practical only for small collections of small tables.   Sampling from $\mathcal{T}$ is a practical alternative for larger, more realistic cases, generating a Monte Carlo or simulation-based estimate of the distribution of $\pi_k$.^[A long literature in statistics and mathematics considers how to 
+_count_ the number of tables consistent with given set of row and column
+margins [@rodneycanfieldAsymptoticEnumerationInteger2010;
+@eisingerSamplingConditionalInference2017] and how to randomly sample from the space of
+tables consistent with the row and column margins [@patefieldAlgorithm159Efficient1981; @chenSequentialMonteCarlo2005].
+Interest in this problem stems in deriving computationally feasible but
+rigorous statistical tests of association for discrete data; for instance,
+    @persidiaconisTestingIndependenceTwoWay1985 proposed a uniform
+    distribution over the set of feasible tables as basis for
+    interpreting the distinctiveness of a test statistic computed with
+    respect to the observed table; cf Fisher's [-@fisherInterpretationH2Contingency1922] test.]
+
+For the 2-by-2 tables implied by the simple hypothetical example (rows for candidates, columns for SA1s), the $\mathcal{T}_j$ for the two polling places are
+
+$$
+T_1 \in \mathcal{T}_1 = 
+\begin{array}{cc|c}
+V_{111} & V_{112} & 105 \\
+V_{212} & V_{212} & 95  \\ \hline
+120 & 80 & 200
+\end{array}
+\quad
+\text{and} 
+\quad
+T_2 \in \mathcal{T}_2 = 
+\begin{array}{cc|c}
+V_{121} & V_{122} & 54 \\
+V_{221} & V_{222} & 146  \\ \hline
+80 & 120 & 200
+\end{array}
+\qquad
+$$
+with the quantities to the right and below each array containing row (candidate) and column (SA1) margins, respectively. 
+
+Two-by-tables have just one degree of freedom: given fixed row and column margins, setting any one of the four unknown cell entries to a fixed value determines the other three entries.   Without loss of generality, focus on the top-left element $V_{1j1}$, the number of votes for candidate 1 at polling place $j$ cast by voters from SA1 1. The row and column margins imply the constraints^[e.g., @chenSequentialMonteCarlo2005, p114.] 
+$$ 0 \leq V_{1j1} \leq \text{min}(r_{1j},c_{j1})$$
+or $25 \leq V_{111} \leq 105$ and $0 \leq V_{121} \leq 54$.  Since the cell entries $V_{ijk}$ are are integer valued, we therefore have 81 feasible $T_1$ and 55 feasible $T_2$.  Consider the 81 by 55 lattice formed as the product of these two sets of solutions.   Each lattice point $(x,y) \in \{ [25, 105] \times [0, 54] \} \cap \mathbb{Z}^2$ generates a feasible $T_1$ and $T_2$.   We then form SA1-level estimates with each set of feasible tables per @eq-pi-jk-map, then count and graph how often particular values of $\pi_{1k}$ are observed in @fig-feasible-x1-x2-discrete.  Normalizing the counts to sum to one makes the graph a plot of the probability mass function for $\xi_{1k}$.
+
+
+```{r}
+#| label: fig-feasible-x1-x2-discrete
+#| fig-width: 6
+#| fig-height: 2.5
+#| fig-cap: Feasible sets and probability mass functions for SA1 vote shares $\xi_{1k}, k \in \{ 1, 2 \}$ implied by data from a hypothetical 2 polling place, 2 SA1 example.
+v1 <- 25:105
+v2 <- 0:54
+v <- expand_grid(v1,v2) %>% 
+  mutate(
+    p1 = (v1+v2)/200,
+    p2 = ((105-v1) + (54-v2))/200
+  ) %>% 
+  pivot_longer(
+    cols = c(p1,p2),
+    names_to = "SA1",
+    values_to = "pi"
+  ) %>% 
+  mutate(SA1 = factor(SA1, levels = c("p1","p2"),labels = c("SA1 1","SA1 2"))) %>% 
+  count(pi,SA1) %>% 
+  rename(y=n)
+
+ggplot(
+  v,
+  aes(x = pi, y = 0, yend = y)
+  ) +
+  geom_segment(linewidth = .05) +
+  facet_wrap(~SA1) +
+  scale_x_continuous(
+    expression(xi[1][k]),
+    limits = c(0,1),
+    expand = c(0,.02)
+    ) +
+  scale_y_continuous("Count",expand = c(0,0)) +
+  theme_minimal() +
+  theme(
+    panel.grid = element_blank(),
+    axis.ticks.x = element_line(),
+    panel.spacing = unit(2, "lines")
+    )
+```
+
+Note that no single value of $\pi_{1jk}$ is most likely.   Rather, the observed data _bound_ the set of feasible values for $\pi_{1jk}$ and a range of equally likely values, indicated by the plateaus or "mesas" in the probability mass functions in @fig-feasible-x1-x2-discrete.   
+
+_Formulation in terms of continuous-valued vote shares_.  We can also recast the problem in terms of the SA1-level shares $\pi_{ijk} \in [0,1]$, ignoring the discrete, integer valued character of the vote counts; in the 2-by-2 case this creates a problem identical to EI as we now demonstrate.   The set of feasible PP-level tables --- constrained by their fixed row and column margins --- is a convex polytope on an integer lattice; for the 2-by-2 case, each PP_level 2-by-2 table has one (integer valued) free parameter ("degree of freedom").   For $\pi_{ijk} \in [0,1], k \in 1, \ldots, M$, the analogous constraint is @eq-pp-vote-share $\sum_{k=1}^M P_{jk} \pi_{ijk} = y_{ij}$, which restricts feasible $\pi_{ijk}$ to a $M-1$ dimensional hyperplane slicing through $[0,1]^M$, for each $j = 1, \ldots, N$.  
+
+For our simple hypothetical example, $M=2$ and the feasible sets are lines on unit squares:
+$$
+\begin{aligned}
+.6 \, \pi_{111} + .4 \, \pi_{112} & = .525 \\
+.4 \, \pi_{121} + .6 \, \pi_{122} & = .27
+\end{aligned}
+$$ Solutions $(\pi_{111}, \pi_{112})'$ and $(\pi_{121}, \pi_{122})'$ are
+shown in @fig-ill-posed.[^7]
+
+[^7]: Readers familiar with 2-by-2 EI will recall that the lines in
+    @fig-ill-posed are sometimes referred to as tomography lines (the
+    use of this term a recognition that EI is an inverse-problem with
+    structural similarities to the inverse problems underlying medical
+    and industrial imaging and similar problems in geophysics,
+    astronomy, etc).
+
+```{r}
+#| label: fig-ill-posed
+#| fig-cap: Bounds on $\pi_{1jk}$ implied by observed data, hypothetical 2 polling place, 2 SA1 example. The data from polling place 1 (left panel) bound $\pi_{111}$ (horizontal axis) and $\pi_{112}$ (vertical axis) and similarly for the bounds on $\pi_{121}$ and $\pi_{122}$ shown in the right panel using the information from polling place 2.
+
+getCoefs <- function(sim_data){
+  y <- sim_data %>%
+  summarise(y = sum(y),
+            n = sum(n),.by="PP") %>% 
+  mutate(p = y/n)
+  
+  z <- left_join(sim_data,y,by="PP") %>% 
+    pivot_wider(id_cols=c("PP","p"),
+                names_from = "SA1",
+                values_from = "P_ij") %>% 
+    mutate(intercept = p/`2`,slope = -`1`/`2`)
+  return(z)
+}
+
+#cvxr_points <- tibble(
+#  x = s1$getValue(y_ij)[c(1,3)],
+#  y = s1$getValue(y_ij)[c(2,4)],
+#  PP = c(1,2)
+#  )
+
+g <- ggplot(getCoefs(sim_data) %>% mutate(PP = paste("PP",PP))) +
+  geom_abline(aes(slope=slope,intercept=intercept),linewidth = 2) + 
+  ##geom_point(data=cvxr_points,inherit.aes = FALSE,aes(x = x,y=y),col="red",size=3) +
+  scale_x_continuous(expression(pi[1][j][1]),limits = c(0,1),expand=expansion(mult = 0,add = c(0,.02))) +
+  scale_y_continuous(expression(pi[1][j][2]),limits = c(0,1),expand=c(0,0)) +
+  coord_equal(clip=TRUE) + 
+  facet_wrap(~PP) +
+  theme_minimal() + 
+  theme(panel.spacing = unit(2, "lines"))
+
+print(g)
+```
+
+The data supply no information about $\pi_{112}$ with the entire unit
+interval feasible, but $\pi_{111} \in [5/24, .875]$. The data imply
+tighter bounds for the segments voting at PP 2, with
+$\pi_{121} \in [0, .675]$ and $\pi_{122} \in [0, .45]$.
+
+In turn, ranging over these bounds, the analyst can infer bounds for the
+SA1-level shares $\boldsymbol{\Xi}$ via application of
+@eq-sa1-vote-share:\
+$$
+\begin{aligned}
+.6 \, \pi_{111} + .4 \, \pi_{121} & = \xi_{11} \\
+.4 \, \pi_{112} + .6 \, \pi_{122} & = \xi_{21}
+\end{aligned}
+$$
+
+```{r}
+#| eval: false
+y_11 <- runif(.125/.6, .525/.6, n=1E6)
+y_12 <- (.525 - .6*y_11)/.4
+y_21 <- runif(0, .675, n=1E6)
+y_22 <- (.27 - .4*y_21)/.6
+x_1 <- .6*y_11 + .4*y_21
+x_2 <- .4*y_12 + .6*y_22
+```
+
+The quantities $\pi_{ijk}$ are known only to lie in intervals; any value
+in those intervals are as plausible as any other. Therefore the
+$\pi_{ijk}$ are distributed uniformly on these intervals. The
+corresponding SA1-level vote shares $\xi$ follow distributions that
+can be derived by simple (if tedious) change of variables techniques. In
+this case, $\xi$ follow symmetric, trapezoidal distributions, as
+displayed in @fig-feasible-x1-x2, essentially replacing the discrete support points and the probability mass functions shown in @fig-feasible-x1-x2-discrete with probability densities with real-valued support.
+
+For the case of $\xi_{11} = .6 \pi_{111} + .4 \pi_{121}$, with
+$\pi_{111} \in [5/24, .875]$ and $\pi_{121} \in [0, .675]$, then
+$\pi_{1\cdot~1} \in [.125, .795]$, with a set of equally and most likely values
+in $[.395, .525]$. Note that the true value of $\xi_{11}$ (known to us but
+not our hypothetical analyst) is at the edge of this latter interval,
+.525.
+
+For $\xi_{12} = .4 \pi_{112} + .6 \pi_{122}$, with $\pi_{112} \in [0, 1]$ and
+$\pi_{122} \in [0, .45]$, then $\xi_{12} \in [0, .67]$, with a set of
+equally and most likely values in $[.27, .4]$. The true value of $\xi_{12}$
+(again, known to us but not the hypothetical analyst) is .27, on the
+lower end of this interval.
+
+```{r}
+#| label: fig-feasible-x1-x2
+#| fig-width: 6
+#| fig-height: 2.5
+#| fig-cap: Feasible sets and densities for SA1 vote shares $\xi_{11}$ and $\xi_{12}$ implied by observed data, hypothetical 2 polling place, 2 SA1 example.
+f <- tribble(
+  ~SA1, ~x, ~y,
+  "A", 0, 0,
+  "A", .125, 0,
+  "A", .395, 2.5,
+  "A", .525, 2.5,
+  "A", .795, 0,
+  "A", 1, 0,
+  "B", 0, 0,
+  "B", .27, 2.5,
+  "B", .4, 2.5,
+  "B", .67, 0,
+  "B", 1, 0
+) %>%
+    mutate(SA1 = paste("SA1",SA1))
+
+g <- ggplot(
+  f,
+  aes(x = x, y = y)
+  ) + 
+  geom_line(linewidth = 1.5) +
+  geom_segment(data=f %>% filter(y==2.5),inherit.aes=FALSE,aes(x=x,xend=x,y=0,yend=2.5)) +
+  scale_x_continuous(expression(xi[1][j]),limits = c(0,1),expand=c(0,.02)) +
+  scale_y_continuous("",breaks=NULL,expand=expansion(mult=0,add=c(.01,0))) +
+  coord_cartesian(clip="off") +
+  facet_wrap(~SA1) +
+  theme_minimal() +
+  theme(panel.grid = element_blank(),
+        axis.ticks.x = element_line(),
+        panel.spacing = unit(2, "lines"))
+
+print(g)
+```
+
+
+# Naïve estimation: assuming away heterogeneity within polling places {#sec-naive}
+
+A widely used approach ignores the possibility that support for
+parties/candidates varies across the SA1 segments voting at PP $i$,
+equivalent to assuming that *within* a PP, the SA1 a voter comes from
+has no bearing on their voting choices.[^9] In this approach, all
+SA1-specific segments voting at PP $i$ are assigned the vote shares
+observed at that polling place: that is, set
+$\pi_{ijk} = y_{ij}$. This dramatically simplifies the
+recovery of SA1-specific vote shares, with @eq-sa1-vote-share reducing
+to $\boldsymbol{\xi}_k = \sum_{j=1}^N Q_{jk} \boldsymbol{y}_j$.
+
+[^9]: This simple approach is also known as the "neighborhood model"
+    [@freedmanEcologicalRegressionVoting1991].
+
+This approach is simple to implement --- involving calculations that can
+be easily performed in a spreadsheet. Nonetheless, this approach will
+produce an overly-homogeneous picture of an electoral division, in
+addition to ignoring the uncertainty inherent in inverting polling place
+level results to SA1 level.
+
+## Example: hypothetical two SA1s, two polling places
+
+Returning to the small, hypothetical example studied above, simple
+arithmetic using the information in @tbl-sim-data yields the following
+estimates of SA1-level votes $\xi_{1k}$:
+
+```{r}
+#| label: tab-compare-sim-data
+kable(naive,
+      col.names = c("SA1","Naïve estimator","Actual")
+)
+```
+
+For both hypothetical SA1s, the naïve estimator misses the true values
+of $\xi_{1k}$ by 10 percentage points, and in the direction of making the
+SA1s appear more similar than they are. This example was constructed
+with SA1 1 and 2 differing by 25.5 percentage points in vote shares; the
+naïve estimator shrinks this to just 5 percentage points.
+
+This seems to be a common feature of the naïve estimator, a product of the
+assumption that the observed PP-level vote shares are identically
+assigned back to all of the SA1s with voters turning out at that PP,
+sweeping away heterogeneity across SA1s.
+
+## Example: Wentworth's 350 SA1s
+
+Applying the naïve estimator to the Wentworth 2022 data is
+straightforward; we focus initially on support for the successful "Teal"
+challenger in Wentworth in 2022, Allegra Spender, estimating her share
+of formal, first preference votes in each SA1.
+
+The 350 $x_j$ range from 28.9% (attributed to a SA1 in the
+Vaucluse/Dover Heights section of the division) to 42.2% (attributed to
+a SA1 in the Paddington/Rushcutters Bay section of the division), a
+range of 13.3 percentage points; division-wide, Spender won 35.8% of
+formal, first preference votes.
+
+A high degree of clustering or spatial correlation is evident in the
+naïve estimates, largely tracking wealth within the division and adding
+to the face validity of the estimates. Vaucluse and Bellevue Hill are
+attributed the lowest levels of support for Spender, while Paddington,
+Darlinghurst and Bondi/Tamarama are assigned higher levels of support.
+These apparent relationships between social and demographic
+characteristics of SA1s and vote will be an important role in our
+preferred approach, discussed below.
+
+```{ojs}
+//L = require('leaflet')
+
+hover = (tip, pos, text) => {
+  const side_padding = 10;
+  const vertical_padding = 5;
+  const vertical_offset = 15;
+
+  // Empty it out
+  tip.selectAll("*").remove();
+
+  // Append the text
+  tip
+    .style("pointer-events", "none")
+    .attr("transform", `translate(${pos[0]}, ${pos[1] + 7})`)
+    .selectAll("text")
+    .data(text)
+    .join("text")
+    .style("dominant-baseline", "ideographic")
+    .text((d) => d)
+    .attr("y", (d, i) => (i - (text.length - 1)) * 15 - vertical_offset)
+    .style("font-weight", (d, i) => (i === 0 ? "bold" : "normal"))
+    .style("text-align", (d, i) => (i === 0 ? "center" : "start"));
+
+  const bbox = tip.node().getBBox();
+
+  // Add a rectangle (as background)
+  tip
+    .append("rect")
+    .attr("y", bbox.y - vertical_padding)
+    .attr("x", bbox.x - side_padding)
+    .attr("width", bbox.width + side_padding * 2)
+    .attr("height", bbox.height + vertical_padding * 2)
+    .style("fill", "white")
+    .style("stroke", "#d3d3d3")
+    .lower();
+}
+
+key3 = Legend(
+    mapScales,
+    { 
+      title: "Naïve SA1 estimates of IND 2022 1st preferences (%)",
+      tickSize: 0,
+      tickFormat: ".0%",
+      marginLeft: 12
+    }
+  );
+ 
+mapScales = d3.scaleSequential([.28,.42],d3.interpolatePurples);
+  
+map3 = {
+  
+let container = DOM.element ('div', 
+    { 
+      style: `width:${width}px;height:${height}px`,
+      id: "results_map"
+    }
+    );
+  yield container;
+
+  const bounds_selected = L.geoJSON(sa1_wentworth_json).getBounds();
+  
+  let map = L.map(container, {
+    maxBounds: bounds_selected,
+    zoom: 7,
+    width: width,
+    height: height
+  }
+  );
+  
+  map.on("load",function() { 
+    setTimeout(() => {
+      osmLayer().then((foo) => foo.addTo(map));
+      }, 1); 
+    });
+  
+  let osmLayer = async () => {
+    const out = await
+      L.tileLayer(
+        'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+        {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+	        subdomains: 'abcd',
+          detectRetina: false,
+	        maxZoom: 30,
+	        ext: 'png',
+	        opacity: 1,
+      }
+      );
+    return out;
+   }
+   
+  osmLayer().then((foo) => foo.addTo(map));
+  map.fitBounds(bounds_selected);
+
+
+    //Create selection using D3
+  const overlayPane = d3.select(map.getPanes().overlayPane)
+  L.svg({pane: 'overlayPane', clickable: true }).addTo(map) 
+  // we have to make the svg layer clickable
+  const units_svg = overlayPane.select('svg').attr("pointer-events", "auto");
+  
+  // create a group that is hidden during zooming
+  const g = units_svg.append('g').attr('class', 'leaflet-zoom-hide')
+  
+  // Use Leaflets projection API for drawing svg path (creates a stream of projected points)
+  const projectPoint = function(x, y) {
+    const point = map.latLngToLayerPoint(new L.LatLng(y, x))
+    this.stream.point(point.x, point.y)
+  }
+  
+  // Use d3's custom geo transform method to implement the above
+  const projection = d3.geoTransform({point: projectPoint})
+  // creates geopath from projected points (SVG)
+  const pathCreator = d3.geoPath().projection(projection)
+
+  let tip;
+  var theCircle;
+  
+  function getFill(d,i) {
+     //console.log(i);
+     //console.log(d);
+    const theUnit = d.properties.SA1_CODE21;
+    const theValue = d.properties.naive;
+    //console.log(theUnit + " " + theValue);
+    return mapScales(theValue);
+  }
+
+  const areaPaths = g.selectAll('path')
+    .data(sa1_wentworth_json.features)
+    //.data(geo.filter(sa1_wentworth_json,(d) => !isNaN(d.naive)))
+    .enter()
+    .append('path')
+    .attr('id', function(d){ return "unit-path-" + d.properties.SA1_CODE21; })
+    .attr('fill-opacity', polyOpacity)
+    .attr('fill',      (d,i) => getFill(d,i))
+    .attr('fill-orig', (d,i) => getFill(d,i))
+    .attr('d',pathCreator)
+    .attr("class", "unit")
+    .attr('stroke',  '#333')
+    .attr("z-index", 3000)
+    .attr('stroke-width', 0.5)
+    .on("mouseover mousemove",
+        function(event){
+          // reset before highlighting 
+          //d3.select(this)
+          //  .attr("fill-opacity", 0.5)
+          //  .attr('stroke-width', 0.5)
+          //  .attr('fill',function(){ return this.getAttribute('fill-orig'); });
+          const pointer = d3.pointer(event);
+          d3.select(this)
+            .attr("fill-opacity", polyOpacity)
+            .attr('stroke-width', 2.0)
+            .attr("fill", "orange")
+            .each(d => {
+              const map_info = d.properties;
+              tip.call(hover,pointer,
+                [
+                  map_info.SA1_CODE21,
+                  map_info.SA2_NAME21,
+                  //"IND_tcp: " + d3.format(".1%")(map_info.IND_tcp),
+                  "IND: "     + d3.format(".1%")(map_info.naive),
+                  //"LP: "      + d3.format(".1%")(map_info.LP),
+                  //"ALP: "     + d3.format(".1%")(map_info.ALP),
+                  "# votes: " + d3.format(",d")(map_info.nvotes)
+                ]                    
+              );
+              // highlight corresponding circle in each scatter plot
+              const theCircleId = map_info.SA1_CODE21;
+              //console.log(theCircleId)
+              theCircle = d3.select("#scatter_plot")
+                .selectAll('circle[id="' + theCircleId + '"]')
+                .attr("fill","orange");
+              }
+            )
+          }
+       ) 
+    .on("mouseout", function(d){
+          d3.select(this)
+            .attr("fill-opacity", polyOpacity)
+            .attr('stroke-width', 0.5)
+            .attr('fill',function(){ return this.getAttribute('fill-orig'); });
+          tip.selectAll("*").remove();
+          // reset scatterplot circles
+          d3.selectAll("circle").attr("fill","transparent");
+          }
+    );
+
+  tip = units_svg.append("g")
+    .attr("transform", "translate(0, -10)")
+    .selectAll(".hover")
+    .data([""])
+    .join("g")
+    .attr("class", "hover")
+    .style("pointer-events", "none")
+    .style("text-anchor", "middle")
+
+  
+  const onZoom = () => areaPaths.attr('d', pathCreator)
+  // initialize positioning
+  onZoom()
+  // reset whenever map is moved
+  map.on('zoomend', onZoom)
+} 
+```
+
+<br>
+
+# What range of SA1 vote share are consistent with the observed data?
+
+The discussion in @sec-estimating-sa1-level-vote-shares and the worked example in @sec-hypothetical-2-by-2 highlighted the ill-posed nature of trying to recover SA1-level vote shares from polling place level results.  Thus while the 
+naïve estimator is easily computed (and hence widely used), its solutions are only one of many possible estimates.  We now investigate the space of possible estimates, assessing how variable sets of SA1-level estimates can be and how typical (or not) are the products of the naïve estimator.
+
+Our approach draws on the sampling-of-tables ideas introduced in @sec-hypothetical-2-by-2.   Polling place level results and turnout counts define a set of feasible contingency tables of vote by SA1 at each PP.   We sample from the set of feasible tables using an algorithm proposed by @chenSequentialMonteCarlo2005 [section 5] using code accompanying @eisingerSamplingConditionalInference2017.^[The algorithm used here is the referred to as "SIS-Uniform" in @eisingerSamplingConditionalInference2017 which performs robustly and quickly with the large and sparse tables encountered in this application.  This algorithm is a generalisation of the sampling procedure outlined in @sec-hypothetical-2-by-2 for the 2-by-2 case, applied recursively over larger tables.]  
+
+With a set of sampled, feasible table for each PP, we compute $\boldsymbol{\xi}_{k}$ using @eq-pi-jk-map.  Repeating this procedure many times induces a probability density over the space of possible SA1-level vote shares.  This lets us assess both the variability and range spanned by feasible SA1-level estimates and the typicality of the naïve estimator.
+
+## Feasible estimates for Wentworth's 350 SA1s
+
+
+```{r}
+load(here("data/2022/wentworth/random_partitions_yyy_02.RData"))
+ojs_define(data_raw=yyy)
+```
+
+@fig-wentworth-random-partitions shows estimates for support for different parties and candidates across Wentworth's SA1s; orange dots are the average of 250,000 iterations of the sampling algorithm described above with horizontal lines extending the 2.5th and 97.5th percentiles of those draws (95% credible intervals), conveying a sense of the range of plausible values for each SA1; blue dots are the estimates from the naïve procedure.   `r yyy %>% filter(nvotes<10) %>% nrow()` SA1s with fewer than 10 voters are excluded from the graphical presentation, since the accompanying credible intervals usually take in almost all of the 0% to 100% interval.  The figure is interactive: hovering over the lines reveals the details of the estimates for each SA1.
+
+```{ojs}
+data = transpose(data_raw)
+viewof theParty = Inputs.select(["ALP", "Coalition", "GRN", "IND", "OTH", "INF"], {label: "Select one"})
+```
+
+
+```{ojs}
+//| label: fig-wentworth-random-partitions
+//| fig-cap:  Monte Carlo samples of SA1-level vote shares for Wentworth, summarised by mean of 250,000 samples (orange dot) and 95% credible interval (horizontal line); blue dots indicate naïve estimates.  Rolling over each lines will reveal details about the estimates for each SA1. 
+
+hlines = {
+  const marginLeft = 8;
+  const marginRight = 10;
+  const marginTop = 18;
+  const widthHere = width;
+  
+  const inner_margin = 18;
+  const dimensions = {
+    inner_margin: inner_margin,
+    panel_width: widthHere,
+    panel_height: 1000
+  }
+  
+  const heightHere = dimensions.panel_height;
+  
+  var graph_container = d3.create("svg")
+    .attr("id","error_bar")
+    .attr("viewBox", [0, 0, widthHere, heightHere]);
+
+  var theData = data
+    .filter(d => d.party==theParty)
+    .filter(d => d.nvotes > 9)
+    .slice()
+    .sort((a,b) => d3.ascending(a.mean,b.mean));
+
+ const z = d3.scaleLinear()
+    .domain(d3.extent(theData, d => d.nvotes))
+    .range([.25,2.5])
+  
+  const xrange = [
+    d3.min(theData, d => d.lo),
+    d3.max(theData, d => d.up)
+    ];
+  const x = d3.scaleLinear()
+    .domain(xrange).nice()
+    .range([marginLeft, dimensions.panel_width - marginRight]); 
+  const y_unique = theData.map(d => d.SA1.toString());
+  //console.log(y_unique);
+  const y = d3.scalePoint()
+    .domain(y_unique)
+    .range([dimensions.panel_height - margin.bottom - 4, marginTop + 4]);
+
+  var xAxis_bottom_actual = d3.axisBottom(x).tickFormat(d3.format(".0%"));
+  var xAxis_bottom = g => g.attr("transform", `translate(0,${dimensions.panel_height - margin.bottom})`)
+      .call(xAxis_bottom_actual);
+  graph_container.append("g").call(xAxis_bottom);
+  var xAxis_top_actual = d3.axisTop(x).tickFormat(d3.format(".0%"));
+  var xAxis_top = g => g.attr("transform", `translate(0,${marginTop})`)
+      .call(xAxis_top_actual);
+  graph_container.append("g").call(xAxis_top);
+
+  //var yAxis_actual = d3.axisLeft(y).ticks(null);
+  //var yAxis = g => g.attr("transform", `translate(${margin.left},0)`).call(yAxis_actual);
+  //graph_container.append("g").call(yAxis);
+
+  let errorBar = (datum) => {
+    return (context, size) => {
+    return {
+      draw(context, size) {
+        const lci = x(datum.lo);
+        const uci = x(datum.up);
+        const y = y(datum.SA1.toString());
+        context.moveTo(uci,y);
+        context.lineTo(lci,y);
+        }
+      };
+    };
+  }
+  
+  var hlines = graph_container
+    .append("g")
+    .selectAll("error-bar")
+    .data(theData)
+    .join("line")
+    .classed("error-bar",true)
+    .attr("x1", (d) => x(d.lo))
+    .attr("x2", (d) => x(d.up))
+    .attr("y1", (d) => y(d.SA1.toString()))
+    .attr("y2", (d) => y(d.SA1.toString()))
+    .attr("stroke","#ddd")
+    .attr("stroke-width",1)
+    .attr("z-index",8)
+    .on("mouseover",
+        function(event,d){
+          d3.select(this)
+            .attr("stroke-width",5)
+            .attr("stroke","#444")
+            .attr("z-index",9);
+          
+          var thisCircle = d3.select("#circle_errorbar_" + d.SA1.toString());
+          var w = thisCircle.attr("r")*3.5;
+          thisCircle.attr("r",w).attr("fill","orange").attr("z-index",10);
+
+          const pointer = d3.pointer(event);
+          tip.call(hover,pointer,
+                [
+                  "SA1: " + d.SA1,
+                  d.SA2,
+                  "Mean:      "      + d3.format(".1%")(d.mean) + 
+                  " (" + 
+                  d3.format(".1%")(d.lo) + 
+                  " - " + 
+                  d3.format(".1%")(d.up) +
+                  ")",
+                  "Equiv n:   "      + d3.format(",d")(d.n_equiv), 
+                  "Naïve: "          + d3.format(".1%")(d.naive),
+                  "# voters: "       + d3.format(",d")(d.nvotes)
+                ]                    
+              );
+        }
+       )
+    .on("mouseout",
+        function (event,d) {
+          d3.select(this)
+            .attr("stroke","#ddd")
+            .attr("stroke-width",1)
+            .attr("z-index",8);
+          d3.select("#circle_errorbar_"+d.SA1.toString())
+            .attr("r",z(d.nvotes)).attr("fill","transparent").attr("z-index",9);
+          tip.selectAll("*").remove();
+        }
+       )
+        
+  var theCircles = graph_container 
+    .append("g")
+    .selectAll("circle")
+    .data(theData)
+    .join("circle")
+    .attr("cx", d => x(d.mean))
+    .attr("cy", d => y(d.SA1.toString()))
+    .attr("r", d => z(d.nvotes))
+    .attr("id",d => "circle_errorbar_"+d.SA1.toString())
+    .attr("stroke","orange")
+    .attr("fill","transparent")
+    .attr("z-index",9);
+
+var naive = graph_container 
+    .append("g")
+    .selectAll("circle")
+    .data(theData)
+    .join("circle")
+    .attr("cx", d => x(d.naive))
+    .attr("cy", d => y(d.SA1.toString()))
+    .attr("r", d => z(d.nvotes))
+    .attr("id",d => "circle_naive_"+d.SA1.toString())
+    .attr("stroke","#13a0a0")
+    .attr("fill","transparent")
+    .attr("z-index",9);
+  
+var tip = graph_container.append("g")
+    .attr("transform", "translate(0, -10)")
+    .selectAll(".hover")
+    .data([""])
+    .join("g")
+    .attr("class", "hover")
+    .style("pointer-events", "none")
+    .style("text-anchor", "middle")
+  
+  var hover = (tip, pos, text) => {
+    const side_padding = 6;
+    const vertical_padding = 5;
+    const vertical_offset = pos[1] > 124 ? 15 : pos[1] - 124;
+
+  // Empty it out
+  tip.selectAll("*").remove();
+
+  // Append the text
+  tip
+    .style("pointer-events", "none")
+    .attr("transform", `translate(${pos[0] + 18}, ${pos[1] + 7})`)
+    .selectAll("text")
+    .data(text)
+    .join("text")
+    .style("dominant-baseline", "ideographic")
+    .text((d) => d)
+    .attr("y", (d, i) => (i - (text.length - 1)) * 15 - vertical_offset)
+    .style("font-weight", (d, i) => (i === 0 ? "bold" : "normal"))
+    .style("text-anchor", (d, i) => (i === 0 ? "start" : "start"));
+
+  const bbox = tip.node().getBBox();
+
+  // Add a rectangle (as background)
+  tip
+    .append("rect")
+    .attr("y", bbox.y - vertical_padding)
+    .attr("x", bbox.x - side_padding)
+    .attr("width", bbox.width + side_padding * 2)
+    .attr("height", bbox.height + vertical_padding * 2)
+    .style("fill", "#FFFFFFAF")
+    .style("stroke", "#d3d3d3")
+    .lower();
+}  
+  
+  
+  return graph_container.node(); 
+};
+
+```
+
+The means of the simulated, feasible values and the naïve estimates tend to track together, exhibiting moderate correlations; see @tbl-random-partition-naive-compare.   Large differences between the two sets of estimates --- say, more than 10 percentage points --- are rare, while differences on the order of 5 percentage points are common for the SA1 level estimates of Coalition and Independent support (the two outcomes with higher vote shares). 
+
+```{r}
+#| label: tbl-random-partition-naive-compare
+#| tbl-cap: Comparison of mean of simulated, feasible SA1 estimates and naïve estimates, by party; comparisons restricted to SA1s with 10 or more votes.
+kable(
+  yyy %>%
+    filter(nvotes>9) %>%
+    summarise(
+      r=cor(mean,naive),
+      lo=100*quantile(mean-naive,.025),
+      up=100*quantile(mean-naive,.975),
+      .by="party"),
+  digits=c(0,2,1,1),
+  col.names=c("Party","Correlation","2.5%","97.5%")) %>% 
+  add_header_above(c(" "=2,"Range of differences" = 2)) %>% 
+  kable_styling(bootstrap_options = c("striped", "hover", "condensed", "responsive"), full_width = F)
+```
+
+The other compelling feature of @fig-wentworth-random-partitions is the extent of uncertainty in SA1-level estimates, indicated in the width of the 95% credible intervals for each SA1 and summarised by party in @tbl-random-partition-uncertainty.   Wide ranges of SA1-level estimates are compatible with the corresponding PP results and the PP-by-SA1 turnout counts.  95% credible intervals average over 40 percentage points for SA1-level vote shares for Coalition and Independent candidates.  The information content of each SA1-level estimate is low, usually the equivalent of having taken a random sample of no more than 10% of voters in each SA1.  
+
+```{r}
+#| label: tbl-random-partition-uncertainty
+kable(
+  yyy %>% 
+    filter(nvotes>9) %>% 
+    summarise(
+      spread_mean = 100*mean(up-lo),
+      spread_lo = 100*quantile(up-lo,.025),
+      spread_up = 100*quantile(up-lo,.975),
+      n_equiv_mean = mean(n_equiv),
+      n_equiv_lo = quantile(n_equiv,.025),
+      n_equiv_up = quantile(n_equiv,.975),
+      n_equiv_normed = 100*mean(n_equiv/nvotes),
+      n_equiv_normed_lo = 100*quantile(n_equiv/nvotes,.025),
+      n_equiv_normed_up = 100*quantile(n_equiv/nvotes,.975),
+  .by = "party"),
+  digits = c(0,
+             1,1,1,
+             0,0,0,
+             1,1,1),
+  col.names = c("Party",
+                "Avg","2.5%","97.5%",
+                "Avg","2.5%","97.5%",
+                "Avg","2.5%","97.5%"),
+  ) %>% 
+  add_header_above(
+    c(" " = 1,
+      "Spread of 95% credible intervals" = 3,
+      "Equiv. sample size" = 3,
+      "Equiv. sample relative to # SA1 voters (%)" = 3)
+    ) %>%
+  kable_styling(bootstrap_options = c("striped", "hover", "condensed", "responsive"), full_width = F)
+```
+
+
+
+
+```{r}
+knitr::knit_exit()
+```
+
+# Bayesian statistical approaches
+
+We now introduce Bayesian, *statistical* approaches to recovering the
+SA1-level vote shares, as opposed to purely mathematical approaches.
+Bayesian statistical analysis posits a probabilistic model for data $y$
+indexed by a parameter $\theta$, $p(y | \theta)$ and a prior density
+over $\theta$; the output of the analysis is a *posterior* density
+$p(\theta | y) \propto p(y | \theta) p(\theta)$. Here, the PP-by-SA1
+vote shares $\pi_{jk}$ are the unknown parameters; the SA1 level vote
+shares are known functions of $\pi_{jk}$ (@eq-sa1-vote-share).
+
+This is helpful for a number of reasons. Assumptions as to the
+functional form of either the model for the data $p(y | \theta)$ or the
+prior $p(\theta)$ are avenues for reducing the size of the solution set.
+We prefer less stringent to more stringent assumptions, in general, as
+we make clear below. In the limiting case of minimal prior information
+and the most benign distributional assumptions, our Bayesian approach
+will reproduce analytic results, which we demonstrate via a replication
+of the results of the contrived, simple case introduced in
+@sec-hypothetical-2-by-2. However, later in the discussion we introduce
+demographic characteristics of SA1s into the analysis, via a
+*hierarchical* prior structure over the $\pi_{jk}$.
+
+As in any Bayesian analysis, indeterminacy or uncertainty in SA1-level
+vote shares will be reflected in the spread and shape of the marginal
+posterior densities over the relevant $\pi_{jk}$. Monte Carlo simulation
+methods routinely used in Bayesian modelling provide arbitrarily exact
+approximations to the posterior density, an attractive alternative to
+attempting to formally, analytically characterize distributions over
+each $x_j$ in this high-dimensional setting. In particular, with Monte
+Carlo methods it is also straightforward to characterize posterior
+densities over the $x_j$, each a weighted sum of $\pi_{jk}$ (via
+@eq-sa1-vote-share).
+
+## Model with no covariates or prior information
+
+In the absence of SA1-level covariates or prior information, we model
+PP-level counts $V_j$ as binomial conditional on the total votes cast
+$n_j$ with the vote share $\pi_j$ an unknown parameter; the maximum
+likelihood estimate (MLE) of $\pi_j$ is simply $\hat{y}_j = V_j/n_j$.
+
+$$
+\begin{aligned}
+V_j & \sim \text{Binomial}(\pi_j, n_j)\\
+\pi_{j} & = \sum_{k=1}^M P_{jk} \, \pi_{jk}, \quad \text{where} \sum_{k=1}^M P_{jk} = 1 \, \forall\ j \\
+\pi_{jk} & \sim \text{Unif}(0,1) \\
+\pi_{k} & = \sum_{j=1}^N Q_{jk} \, \pi_{jk}, \quad \text{where} \sum_{j=1}^N Q_{jk} = 1 \, \forall\ k \\
+\end{aligned}
+$$
+
+We specify uniform priors over the $\pi_{jk}$ which in turn induce
+priors over $\pi_j = \sum_{k=1}^M P_{jk} \pi_jk$ and
+$\pi_k = \sum_{j=1}^N Q_{jk} \pi_{jk}$, denoted $p(\pi_j)$ and
+$p(\pi_k)$, respectively. Via the Central Limit Theorem, $p(\pi_j)$ and
+$p(\pi_k)$ tend to normal densities centred at 0.5 with variance
+inversely proportional to the number of contributing SA1s to PP $j$ with
+non-zero $P_{jk}$ or PPs utilized by voters from SA1 $k$ with non-zero
+$Q_{jk}$, respectively.[^10] Thus for many PPs and SA1s, seemingly
+uninformative and benign priors on $\pi_{jk}$ induce *informative*
+priors on the $\pi_j$ and $\pi_k$, "shrinking" the corresponding
+posterior densities of these quantities towards 0.5.[^11]
+
+[^10]: If $n$ random variables are independently and uniformly
+    distributed on the unit interval, then their average follows a Bates
+    distribution, with mean 1/2 and variance $\frac{1}{12n}$
+    [@johnsonContinuousUnivariateDistributions1994]. For $n=2$ the Bates
+    distribution is triangular, tending to the normal as
+    $n \rightarrow \infty$, with support on the unit interval.
+
+[^11]: This is a common feature of Bayesian analysis where
+    "uninformative" or "vague" priors over one set of parameters will
+    induce priors that may not be "uninformative" with respect to a
+    re-parameterisation or the model or transformation of those
+    parameters; hence the Bayesian adage "priors are not invariant to
+    transformation".
+
+A simple, if crude solution to this issue is to treat the PP-level vote
+shares $\pi_j$ as known, fixed quantities, and to use the Bayesian
+analysis to explore the set of $\pi_{jk}$ and hence SA1 level vote
+shares $\pi_k$ consistent with observed polling place level results. We
+can accomplish this by arbitrarily scaling up the precision of the
+likelihood, replacing $V_j$ and $n_j$ in the binomial model above with
+$\lambda V_j$ and $\lambda n_j$, respectively, with $\lambda$ set to an
+arbitrarily large constant (e.g., 100 or 1,000). This does not change
+the MLEs $\hat{\pi}_j = \lambda V_j/\lambda n_j = V_j/n_j$, but does
+have the effect of collapsing the likelihood to a spike centered on
+$\pi_j = V_j/n_j$, adding precision that overwhelms the information in
+the induced prior on $\pi_j$. This is akin to imposing a point
+restriction on $\pi_j$, rendering the binomial model for $V_j$ a
+convenient contrivance; our Bayesian model is merely a tool for
+exploring the set of $\pi_{jk}$ and hence $\pi_k$ consistent with the
+observed $\pi_j = V_j/n_j$, in the absence of covariates at SA1 level or
+other prior information.
+
+## Bayesian analysis, hypothetical example from @sec-hypothetical-2-by-2
+
+
+
+The information in @fig-wentworth-pp and summarised in
+@fig-wentworth-a-matrix constitute the data at hand for now; we
+introduce Census information at the SA1 level in section XXX.
+
+We now consider two different estimation strategies with the information
+at hand.
+
+-   a **reverse** strategy, working from the polling place vote shares
+    $\boldsymbol{y}$ backwards through the model to form estimates of
+    $\boldsymbol{x}$.
+
+-   a **forward** model, treating the $\lambda$ as unknown parameters in
+    a statistical model for $\boldsymbol{y}$. This approach opens the
+    possibility of SA1-level covariates $\boldsymbol{z}$ entering the
+    model.
+
+# The reverse strategy
+
+The reverse strategy is widely used in practice. We consider two
+approaches using this strategy, a **deterministic** estimator and its
+simulation or **permutation-based** analogue.
+
+## Deterministic estimator {#sec-deterministic}
+
+Each $\lambda_{jk}$ in @eq-x is to set to the vote proportions observed
+at its corresponding polling place $i$, i.e.,
+
+$$
+\hat{\lambda}_{jk} = y_i / n_i
+$$ {#eq-deterministic}
+
+where $n_i = \sum_{j=1}^m A_{jk}$ is the number of voters at polling
+place $i$.
+
+One rationalization for this estimator is that absent any other
+information, the segment of voters at polling place $i$ originating from
+SA1 $j$ can not be distinguished from any of the other voters at polling
+place $i$. From the perspective of the analyst, it is *as if* the set of
+voters at polling place $i$ from SA $j$ comprise a *random sample* from
+the set of all voters turning out at polling place $i$. All such sets
+are hence *exchangeable* and hence we should assign any particular
+segment the same vote probabilities as any other segment, for which our
+best guess is simply the observed vote proportions at polling place $i$
+(@eq-deterministic).
+
+The estimator in @eq-deterministic is (a) trivially consistent with the
+observed data --- confirmed by substituting $\hat{\lambda}_{jk}$ from
+@eq-deterministic into @eq-y; (b) based on assumptions so seemingly
+uncontroversial that they warrant no justification and hence are rarely
+even stated; (c) easily computed using spreadsheets.
+
+These assumptions --- while convenient --- are unrealistic. For any
+polling place $i$, its SA1-specific, constituent blocs, $\lambda_{jk}$,
+will almost surely vary around the polling place-level vote shares
+$y_i/n_i$, a function of the political heterogeneity of the SA1s and the
+processes leading voters to turn out at particular polling places. These
+factors will induce more or less variation in $\lambda_{jk}$.
+
+So, while @eq-deterministic provides a valid estimate of SA1-level votes
+--- in the sense of being consistent with the observed data --- it is
+almost certainly underestimating variation in the $\lambda_{jk}$
+*within* polling places and hence the SA1 vote shares themselves. While
+recourse to the principle of insufficient reason leads to the
+deterministic estimator, *any* set of $\lambda_{jk}$ that satisfy the
+equality in @eq-y is as valid as any other.
+
+In turn, this observation speaks to the "ill-posed" nature of this
+inferential problem: in general, there is no unique solution when
+inverting the aggregation of $m$ SA1-level vote shares to $n$ polling
+place sets of observations, when $m > n$.
+
+```{r}
+#| label: deterministic-estimator
+#| eval: false
+sa1_from_pp <- sa1 %>% 
+  group_by(SA1_CODE21) %>% 
+  mutate(per_pp = (ratio*votes)/sum(ratio*votes)) %>%
+  ungroup() %>% 
+  select(State = state_ab,
+         Division = div_nm,
+         PollingPlace = pp_nm,
+         pp_id,
+         SA1 = SA1_CODE21,
+         per_pp,
+         votes)
+
+## join polling place level results
+pp_results <- list()
+baseURL <- "https://results.aec.gov.au/27966/Website/Downloads/HouseStateFirstPrefsByPollingPlaceDownload-27966-XXX.csv"
+
+for (state in c("NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT")) {
+  url <- gsub("XXX", state, baseURL)
+  pp_results[[state]] <- read_csv(url, skip = 1) %>%
+    rename(
+      State = StateAb,
+      Division = DivisionNm,
+      pp_id = PollingPlaceID,
+      votes = OrdinaryVotes
+    )
+}
+
+pp_results <- bind_rows(pp_results)
+
+## add in dec votes
+dec_votes <- read_csv(
+  "https://results.aec.gov.au/27966/Website/Downloads/HouseFirstPrefsByCandidateByVoteTypeDownload-27966.csv",
+  skip = 1) %>% 
+  pivot_longer(cols = ends_with("Votes"),
+               names_to = "type",
+               values_to = "votes") %>% 
+  filter(type != "OrdinaryVotes") %>% 
+  mutate(pp_id = 0) %>% 
+  mutate(PollingPlace = str_remove(type,"Votes$")) %>% 
+  mutate(PollingPlace = if_else(PollingPlace == "PrePoll","Pre-Poll",PollingPlace)) %>% 
+  rename(State = StateAb,
+         Division = DivisionNm)
+
+pp_results <- bind_rows(pp_results, dec_votes) %>% 
+  group_by(State,Division,PollingPlace,pp_id) %>%
+  mutate(votes_per = votes/sum(votes)) %>%
+  ungroup()
+
+getResults <- function(obj){
+  left_join(obj,
+            pp_results,
+            by = c("Division","pp_id","PollingPlace"),
+            relationship = "many-to-many") %>% 
+    mutate(votes_from_pp = votes_per*votes.x) %>% 
+    group_by(CandidateID) %>% 
+    summarise(votes = sum(votes_from_pp)) %>%
+    ungroup() %>% 
+    mutate(votes_per = votes/sum(votes))
+}
+
+library(furrr)
+plan(multisession, workers = 8)
+sa1_results <- sa1_from_pp %>% 
+  group_nest(SA1) %>%
+  mutate(results = future_map(.x = data, ~getResults(.x))) %>% 
+  ungroup() %>%
+  select(-data) %>% 
+  unnest(results)
+
+
+##################################################################
+## redo for TCP
+## also get TCP preferred results
+pp_results_tcp <- read_csv(
+  "https://results.aec.gov.au/27966/Website/Downloads/HouseTcpByCandidateByPollingPlaceDownload-27966.csv",
+  skip = 1
+  ) %>% 
+  rename(
+    State = StateAb,
+    Division = DivisionNm,
+    pp_id = PollingPlaceID,
+    votes = OrdinaryVotes)
+
+dec_votes_tcp <- read_csv(
+  "https://results.aec.gov.au/27966/Website/Downloads/HouseTcpByCandidateByVoteTypeDownload-27966.csv",
+  skip = 1) %>% 
+  pivot_longer(cols = ends_with("Votes"),
+               names_to = "type",
+               values_to = "votes") %>% 
+  filter(type != "OrdinaryVotes") %>% 
+  mutate(pp_id = 0) %>% 
+  mutate(PollingPlace = str_remove(type,"Votes$")) %>% 
+  mutate(PollingPlace = if_else(PollingPlace == "PrePoll","Pre-Poll",PollingPlace)) %>% 
+  rename(State = StateAb,
+         Division = DivisionNm)
+
+pp_results_tcp <- bind_rows(pp_results_tcp, dec_votes_tcp) %>% 
+  group_by(State,Division,PollingPlace,pp_id) %>%
+  mutate(votes_per = votes/sum(votes)) %>%
+  ungroup()
+
+getResults_tcp <- function(obj){
+  left_join(obj,
+            pp_results_tcp,
+            by = c("Division","pp_id","PollingPlace")) %>% 
+    mutate(votes_from_pp = votes_per*votes.x) %>% 
+    group_by(CandidateID) %>% 
+    summarise(votes = sum(votes_from_pp)) %>%
+    ungroup() %>% 
+    mutate(votes_per = votes/sum(votes))
+}
+
+sa1_results_tcp <- sa1_from_pp %>% 
+  group_nest(SA1) %>%
+  mutate(results = future_map(.x = data, ~getResults_tcp(.x))) %>% 
+  ungroup() %>%
+  select(-data) %>% 
+  unnest(results)
+
+##############################################################
+## merge back candidate info, division, etc
+sa1_results_detailed <- 
+  left_join(
+    left_join(
+      sa1_results,
+      sa1_results_tcp,
+      by = c("SA1","CandidateID"),
+      suffix = c("","_tcp")
+    ),
+  pp_results %>%
+    distinct(CandidateID, .keep_all = TRUE) %>%
+    filter(CandidateID != 999) %>% 
+    select(
+      CandidateID,
+      State,
+      Division,
+      PartyAb,
+      Surname,
+      GivenNm,
+      Elected,
+      BallotPosition
+    ),
+  by = c("CandidateID")
+  ) %>%
+  select(
+    SA1,
+    State,
+    Division,
+    PartyAb,
+    votes,
+    votes_per,
+    votes_tcp,
+    votes_per_tcp,
+    CandidateID,
+    Surname,
+    GivenNm,
+    Elected,
+    BallotPosition
+  ) %>% 
+  mutate(
+    Surname = if_else(CandidateID == 999,"Informal",Surname),
+    PartyAb = if_else(CandidateID == 999,"INF",PartyAb)
+    ) %>%
+  group_by(SA1) %>% 
+  tidyr::fill(State,.direction = "downup") %>% 
+  tidyr::fill(Division,.direction = "downup") %>% 
+  ungroup() %>% 
+  arrange(Division,SA1,BallotPosition)
+
+
+write_csv(
+  sa1_results_detailed,
+  file = here("common_data/Census/2021/SA1/SA1_vote2022.csv")
+  )
+```
+
+## Permutation-based estimator
+
+Simulation-based methods let us operationalise the variation of
+$\lambda_{jk}$ around the polling place level vote shares $y_i/n_i$. For
+polling place $i$, each SA1 contributes $A_{jk}$ voters, with an unknown
+set of vote proportions $\lambda_{jk}$. A permutation-based method for
+simulating variation in the unobserved $\lambda_{jk}$ is
+
+1.  define a vector $v_i = 1, \ldots, n_i$, indexing voters turning out
+    at polling place $i$; without loss of generality, partition this
+    vector into bins of size $y_i = (y_{i1}, y_{i2}, \ldots, y_{iP})'$
+    each $y_{ip}$ corresponding to the number of votes for
+    party/candidate $p$ recorded at polling place $i$.
+
+2.  for arbitrarily many iterations $k = 1, \ldots, K$, randomly assign
+    the elements of $v_i$ to $m$ partitions each of size $A_{jk}$, where
+    $j \in 1, \ldots, m$ indexes the SA1s contributing votes to polling
+    place $i$. This procedures yields a random **permutation** of votes
+    counted at polling place $i$ into originating SA1s. By construction,
+    each such random permutation is consistent with (a) the polling
+    place vote tallies $y_i$ and (b) the known sizes of the segments of
+    voters by their originating SA1 ($A_{jk}$).
+
+3.  Compute
+    $\zeta^{(k)}_{jk} = (\zeta_{ij1}^{(k)}, \zeta_{ij2}^{(k)}, \ldots, \zeta_{ijP}^{(k)})'$
+    counts of the $v_i$ voting for party/candidate $p = 1, \ldots, P$
+    among those $v_i$ assigned to SA1 $j \in 1, \ldots, m$ under
+    permutation $k$.
+
+4.  Recalling @eq-x, form the vectors of SA1-level vote counts
+    $\hat{x}^{(k)}_j = \sum_{i=1}^n \zeta^{(k)}_{jk}$.
+
+5.  Average over $K$ iterations to form estimators
+    $\hat{\zeta}_{jk} = \frac{1}{K} \sum_{k=1}^K \zeta^{(k)}_{jk}$; we
+    form 90% credible intervals by computing the 5% and 95% percentiles
+    of each element of the $K$ $\hat{\zeta}_{jk}$. These estimated vote
+    counts can be also be reported as proportions via @eq-pi.
+
+## Reverse estimation: application to Wentworth
+
+```{r}
+#| label: fig-reverse
+#| fig-height: 11
+#| fig-cap: "Estimates of vote in Wentworth SA1s, 2022 Federal election, based on 50,000 permutations of votes to SA1s.  Points correspond to estimates vote shares and horizontal lines cover 90% credible intervals. Estimates for SA1s with fewer than 10 voters are highly imprecise and are excluded from the graphs.  Each panel corresponds to results with respect to the indicated party; the data are ordered within each panel; the vertical orange line on each panel indicate the division-wide vote share for the indicated party."
+library(ggplot2)
+library(tidytext)
+
+load(here("data/2022/wentworth/random_partitions_yyy.RData"))
+ggplot(data = yyy %>% filter(n_total > 10),
+       aes(
+         x = pbar,
+         xmin = q05,
+         xmax = q95,
+         y = reorder_within(SA1_CODE21, by = pbar, within = party)
+         )
+       ) +
+  geom_errorbarh(height = 0, color = gray(.90)) +
+  geom_point(color = "blue", size = .15) +
+  geom_vline(
+    data = y_normed %>% count(party, wt = y_new) %>% mutate(p = n / sum(n)),
+    aes(xintercept = p),
+    color = "orange",
+    size = .25
+  ) +
+  scale_x_continuous(
+    "Vote",
+    expand = expansion(add = c(.02, 0)),
+    minor_breaks = NULL,
+    labels = scales::label_percent(),
+    breaks = c(0, .25, .50)
+  ) +
+  scale_y_discrete("", breaks = NULL, expand = c(.01, .01)) +
+  facet_wrap( ~ party, scales = "free") +
+  theme_minimal(base_family = "Avenir") +
+  theme(panel.border = element_rect(
+    fill = NA,
+    linewidth = .5,
+    colour = gray(.50)
+  ))
+```
+
+MAP HERE, ideally linked to chart
+
+# Hierarchical Bayesian estimator
+
+# Appendix
+
+The problem given in @eq-y is ill-posed.
+
+Stack the elements of $\boldsymbol{y}$ as a column vector of length $nP$
+$$
+y = 
+\left[
+\begin{aligned}
+y_{11} \\
+y_{12} \\
+\vdots \\
+y_{1P} \\
+y_{21} \\
+\vdots \\
+y_{nP}
+\end{aligned}
+\right]
+$$ and similarly stack the vectors $\zeta_{jk}$, $i \in 1, \ldots, n$
+and $j \in 1, \ldots, m$.

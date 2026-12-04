@@ -1,0 +1,903 @@
+---
+title: "SA1 analysis"
+execute:
+  keep-md: false
+  warning: false
+  error: false
+  echo: false
+---
+
+```{r}
+library(tidyverse)
+library(here)
+library(sf)
+library(leaflet)
+```
+
+```{ojs}
+geo = require("geotoolbox@latest")
+import {Legend, Swatches} from "@d3/color-legend"
+import {display} from "@balazsbotond/object-visualization"
+d3 = require("d3@7", "d3-regression@1")
+polyOpacity = 0.7;
+margin = ({ top: 60, right: 60, bottom: 20, left: 20 })
+```
+
+<style>
+.leaflet-overlay-pane svg path{
+    pointer-events: auto;
+}
+.tooltip {
+  font-family:sans-serif;
+  border: 1px solid #ccc;
+  font-size: 12px
+}
+.hover{
+  font-family: sans-serif;
+  font-size: 11px;
+}
+</style>
+
+
+```{r}
+#| eval: false
+## only need do this once
+## read necessary shape files
+## dump as json
+
+source(here("code/sa1/sa1_pp_data_setup.R"))
+
+sa1_shp <-
+  st_read(dsn = here(
+    "common_data/Census/2021/SA1/geo/SA1_2021_AUST_SHP_GDA2020"
+  )) %>%
+  ##st_transform(crs="EPSG:7843") %>%
+  as(., "sf") %>%
+  st_make_valid() %>% 
+  mutate(SA1 = as.character(SA1_CODE21)) %>% 
+  semi_join(sa1_master,by = "SA1")
+
+sa1_meta <- sa1_shp %>% 
+  st_drop_geometry() 
+
+# join number of votes -------------------------------------------------------
+sa1_shp <- sa1_shp %>% 
+  left_join(
+    sa1_master,
+    by = "SA1"
+  )
+
+# join SA1 covariates -----------------------------------------------------
+sa1_shp <- sa1_shp %>% 
+  left_join(
+    sa1_covariates,
+    by = "SA1"
+  )
+
+# join inferred 2022 Teal vote at SA1 level -----------------------------------
+library(rstan)
+m <- readRDS(here("code/sa1/simple3_stan_out.rds"))
+pi_k <- summary(
+  m,
+  pars = c("pi_k"),
+  probs = c(.025,.975))$summary %>%
+  as_tibble(rownames = "k") %>%
+  mutate(k = as.integer(str_extract(k,"\\d+"))) %>%
+  left_join(
+    sa1_master,
+    by = "k") %>%
+  arrange(Division,SA1)
+
+sa1_shp <- sa1_shp %>% 
+  left_join(
+    pi_k %>%
+      select(IND_2022 = mean,SA1),
+    by = "SA1") %>% 
+  janitor::remove_empty("cols")
+
+saveRDS(sa1_shp, here("data/sa1_c200_shp.RDS"))
+saveRDS(sa1_meta, here("data/sa1_c200_meta.RDS"))      
+geojsonio::geojson_write(
+  sa1_shp,
+  file = here("data/sa1_c200_shp.json")
+  )
+
+# CED shape files
+ced_shp <- st_read(dsn = here("common_data/Census/2021/CED/geo/CED_2021_AUST_GDA2020_SHP")) %>%
+  as(., "sf") %>%
+  st_make_valid() %>%
+  rename(Division = CED_NAME21) %>% 
+  semi_join(
+    sa1_master %>% distinct(Division),
+    by = "Division")
+
+geojsonio::geojson_write(
+  ced_shp,
+  file = here("data/ced_c200_shp.json")
+  )
+```
+
+```{r}
+#| eval: false
+sa1_shp <- readRDS(here("data/sa1_c200_shp.RDS"))
+sa1_meta          <- readRDS(here("data/sa1_c200_meta.RDS"))  
+
+## Helix Personas and segments etc
+library(readxl)
+retail_oasis_data <- read_excel(
+  here(
+    "analysis/wentworth_sa1/data/240108 Wentworth Personas by SA1.xlsx"),
+  skip = 2) %>% 
+  mutate(SA1 = as.character(SA1)) %>% 
+  rename(persona = `Dominant Helix Persona`,
+         segment = Segment) %>% 
+  select(SA1, persona, segment)
+
+d <- left_join(
+  d %>%
+    mutate(SA1 = as.character(SA1_CODE21)),
+  retail_oasis_data,
+  by = "SA1"
+  )
+
+write_csv(d,here("data","d.csv"))
+```
+
+
+# IND vote SA1s, 2022 election results
+
+We project polling place level results back to the SA1 level, inferring the political make-up of a SA1 as a weighted composite of the results from polling places where voters from a given SA1 are known to have turned out to vote (based on publicly available AEC data).  
+
+We exclude SA1s with less than 10 voters each recorded as turning out in the 2022 election.
+
+I stress that these estimates are crude and provisional and will be updated with the integration of survey data from C200 in due course.
+
+```{ojs}
+sa1_c200_shp = FileAttachment("../../data/sa1_c200_shp.json").json()
+ced_c200_shp = FileAttachment("../../data/ced_c200_shp.json").json()
+
+mutable featureArray = new Array;
+
+height = 900;
+
+viewof theDivision = Inputs.select(
+  [ "Curtin", "Goldstein", "Kooyong", "Mackellar", "North Sydney", "Wentworth" ], 
+  {label: "Division:"}
+  )
+
+the_sa1_shp = geo.filter(sa1_c200_shp, (d) => d.Division == theDivision & d.n > 9);
+the_ced_shp = geo.filter(ced_c200_shp, (d) => d.Division == theDivision);
+
+//viewof theParty = Inputs.select(["IND", "LP", "ALP", "IND_tcp"], {label: "Result to display:"})
+theParty = "IND_2022"
+
+key = Legend(
+    mapScales.filter(d => d.name==theParty)[0]["scale"],
+    { 
+      title: theParty + ", 2022 1st preferences (%)",
+      tickSize: 0,
+      tickFormat: ".0%",
+      marginLeft: 12
+    }
+  );
+ 
+function getLimits(theParty) {
+  let v = the_sa1_shp.features.map((d) => d.properties[theParty]);
+  return [Math.trunc(d3.min(v)*100)/100, Math.ceil(d3.max(v)*100)/100 ];
+}
+
+getLimits(theParty);
+
+mapScales = [
+  { name: "IND_2022",
+    scale: d3.scaleSequential(getLimits(theParty),d3.interpolatePurples)
+  },
+
+  { name: "IND",
+    scale: d3.scaleSequential([.28,.42],d3.interpolatePurples)
+  },
+  
+  { name: "IND_tcp",
+    scale: d3.scaleSequential([.40,.66],d3.interpolatePurples)
+  },
+
+  { name: "LP", 
+    scale: d3.scaleSequential([.28,.53],d3.interpolateBlues)
+  },
+
+  { name: "ALP", 
+    scale: d3.scaleSequential([.06,.17],d3.interpolateReds)
+  }
+]
+```
+
+```{ojs}
+map = {
+  
+let container = DOM.element ('div', 
+    { 
+      style: `width:${width}px;height:${height}px`,
+      id: "results_map"
+    }
+    );
+  yield container;
+
+  const bounds_selected = L.geoJSON(the_sa1_shp).getBounds();
+  
+  let map = L.map(container, {
+    maxBounds: bounds_selected,
+    zoom: 7,
+    width: width,
+    height: height
+  }
+  );
+  
+  map.on("load",function() { 
+    setTimeout(() => {
+      osmLayer().then((foo) => foo.addTo(map));
+      }, 1); 
+    });
+  
+  let osmLayer = async () => {
+    const out = await
+      L.tileLayer(
+        'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+        {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+	        subdomains: 'abcd',
+          detectRetina: false,
+	        maxZoom: 30,
+	        ext: 'png',
+	        opacity: 1,
+      }
+      );
+    return out;
+   }
+   
+  osmLayer().then((foo) => foo.addTo(map));
+  map.fitBounds(bounds_selected);
+
+
+    //Create selection using D3
+  const overlayPane = d3.select(map.getPanes().overlayPane)
+  L.svg({pane: 'overlayPane', clickable: true }).addTo(map) // we have to make the svg layer clickable
+  const units_svg = overlayPane.select('svg').attr("pointer-events", "auto");
+  
+  // create a group that is hidden during zooming
+  const g = units_svg.append('g').attr('class', 'leaflet-zoom-hide')
+  
+  // Use Leaflets projection API for drawing svg path (creates a stream of projected points)
+  const projectPoint = function(x, y) {
+    const point = map.latLngToLayerPoint(new L.LatLng(y, x))
+    this.stream.point(point.x, point.y)
+  }
+  
+  // Use d3's custom geo transform method to implement the above
+  const projection = d3.geoTransform({point: projectPoint})
+  // creates geopath from projected points (SVG)
+  const pathCreator = d3.geoPath().projection(projection)
+
+  let tip;
+  var theCircle;
+  
+  function getFill(d,i) {
+     //console.log(i);
+     //console.log(d);
+    const theUnit = d.properties.SA1;
+    const theValue = d.properties[theParty];
+    //console.log(theUnit + " " + theValue);
+    return mapScales.filter(d => d.name==theParty)[0]["scale"](theValue);
+  }
+
+  const areaPaths = g.selectAll('path')
+    .data(the_sa1_shp.features)
+    .enter()
+    .append('path')
+    .attr('id', function(d){ return "unit-path-" + d.properties.SA1; })
+    .attr('fill-opacity', polyOpacity)
+    .attr('fill',      (d,i) => getFill(d,i))
+    .attr('fill-orig', (d,i) => getFill(d,i))
+    .attr('d',pathCreator)
+    .attr("class", "unit")
+    .attr('stroke',  '#333')
+    .attr("z-index", 3000)
+    .attr('stroke-width', 0.5)
+    .on("mouseover mousemove",
+        function(event){
+          // reset before highlighting 
+          //d3.select(this)
+          //  .attr("fill-opacity", 0.5)
+          //  .attr('stroke-width', 0.5)
+          //  .attr('fill',function(){ return this.getAttribute('fill-orig'); });
+          const pointer = d3.pointer(event);
+          d3.select(this)
+            .attr("fill-opacity", polyOpacity)
+            .attr('stroke-width', 2.0)
+            .attr("fill", "orange")
+            .each(d => {
+              const map_info = d.properties;
+              tip.call(hover,pointer,
+                [
+                  map_info.SA1,
+                  "IND 2022: " + d3.format(".1%")(map_info.IND_2022),
+                  //"IND: "     + d3.format(".1%")(map_info.IND),
+                  //"LP: "      + d3.format(".1%")(map_info.LP),
+                  //"ALP: "     + d3.format(".1%")(map_info.ALP),
+                  "n: " + d3.format(",d")(map_info.n)
+                ]                    
+              );
+              // highlight corresponding circle in each scatter plot
+              /*
+              const theCircleId = map_info.SA1;
+              console.log(theCircleId)
+              theCircle = d3.select("#scatter_plot")
+                .selectAll('circle[id="' + theCircleId + '"]')
+                .attr("fill","orange");
+                */
+              }
+            )
+          }
+       ) 
+    .on("mouseout", function(d){
+          d3.select(this)
+            .attr("fill-opacity", polyOpacity)
+            .attr('stroke-width', 0.5)
+            .attr('fill',function(){ return this.getAttribute('fill-orig'); });
+          tip.selectAll("*").remove();
+          // reset scatterplot circles
+          //d3.selectAll("circle").attr("fill","transparent");
+          }
+    );
+
+  tip = units_svg.append("g")
+    .attr("transform", "translate(0, -10)")
+    .selectAll(".hover")
+    .data([""])
+    .join("g")
+    .attr("class", "hover")
+    .style("pointer-events", "none")
+    .style("text-anchor", "middle")
+
+  
+  const onZoom = () => areaPaths.attr('d', pathCreator)
+  // initialize positioning
+  onZoom()
+  // reset whenever map is moved
+  map.on('zoomend', onZoom)
+  } 
+```
+
+```{ojs}
+hover = (tip, pos, text) => {
+  const side_padding = 10;
+  const vertical_padding = 5;
+  const vertical_offset = 15;
+
+  // Empty it out
+  tip.selectAll("*").remove();
+
+  // Append the text
+  tip
+    .style("pointer-events", "none")
+    .attr("transform", `translate(${pos[0]}, ${pos[1] + 7})`)
+    .selectAll("text")
+    .data(text)
+    .join("text")
+    .style("dominant-baseline", "ideographic")
+    .text((d) => d)
+    .attr("y", (d, i) => (i - (text.length - 1)) * 15 - vertical_offset)
+    .style("font-weight", (d, i) => (i === 0 ? "bold" : "normal"))
+    .style("text-align", (d, i) => (i === 0 ? "center" : "start"));
+
+  const bbox = tip.node().getBBox();
+
+  // Add a rectangle (as background)
+  tip
+    .append("rect")
+    .attr("y", bbox.y - vertical_padding)
+    .attr("x", bbox.x - side_padding)
+    .attr("width", bbox.width + side_padding * 2)
+    .attr("height", bbox.height + vertical_padding * 2)
+    .style("fill", "white")
+    .style("stroke", "#d3d3d3")
+    .lower();
+}
+```
+
+# Correlates of vote, SA1 level
+
+Select correlates to play (first four will be displayed, remainder ignored):
+
+```{ojs}
+correlateStrings = [
+  //{  name: "ALP",                               value: "Labor 2022 1st preferences (%)" } ,
+  //{  name: "LP",                                value: "Liberal 2022 1st preferences (%)" },
+  //{  name: "IND",                               value: "IND 2022 1st preferences (%)" },
+  //{  name: "UAP_ON",                            value: "UAP + One Nation 2022 1st preferences (%)" },
+  {  name: "uni",                               value: "Tertiary degree, 2021 Census (%)" },
+  {  name: "same_sex_couple",                   value: "Same Sex Couples, 2021 Census (%)" },
+  {  name: "rent",                              value: "Dwellings that are rented, 2021 Census (% of all occupied dwellings)" },
+  {  name: "jewish",                            value: "Jewish, 2021 Census (%)" },
+  {  name: "chinese",                           value: "Mandarin/Cantonese etc, 2021 Census (%)"},
+  {  name: "professional",                      value: "Professional, 2021 Census (%)" },
+  {  name: "noreligion",                        value: "No religion, 2021 Census (%)" },
+  {  name: "Median_age_persons_G02",            value: "Median age, 2021 Census" },
+  //{  name: "Median_mortgage_repay_monthly_G02", value: "Median mortgage repayment, monthly, 2021 Census" },
+  {  name: "Median_tot_hhd_inc_weekly_G02",     value: "Median total household income, weekly, 2021 Census" }
+  //{  name: "Median_rent_weekly_G02",            value: "Median rent, weekly, 2021 Census" }
+  
+  ]
+
+defaultCovariates = ["rent","jewish","chinese","Median_tot_hhd_inc_weekly_G02"];
+
+viewof correlate = {
+  const form = Inputs.checkbox(
+    correlateStrings,
+    {
+      label: " ",
+      value: correlateStrings.filter(t => defaultCovariates.includes(t.name)),
+      format: x => x.value,
+    }
+  );
+  const scope = DOM.uid().id;
+  form.classList.add(scope);
+  form.append(htl.html`<style>
+    form.${scope} > div, form.${scope} > div label { display: block }
+  `);
+  return form;
+}
+
+
+xDim = correlate.map(d => d.name);
+xLabel = correlate.map(d => d.value);
+xLabel
+```
+
+
+```{ojs}
+//| label: scatterplot_grid
+
+scatterplot_grid = {
+  // the usual set up
+
+  const marginLeft = margin.left + 12;
+  const marginRight = margin.right/2;
+  const marginTop = margin.top;
+  const widthHere = width;
+  
+  const nrows = 2;
+  const ncols = 2;
+  const inner_margin = 18;
+  const dimensions = {
+    inner_margin: inner_margin,
+    panel_width: (widthHere - (ncols-1)*inner_margin)/ncols,
+    panel_height: (widthHere - (ncols-1)*inner_margin)/ncols + marginTop,
+  }
+  
+  const heightHere = dimensions.panel_height*nrows + (nrows-1)*inner_margin;
+  
+  var graph_container = d3.create("svg")
+    .attr("id","scatter_plot")
+    .attr("viewBox", [0, 0, widthHere, heightHere]);
+
+  const theOutcome = [ "IND_2022" ]; 
+  //const theOutcomes = [ "IND", "LP", "ALP", "IND_tcp" ];
+
+  // constant over all panels
+  var data = the_sa1_shp.features;
+  const y = d3.scaleLinear()
+    .domain(d3.extent(data, d => d.properties[theOutcome])).nice()
+    .range([dimensions.panel_height - margin.bottom, marginTop]);
+   
+  var yAxis_actual = d3.axisLeft(y)
+    .ticks(5)
+    .tickFormat(d3.format(".0%")); 
+  var yAxis = g => g
+    .attr("transform", `translate(${marginLeft},0)`)
+    .call(yAxis_actual);
+      
+  const z = d3.scaleLinear()
+    .domain(d3.extent(data, d => d.properties.n)).nice()
+    .range([1,5])
+
+  //panels loop 
+  var panels = [];
+  var x = []; 
+  var xAxis_actual = [];
+  var xAxis = [];
+  var theCircles = [];
+  for(let i=0; i<4; i++){
+
+    panels[i] = graph_container
+      .append("g")
+      .attr("transform", make_translation(i,nrows,ncols,dimensions));
+      /*.append('rect')
+      .attr('width', dimensions.panel_width)
+      .attr('height', dimensions.panel_height)
+      .attr('fill', 'transparent')
+      .attr('stroke', 'red'); */
+  
+    x[i] = d3.scaleLinear()
+      .domain(d3.extent(data, d => d.properties[xDim[i]])).nice()
+      .range([marginLeft, dimensions.panel_width - marginRight]);
+
+    xAxis_actual[i] = d3.axisBottom(x[i]).ticks(5);
+    xAxis[i] = g => g
+      .attr(
+        "transform",
+        "translate(0, " + (dimensions.panel_height - margin.bottom) + ")" 
+      )
+      .call(xAxis_actual[i]);
+    
+    // add axes to panel  
+    panels[i].append("g").call(xAxis[i]);
+    panels[i].append("g").call(yAxis);
+
+    //axis labels
+    panels[i]
+      .append("text")
+      .attr("x",2)
+      .attr("y",y(yAxis_actual.scale().ticks().slice(-1))-14)
+      .attr("text-anchor","start")
+      .style("font-size",10)
+      .style("font-family","var(--sans-serif)")
+      .text("↑ " + theOutcome);
+    
+    panels[i]
+      .append("text")
+      .attr("x",dimensions.panel_width - 4)
+      .attr("y",y(yAxis_actual.scale().ticks()[0])-4)
+      .attr("text-anchor","end")
+      .style("font-size",10)
+      .style("font-family","var(--sans-serif)")
+      .text(xDim[i] + " →");
+
+    panels[i]
+      .append('g')
+      .append('foreignObject')
+      .attr('x',marginLeft)
+      .attr('y',0)
+      .attr('width', dimensions.panel_width - marginRight)
+      .attr('height', 100)
+      .append("xhtml:body")
+      .attr("id","info_text"+i)
+      .html("<div style = " + 
+            "'" + // width: " + (dimensions.panel_width-marginRight-marginLeft-inner_margin) + "px;" +
+            "font-family: var(--sans-serif); font-size: 9px; text-align: right;'>" + 
+          "Roll over points to reveal details</div>")
+  
+    var thePoly;
+    var pointer;
+    theCircles[i] = panels[i]
+      .append("g")
+      .attr("id","scatter_plot_g"+i)
+      //.attr("transform", `translate(${margin.left}, ${margin.top})`)
+      .selectAll("circle")
+      .data(data)
+      .join("circle")
+      .attr("cx", d => x[i](d.properties[xDim[i]]))
+      .attr("cy", d => y(d.properties[theOutcome]))
+      .attr("r", d =>  z(d.properties.n))
+      //.attr("r",1)
+      .attr("id", d => d.SA1)
+      .attr("stroke", "#333")
+      .attr("fill", "transparent");  
+    
+    
+    /*
+    
+    // Delaunay/Voronoi for mouseover etc
+    const delaunay = d3.Delaunay.from(data, d => x(d[xDim]), d => y[i](d[theOutcomes[i]]));
+    const radius = 25;
+    panels[i]
+      .on("mouseout", function(event){
+        for(let j=0; j<3; j++){
+          theCircles[j].attr("fill","transparent");
+          d3.select("#info_text"+j)
+            .html(
+              "<div style = 'font-family: var(--sans-serif); font-size: 9px; text-align: right;'>" +
+              "Roll over points to reveal details</div>"
+            );
+        }
+      })
+      .on("mousemove",function(event){
+        let [mx, my] = d3.pointer(event);
+        const p = delaunay.find(mx, my);
+        const dist = Math.hypot(mx - x[i](data[p][xDim]), my - y[i](data[p][theOutcomes[i]]));
+    
+        // reset to initial state
+        for(let j=0; j<4; j++){
+          theCircles[j].attr("fill","transparent");  
+        }
+        d3.select("#results_map")
+          .select("svg")
+          .select('.leaflet-zoom-hide')
+          .selectAll("path")
+          .attr("fill-opacity",polyOpacity)
+          .attr("fill",function(){return this.getAttribute("fill-orig");})
+          .attr("stroke-width",0.5);
+
+        if(dist < radius){
+          // we have a point to highlight
+          let d = data[p];
+      
+          // info 
+          for(let j=0; j<4; j++){
+            d3.select("#info_text"+j)
+              .html(
+              "<div style = '" + 
+                //" width: " + 
+                //(dimensions.panel_width-marginRight-marginLeft-inner_margin) + 
+                //"px;" + 
+                "font-family: var(--sans-serif); font-size: 9px; text-align: right;'>" +
+              [ "<b>" + d.SA1_CODE21 + " " + d.SA2_NAME21 + "</b>", 
+                theOutcomes[j] + ": " + d3.format("0.1%")(d[theOutcomes[j]]),
+                correlate.value + ": " + xFormat_info(d[xDim]),
+                "n: " + d3.format(",d")(d.n)
+              ].join("<br>") +
+                "</div>"
+            );
+        }
+      
+        //circle update
+        for(let j = 0; j<4; j++){
+          theCircles[j].filter(e => e.SA1_CODE21 == d.SA1_CODE21).attr("fill","orange");
+        };
+        // shade corresponding map polygon
+        const thePolyIdentifier = "unit-path-" + d.SA1_CODE21;
+        console.log(thePolyIdentifier);
+        d3.select("#results_map")
+          .select("svg")
+          .select('.leaflet-zoom-hide')
+          .select("#" + thePolyIdentifier)
+          .attr("fill-opacity",1)
+          .attr("fill","orange")
+          .attr("stroke-width",2);
+        }
+      }
+    );
+    
+    */
+  }
+  return graph_container.node(); 
+};
+
+```
+
+
+
+```{ojs}
+function make_translation(i,nrows,ncols,dimensions){
+  const r = Math.floor(i/ncols);
+  const c = i % ncols;
+  const x_offset = c*(dimensions.panel_width + dimensions.inner_margin);
+  const y_offset = r*(dimensions.panel_height + dimensions.inner_margin);
+  return "translate(" + x_offset + ", " + y_offset + ")";
+}
+```
+
+
+```{ojs}
+function loess_best(data,xDim,yDim){
+  const localData = data.filter(d => !isNaN(d[xDim]) & !isNaN(d[yDim]))
+  const grid = loess_grid(localData,xDim,yDim)
+      .sort(function(x,y){return d3.ascending(x.gcv,y.gcv);})
+  const bw = grid.length > 0 ? grid[0].bw : 0.5;
+  console.log("bandwidth " + bw + " for " + yDim);
+  // fit loess with this bandwidth
+  const f = d3.regressionLoess()
+      .x(d=>d[xDim])
+      .y(d=>d[yDim])
+      .bandwidth(bw)
+      (localData);
+  return f;
+}
+
+function loess_resid(data,f,yDim){
+  const y = data.map(d=>d[yDim])
+  const yhat = f.map(d=>d[1])
+  const n = data.length
+  var e = new Array(n)
+  for(let i = 0; i < n; i++){
+    e[i] = y[i] - yhat[i];
+  }
+  return e;
+}
+
+function loess_sse(data,bw,xDim,yDim){
+  const loess_data = data.sort(function(x,y){return d3.ascending(x[xDim],y[xDim]);})
+  const f = d3.regressionLoess()
+      .x(d=>d[xDim])
+      .y(d=>d[yDim])
+      .bandwidth(bw)
+      (loess_data);
+  const e = loess_resid(data,f);
+  var sse = 0;
+  for(let i =0; i<e.length; i++){
+    sse =+ Math.pow(e[i],2);
+  }
+  return sse;
+}
+
+function loess_trace(data,bandwidth,xDim){
+  const loess_data = data.sort(function(x,y){return d3.ascending(x[xDim],y[xDim]);})
+  const x = loess_data.map(d => d[xDim])
+  const n = x.length;
+  var trace = 0;
+  var y_tmp = new Array(n).fill(0);
+  var tmpData;
+  var f;
+  for(let i=0; i<n; i++){
+    y_tmp[i] = 1.0;
+    tmpData = x.map((d,index) => {
+      return {
+        x: x[index],
+        y: y_tmp[index]
+      };
+    });
+    f = d3.regressionLoess()
+      .x(d=>d.x)
+      .y(d=>d.y)
+      .bandwidth(bandwidth)
+      (tmpData);
+    trace += f.map(d => d[1])[i];
+    y_tmp[i] = 0.0;
+  }
+  return trace;
+}
+
+function loess_gcv(data,bw,xDim,yDim){
+    const loess_data = data.sort(function(x,y){return d3.ascending(x[xDim],y[xDim]);})
+    const f = d3.regressionLoess().x(d=>d[xDim]).y(d=>d[yDim]).bandwidth(bw)(loess_data);
+    const e = loess_resid(loess_data,f,yDim)
+    const v = loess_trace(loess_data,bw,xDim,yDim);
+    const n = e.length
+    var num = 0;
+    for(let i=0; i<n; i++){
+      num += Math.pow(e[i],2);
+    }
+    const gcv = (num/n)/Math.pow(1 - v/n,2);
+    return gcv;
+  }
+
+function loess_grid(data,xDim,yDim){
+    const bw = d3.range(.05,1,.05);
+    var out = new Array(bw.length);
+    for(let i=0; i<bw.length; i++){
+      out[i] = {
+        bw: bw[i],
+        //sse: loess_sse(data,bw[i],xDim,yDim),
+        trace: loess_trace(data,bw[i],xDim,yDim),
+        gcv: loess_gcv(data,bw[i],xDim,yDim)
+      }
+    }
+    return out.filter(d => !isNaN(d.gcv));
+  }
+
+```
+
+## Modeling
+
+Add Personas to our data, read from Excel.
+
+```{r}
+d <- read_csv(file=here("data/d.csv"))
+```
+
+Model:
+
+```{r}
+#| eval: false
+library(tidymodels)
+
+fitter <- function(theData) {
+  set.seed(42)
+  require(rsample)
+  tr_te_split <-
+    initial_split(theData, prop = 3 / 4)
+  pv_train <- training(tr_te_split)
+  pv_test <- testing(tr_te_split)
+
+  ## cross-validation folds inside training data
+  folds <- vfold_cv(pv_train, v = 5)
+
+  pv_receipe <-
+    recipe(
+      y ~ Median_mortgage_repay_monthly_G02 + Median_tot_prsnl_inc_weekly_G02 + Median_rent_weekly_G02 +
+        Median_age_persons_G02 + 
+        uni + same_sex_couple + rent + jewish + chinese + noreligion + professional + segment,
+      data = pv_train
+    ) %>%
+    step_dummy(all_nominal_predictors()) %>%
+    step_zv(all_predictors()) %>%
+    step_lincomb(all_numeric())
+
+  ## define xgboost tree classifier model
+  mod <- boost_tree(
+    #engine = "xgboost",
+    mode = "regression",
+    tree_depth = tune(),
+    trees = tune(),
+    learn_rate = tune(),
+    loss_reduction = tune(),
+    min_n = tune(),
+    mtry = 1,
+    stop_iter = 5
+  )
+
+  mod <- mod %>%
+    set_engine("xgboost",
+               eval_metric = "rmse",
+               nthread = 8)
+
+  #mod <- mod %>% fit_xy(x=x_train,y=pv_train$y)
+
+  xgb_wflow <-
+    workflow() %>%
+    add_model(mod) %>%
+    add_recipe(pv_receipe)
+
+  xgb_set <- extract_parameter_set_dials(xgb_wflow)
+
+  set.seed(42)
+  search_res <- xgb_wflow %>%
+    tune_bayes(
+      resamples = folds,
+      param_info = xgb_set,
+      # Generate five at semi-random to start
+      initial = 8,
+      iter = 500,
+      # How to measure performance?
+      metrics = metric_set(rmse),
+      control = control_bayes(
+        parallel_over = "everything",
+        no_improve = 5,
+        verbose = TRUE,
+        save_workflow = TRUE
+      )
+    )
+
+  estimates <-
+    collect_metrics(search_res) %>%
+    arrange(.iter)
+
+  m <- fit_best(search_res)
+
+  require(butcher)
+  m <- butcher(m)
+
+  ## gof
+  phat_test <- tibble(yhat = predict(m, new_data = pv_test) %>% pull(.pred),
+                      y = pv_test$y)
+  phat_train <- tibble(yhat = predict(m, new_data = pv_train) %>% pull(.pred),
+                       y = pv_train$y)
+  
+  r <- bind_rows(rmse(phat_test,
+                      truth = y,
+                      estimate = yhat),
+                 rmse(phat_train,
+                      truth = y,
+                      estimate = yhat))
+  
+  r2 <- bind_rows(yardstick::rsq(phat_test,
+                       truth = y,
+                       estimate = yhat),
+                   yardstick::rsq(phat_train,
+                       truth = y,
+                       estimate = yhat))
+  
+  return(list(m = m,
+              rmse = r,
+              r2 = r2)
+         )
+}
+
+m_tcp <- fitter(d %>% mutate(y = IND_tcp))
+vip::vi(m_tcp$m)
+
+m <- fitter(d %>% mutate(y = IND))
+vip::vi(m$m)
+```
+
+
+

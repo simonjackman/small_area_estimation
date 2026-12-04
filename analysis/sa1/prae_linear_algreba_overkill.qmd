@@ -1,0 +1,385 @@
+---
+title: "Untitled"
+format: html
+---
+
+# Proportional reverse allocation estimator  {#sec-naive}
+
+ 
+
+This is equivalent to a _conditional independence_ assumption, that once we know the polling place of turnout $j$, knowing the originating SA1 $k$ of a voter supplies no additional knowledge about the probability of supporting party $p$, or that vote shares are conditionally independent of SA1 given polling place.  Formally:
+
+
+The PRAE is the estimator of SA1-level vote shares that results from this conditional independence assumption, formed by allocating observed vote shares $y_{jp}$ from the polling places to which SA1 $k$ contributes voters, with weights proportional to the contribution of SA1 $k$ to each polling place (the reverse allocation probabilities in $\mathbf{B}$).
+
+This conditional independence assumption _prima facie_ implausible.   For instance, consider postal votes that are counted as one, division-wide "polling place", but draw on almost every SA1 in the division.  Now consider the thought experiment of conditional independence: do we think it plausible that the political preferences of postal voters are identical across the entire division, irrespective of their originating SA1?   Almost surely not.  Yet, absent data or methods to do things differently, the PRAE has become a common default method for estimating SA1-level vote shares from polling place data.
+
+We now provide some theoretical scaffolding to show that the PRAE (a) is virtually guaranteed to be incompatible with the very polling place level results it seeks to decompose to the SA1 level (i.e., to _not_ be a solution to @eq-forward) and (b) to systematically understate geographic heterogeneity in voting behaviour across SA1s.
+
+
+# Inconsistency of the PRAE {#sec-inconsistency}
+
+A glaring sign that the PRAE's underlying assumptions do not hold is often hiding in plain sight.   The PRAE virtually _never_ reproduces the observed polling place level results used in its construction; that is, the PRAE is not a solution to the forward model in @eq-forward except in some very special cases. 
+
+One special case can be dispensed with immediately: the degenerate case of where every polling place produces the same vote share or $y_{pj} = y_p \forall\ j$; i.e., there is no observed geographic heterogeneity in vote shares to be recovered in this first place.  Every SA1 has $\theta_{kp} = y_p$ which the PRAE would correctly recover.
+
+This trivial case aside, suppose the PRAE _did_ recover the forward model (@eq-forward), so that $\mathbf{y}_p = \mathbf{A}\prae$.  Substituting the PRAE (@eq-naive) for $\boldsymbol{\theta}$ in the forward model yields $\mathbf{y}_p = \mathbf{A}\mathbf{B}\mathbf{y}_p \iff\ \mathbf{A}\mathbf{B} = \mathbf{I}_J$, a $J \times J$ identity matrix, with a $J$ vector of ones on its diagonal and zeros elsewhere.  This in turn implies a very strong condition on the allocation matrix $\mathbf{A}$, which we define as _exclusive allocation_, necessary and sufficient to make the PRAE a valid estimator, all but guaranteed to be violated in Australian elections
+
+::: {#def-exclusive-allocation}
+**Exclusive allocation.**  The allocation matrix $\mathbf{A}$ exhibits _exclusive allocation_ if the SA1s partition into $J$ disjoint groups such that every SA1 in group $j$ allocates all of its voters exclusively to polling place $j$.  In other words, for every SA1 $k$ there exists a unique polling place $j$ such that $A_{jk} = 1$ and $A_{j'k} = 0$ for all $j' \neq j$.
+:::
+
+Drawing on ideas from graph theory and Markov chains, we can equivalently characterise exclusive allocation in terms of the "communicating classes" of the polling places (or SA1s), supplying some helpful intuition for the unrealistically strict conditions needed for the PRAE to be consistent with the observed polling place level results.
+
+::: {#def-bipartite-graph}
+**The SA1-polling place bipartite graph.**  The allocation matrix $\tilde{\mathbf{A}}$ (or without loss of generality, the proportional allocation matrix $\mathbf{A}$) encodes a _bipartite graph_ between SA1s and polling places.  
+
+- The "bipartite" nature of the graph follows from the partition of graph vertices into two disjoint sets: SA1s and polling places, with edges only across the two sets (and not within either set).  
+
+- An edge exists between SA1 $k$ and polling place $j$ if $\tilde{A}_{jk} > 0$.  
+
+:::
+
+::: {#def-markov-chain}
+**Markov chain on the bipartite graph; transition matrix.**  The matrix product $\mathbf{A}\mathbf{B}$ (a $J \times J$ matrix) is the _transition matrix_ of a _Markov chain_ (or random tour) over the $J$ polling places spanned by the bipartitite graph.  
+
+That is, initalise the Markov chain with $\mathbf{z}^{(0)}$, a $J$ vector with $z_j = 1$ for the starting polling place $j$ and zeros elsewhere, a probability mass function over polling places concentrated on polling place $j$.  $\mathbf{B} \mathbf{z}^{(0)}$ is a vector of length $K$, each element the probability that the random tour has taken us from $j$ to SA1 $k$. Then $\mathbf{z}^{(1)} = \mathbf{A} \mathbf{B} \mathbf{z}^{(0)}$ is a probability mass function over the $J$ polling places (each element the probability that we are now at polling place $j$), the result of a complete step of the Markov chain.  
+
+:::
+
+::: {#def-communicating-classes}
+**Communicating classes.**
+
+- A pair of polling places $j$ and $j'$ _communicate_ if they can reach one another in a finite number of steps of the Markov chain described above, that is, if there exist $s, t < \infty$ such that $(\AB)^s_{jj'} > 0$ and $(\AB)^t_{j'j} > 0$.  
+
+- _Communicating classes_ are the maximal subsets of polling places within which all pairs of polling places communicate (i.e., the bipartite network --- or its representation as a Markov chain with transition matrix $\AB$ --- admits a traversal between any two polling places in the class).   
+
+:::
+
+With these definitions we can now state that exclusive allocation is equivalent to the condition that the SA1/polling-place bipartite graph has exactly $J$ communicating classes of SA1s, each corresponding to a unique polling place.  
+
+We state without proof two important intermediate propositions.
+
+::: {#prp-exclusive-communicating}
+**Communication classes and eigenvalues equal to unity.** The number of communicating classes of SA1s is equal to the number of eigenvalues of the matrix $\mathbf{A}\mathbf{B}$ equal to one.
+:::
+
+Proof sketch: The result follows from application of the Perron-Frobenius theorem to the Markov chain with transition matrix $\mathbf{A}\mathbf{B}$ [@seneta1981].  
+
+::: {#prp-exclusive-identity}
+**Identity matrix and eigenvalues equal to unity.** A $J$-by-$J$ identity matrix $\mathbf{I}_J$ is the only non-negative matrix whose rows sum to one (as does $\AB$)^[Since the rows of both sum to one, $\bfA \bfB \mathbf{1}_J = \bfA \mathbf{1}_K = \mathbf{1}_J$.] and has all eigenvalues equal to one [@horn2013, p50].   
+:::
+
+We now prove that exclusive allocation is equivalent to the condition that $\mathbf{A}\mathbf{B}$ has exactly $J$ non-zero eigenvalues, all equal to one, and hence $\mathbf{A}\mathbf{B} = \mathbf{I}_J$.  In contrast, if there are fewer than $J$ communicating classes of SA1s, then $\mathbf{A}\mathbf{B}$ has fewer than $J$ non-zero eigenvalues, or equivalently, $\mathbf{A}\mathbf{B} \neq \mathbf{I}_J$. 
+
+::: {#thm-naive}  
+The following statements are equivalent:
+
+::: {.roman-paren}
+1. The allocation matrix $\mathbf{A}$ exhibits exclusive allocation.
+1. $\mathbf{AB} = \mathbf{I}_J$.
+1. All $J$ eigenvalues of $\mathbf{AB}$ equal one.
+1. The SA1-polling place bipartite graph has $J$ communicating 
+   classes, one per polling place.
+:::
+:::
+
+::: {.proof}
+
+$(i) \Rightarrow (ii)$: Proof by construction.  Consider the diagonal elements $(\mathbf{A}\mathbf{B})_{jj}$, which are one in $\mathbf{I}_J$. Under exclusive allocation, if SA1 $k$ sends any of its voters to polling place $j$ then it sends _all_ of its voters there, so either $A_{jk} = 0$ or $A_{jk} = 1$ for every $j$ and $k$, or equivalently either $\tilde{A}_{jk} = 0$ or $\tilde{A}_{jk} = n_k$.   Then
+$$
+(\mathbf{A}\mathbf{B})_{jj} 
+= 
+\sum_{k: \tilde{A}_{jk} > 0} \frac{\tilde{A}_{jk}}{n_j} \cdot \frac{n_k}{n_k}
+= 
+\frac{1}{n_j} \sum_{k: \tilde{A}_{jk} > 0} \tilde{A}_{jk} = 
+\frac{n_j}{n_j} = 1.
+$$
+where the second-to-last equality follows from noting that under exclusive allocation, the SA1s with $\tilde{A}_{jk} > 0$ account for the total turnout of polling place $j$, $n_j$.   That is, exclusive allocation is a sufficient condition for $(\mathbf{A}\mathbf{B})_{jj} = 1$ for every $j$.
+
+Consider the off-diagonal element $(j,j')$ of $\mathbf{A} \mathbf{B}$, which are zero in $\mathbf{I}_J$.   By the definition of matrix multiplication, this $j,j'$-th element is the cross-product of the $j$-th row of $\mathbf{A}$ and the $j'$-th column of $\mathbf{B}$, or
+
+$$
+(\mathbf{A}\mathbf{B})_{jj'} = 
+\sum_{k=1}^{K} A_{jk} B_{kj'} = \sum_{k=1}^{K} \frac{\tilde{A}_{jk}}{n_j} \frac{\tilde{A}_{j'k}}{n_k}.
+$$
+This sum equals zero if and only if for every SA1 $k$, either $\tilde{A}_{jk} = 0$ or $\tilde{A}_{j'k} = 0$, meaning no SA1 routes voters to both polling place $j$ and polling place $j'$.  That is, exclusive allocation is a necessary and sufficient condition for $(\mathbf{A}\mathbf{B})_{jj'} = 0$ for every $j \neq j'$.
+
+
+$(ii) \Rightarrow (iii)$: By the definitions of an identity matrix and eigenvalues.  
+
+$(iii) \Rightarrow (ii)$: @prp-exclusive-identity.
+
+$(iii) \Leftrightarrow (iv)$: @prp-exclusive-communicating.
+
+$(ii) \Rightarrow (i)$: The off-diagonal zeros of $\mathbf{I}_J$ 
+force exclusive allocation as shown above.
+
+:::
+
+By extension, since @eq-forward is only solved if $\AB = \mathbf{I}_J$ it follows that the PRAE is only consistent with the observed polling place level results if $\AB = \mathbf{I}_J$, or equivalently, if exclusive allocation holds.  
+
+Although we did detour into some linear algebra, the notions of _communicating classes_ and _exclusive routing_ are perhaps more intuitive than the algebraic condition $\mathbf{A}\mathbf{B} = \mathbf{I}_J$ for understanding the conditions under which the PRAE solves the forward model.  In Australian elections, the popularity of postal voting and voting at large PPVCs means there is usually just one large communicating class spanning the SA1s and polling places in any given electoral division: i.e., virtually all SA1s route voters to postal voting or to PPVCs.  These polling places serve as hubs in the bipartitite graph connecting SA1s and polling places, all but assuring that exclusive routing _never_ holds in Australian elections.
+
+
+## Self-coherence of a polling place {#sec-self-coherence}
+
+We also define the _self-coherence_ of a polling place as the extent to which the SA1s routing voters to that polling place do so exclusively.  Self-coherence is easily computed with allocation matrices and is a useful diagnostic for understanding the magnitude of the inconsistency of the PRAE.
+
+::: {#def-self-coherence}
+With $\tilde{\bfA}$ defined as in @def-allocation, the self-coherence of polling place $j$ is
+$$
+H_j = \sum_{k=1}^K \frac{\tilde{A}_{jk}^2}{n_j \, n_k}
+$$ {#eq-self-coherence}
+with $H_j \in (0,1]$. 
+:::
+
+This self-coherence measure has some interesting properties:
+
+- $H_j = 1$ if and only if every SA1 contributing voters to polling 
+place $j$ routes all of its voters exclusively to $j$ (@def-exclusive-allocation);
+
+- $H_j$ is a Herfindahl-Hirschman [@hirschman1945; @herfindahl1950] concentration index on the joint 
+routing probabilities $\{w_{jk} s_{jk}\}_{k=1}^K$, where 
+$w_{jk} = \tilde{A}_{jk}/n_j$ is the share of polling place $j$'s voters 
+from SA1 $k$ and $s_{jk} = \tilde{A}_{jk}/n_k$ is the share of SA1 $k$'s 
+voters going to polling place $j$.
+
+- The error of the PRAE estimator at polling place $j$ with respect to the share of the vote for party $p$ is
+$$
+r_{jp} = (1 - H_j)\,y_{jp} - \sum_{j' \neq j} (\mathbf{AB})_{jj'}\,y_{j'p}
+$$
+where $y_{jp}$ is the observed vote share at polling place $j$ for party $p$.  The term $(1 - H_j)$ is a _self-coherence deficit_, 
+the fraction of polling place $j$'s own vote share that is lost via the implicit dilution with other polling places when exclusive allocation does not hold. 
+
+We can average polling-place level self-coherence to the divisional level, a measure of how much of the SA1-level variation in vote shares can be recovered from polling place level results alone.
+
+::: {#def-mean-self-coherence}
+The _turnout-weighted mean self-coherence_ of a division is:
+$$
+    \bar{H} = \sum_{j=1}^J \frac{n_j}{n} H_j
+$$
+where $n = \sum_j n_j$ is total division turnout. 
+:::
+
+The complement 
+$1 - \bar{H}$ is the _division-level self-coherence deficit_, a lower bound on the 
+fraction of SA1-level vote share variation that is 
+unidentified by the polling place data alone.   Conversely, $\bar{H}$ is an upper bound on the fraction of SA1-level vote share variation that _can_ be recovered from polling place level results alone. 
+
+
+
+## Example: division of Wentworth 
+
+We apply these results with respect to the division of Wentworth, which has $J$ = `r J` polling places and $K$ = `r K` SA1s. 
+
+For Wentworth, the matrix $\AB$ has just one eigenvalue equal to one: i.e., the entire division forms a single communicating class across the SA1/polling-place bipartite graph, not unexpected given the high utilisation of postal voting and large PPVCs shown in @sec-wentworth.   Moreover, the 2nd eigenvalue of $\mathbf{A}\mathbf{B}$ is just `r round(eigen(A%*%B)$values[2],2)`, a significant departure from the pattern of all eigenvalues equal to one that would result if $\mathbf{A} \mathbf{B} = \mathbf{I}_J$ (see @def-communicating-classes).^[Recall @def-markov-chain, with $\AB$ the transition matrix of a Markov chain $\{ \mathbf{z}^{(t)} \}$.   A well-known result from the study of Markov chains is that the magnitude of the 2nd eigenvalue of its transition matrix determines the rate of convergence of the chain to its stationary distribution [@levin_peres_wilmer_2009].    With only one communicating class, the stationary distribution is simply each polling place's turnout $n_j$ as a proportion of division-wide turnout, or $\lim_{t \rightarrow \infty} z^{(t)}_j = n_j/n$.  The magnitude of the 2nd eigenvalue of $\mathbf{A}\mathbf{B}$ measures the extent (or rate) that the allocation/reverse-allocation process compresses heterogeneity across polling place level vote shares; the smaller this 2nd eigenvalue, the greater the spatial mixing of SA1s through polling places.   In turn, the 2nd eigenvalue of $\AB$ measures the _homogenisation_ of SA1 results by the PRAE.]  This is consistent with many SA1s allocating turnout to multiple polling places.  In fact, 430 out of `r K` SA1s utilise postal voting to some degree; 428 SA1s use declaration pre-polling; 420 use absentee balloting; voters from 412 SA1s turned out at the Bondi Junction PPVC, and so on.  The analysis reported in @sec-polling-places shows that this high degree of concentration on a relatively small number of polling places holds in many other Australian electoral divisions.
+
+The consequences of the absence of exclusive allocation are severe: the PRAE does not solve the forward model in @eq-forward and is manifestly inconsistent with Wentworth's actual election results.  We demonstrate this computing the PRAE for Wentworth (via @eq-naive) and then substituting the PRAE into the forward model in @eq-forward to compute the polling place level vote shares implied by the PRAE; this is effectively a "round trip" over the SA1/polling-place bipartitite graph, from observed polling place vote shares to SA1-level vote shares via the PRAE and then back to polling place vote shares via the forward model.    
+
+@fig-naive plots the polling place level vote shares implied by the PRAE against actual polling place level vote shares for each party/candidate in Wentworth.  If the PRAE was consistent with @eq-forward and recovered actual polling place results than the data points would fall on the dotted 45 degree line; they do not.  In particular, the PRAE fails to capture the heterogeneity in polling place level results.  Again, this is a function of large polling places --- postal voting, absentee voting, declaration pre-polls and PPVCs, all them mixing SA1s spanning large swathes of the electorate --- and the within-polling place homogeneity assumption driving the PRAE. 
+
+```{r}
+load(here("data/t_wentworth_mat.RData"))
+ymat0 <- as.matrix(y |> select(starts_with("per_")))
+ymat <- apply(ymat0, 1, function(x) x / sum(x))
+ymat <- t(ymat)
+dimnames(ymat)[[1]] <- y$pp_nm
+
+## this gets picked up by adjust_bad_rows_A.R
+## we read back output
+load(here("data/t_wentworth_mat_adjusted.RData"))
+A_tilde <- A_raw
+A_tilde[A_tilde < .Machine$double.eps] <- 0
+A <- A_tilde / rowSums(A_tilde)
+B <- t(A_tilde) / rowSums(t(A_tilde))
+
+theta_hat <- B%*%ymat
+
+yhat <- A%*%theta_hat
+colnames(yhat) <- str_extract(colnames(ymat), "(?<=per_)[A-Za-z]+")
+e <- apply(ymat[,-7],1,function(x)x/sum(x)) - apply(yhat[,-7],1,function(x)x/sum(x))
+e <- t(e)
+e <- cbind(e, ymat0[,7] - yhat[,7])
+colnames(e) <- str_extract(colnames(e), "(?<=per_)[A-Za-z]+")
+dimnames(e)[[1]] <- dimnames(A)[[1]]
+dimnames(e)[[2]] <- dimnames(yhat)[[2]]
+
+yhat <- as_tibble(yhat) |> 
+  mutate(denom = IND + GRN + ON + LP + ALP + Teal) |>
+  mutate(across(c("IND","GRN","ON","LP","ALP","Teal"), ~ .x / denom)) |> 
+  select(-denom)
+
+e <- as_tibble(e) |> 
+  mutate(pp_nm = dimnames(e)[[1]]) 
+
+plotData <- y |> select(pp_nm,total,starts_with("per_")) |> 
+  rename_with(~ str_extract(.x, "(?<=per_)[A-Za-z]+"), starts_with("per_")) |>
+  pivot_longer(
+    cols=c("IND","GRN","ON","LP","ALP","Teal","INF"),
+    names_to="party",
+    values_to = "y") |>
+  left_join(
+    bind_cols(
+      y |> select(pp_nm),
+      yhat) |>
+    pivot_longer(
+      cols=c("IND","GRN","ON","LP","ALP","Teal","INF"),
+      names_to="party",
+      values_to = "yhat"
+      ),
+    by = c("pp_nm","party")
+  ) |> 
+  mutate(e = y - yhat)
+```
+
+```{r}
+ojs_define(plotData_naive_raw = plotData)
+```
+
+```{ojs}
+plotData_naive = transpose(plotData_naive_raw)
+parties        = [...new Set(plotData_naive.map(d => d.party))].sort()
+
+partyColors = ({
+  Teal: "#69C2C4",
+  ALP:  "#E3000F",
+  LP:   "#002B7F",
+  GRN:  "#10783C",
+  IND:  "#808080",
+  ON:   "#FF6600",
+  INF:  "#cccccc"
+})
+
+viewof selected_party = Inputs.select(parties, { label: "Party", value: "Teal" })
+
+filtered = plotData_naive.filter(d => d.party === selected_party)
+
+domainMax = d3.max(filtered, d => Math.max(d.y, d.yhat)) * 1.05
+domainMin = d3.min(filtered, d => Math.min(d.y, d.yhat)) * 0.95
+
+fmt    = d3.format("+.1%")
+fmtPct = d3.format(".1%")
+```
+
+```{ojs}
+//| label: fig-naive
+//| fig-cap: "Polling place level vote shares implied by the proportional reverse allocation estimator (PRAE, horizontal axis) vs observed polling place level vote shares (vertical axis)for the division of Wentworth, 2025 federal election.  The PRAE clearly fails to reproduce the observed polling place level election results and extremely underdispersed relative to the observed heterogeneity in polling place level vote shares.  The size of each point is proportional to the total votes cast at the polling place, and the dashed line is the 45 degree line where the PRAE would perfectly recover observed polling place level vote shares."
+
+
+Plot.plot({
+  width:  500,
+  height: 500,
+  margin: 40,
+  x: { domain: [domainMin, domainMax], tickFormat: "%", label: "ŷ (fitted by PRAE)" },
+  y: { domain: [domainMin, domainMax], tickFormat: "%", label: "y (observed)" },
+  r: { range: [2, 14] },
+  marks: [
+    Plot.line(
+      [ [domainMin, domainMin], [domainMax, domainMax] ],
+      { x: d => d[0], y: d => d[1], stroke: "#aaa", strokeDasharray: "4 3" }
+    ),
+    Plot.dot(filtered, {
+      x: "yhat",
+      y: "y",
+      r: d => Math.sqrt(d.total),
+      fill: partyColors[selected_party] ?? "#999",
+      fillOpacity: 0.6,
+      stroke: "white",
+      strokeWidth: 0.5,
+      tip: true,
+      title: d => `${d.pp_nm}\nError: ${fmt(d.e)}`
+    })
+  ]
+})
+```
+
+## Self-coherence of Wentworth's polling places
+
+In @fig-self-coherence we plot the self-coherence (@sec-self-coherence) of each polling place in Wentworth against its turnout.  Recall that self-coherence measures the degree to which a polling place's vote tally is attributable to a compact, non-overlapping set of SA1s whose voters utilise that polling place.   Self-coherence values near 1 indicate near-perfect concentration of the contributing SA1s on that polling place, such that the polling place results must be close to the vote shares of those SA1s. Values near 0 indicate that the polling place result is an uninformative mixture of many SA1s' preferences.   
+
+```{r}
+load(here("data/t_wentworth_mat_adjusted.RData"))
+A_tilde <- A_raw
+A_tilde[A_tilde < .Machine$double.eps] <- 0
+n_k <- colSums(A_tilde)
+n_j <- rowSums(A_tilde)
+H_j <- rowSums(sweep(A_tilde^2, 2, n_k, "/")) / n_j
+plotData <- tibble(
+  pp_nm = names(H_j),
+  n_j = n_j,
+  H_j = H_j
+) |> 
+  mutate(log_n_j = log(n_j)) |>
+  mutate(turnout_per = n_j/sum(n_j))
+ojs_define(plotData_self_coherence_raw = plotData)
+```
+
+```{ojs}
+plotData_self_coherence = transpose(plotData_self_coherence_raw)
+```
+
+```{ojs}
+//| label: fig-self-coherence
+//| fig-cap: "Polling place self-coherence (vertical axis), by polling place turnout (horizontal axis, log scale), for Wentworth, 2025 election.  Roll over each data point to see the name of the polling place, its turnout and self-coherence."
+
+Plot.plot({
+  width:  500,
+  height: 500,
+  margin: 40,
+  x: { 
+    domain: [
+      d3.min(plotData_self_coherence, d => d.log_n_j), 
+      d3.max(plotData_self_coherence, d => d.log_n_j)
+      ], 
+    label: "Turnout (nⱼ), log scale",
+    ticks: [25, 50, 100, 500, 1000, 5000, 10000].map(Math.log),
+    tickFormat: d => d3.format(",")(Math.round(Math.exp(d)))
+    },
+  y: { 
+    domain: [0, d3.max(plotData_self_coherence, d => d.H_j)], 
+    label: "Self-coherence (Hⱼ)"
+    },
+  marks: [
+    Plot.dot(plotData_self_coherence, {
+      x: "log_n_j",
+      y: "H_j",
+      r: 5,
+      fill: "#737777",
+      fillOpacity: 0.6,
+      stroke: "white",
+      strokeWidth: 0.5,
+      tip: true,
+      title: d => `${d.pp_nm}\nTurnout: ${fmtPct(d.turnout_per)}\nSelf-coherence: ${fmtPct(d.H_j)}`
+    })
+  ]
+})
+```
+
+No polling place in Wentworth achieves $H_j > 0.4$, with the largest value of .39 at the Kings Cross PPVC, a large polling place in terms of turnout and soaking up a moderate amount of the turnout of its contributing SA1s.   Likewise for the Randwick PPVC (.31), the smaller Watsons Bay polling place (.28) , the Woolloomooloo polling place (.27) and the Waverly PPVC (.26), all tapping into their contributing SA1s at moderate levels, consistent with them servicing specific neighbourhoods or locales on the edge of Wentworth.   But postal votes account for 11.5% of turnout in Wentworth, but have a self-coherence of just .13, indicative of the high degree of spatial mixing of SA1s in the postal voting results.
+
+Averaged across the Wentworth electorate by turnout, mean-self-coherence is just `r round(mean(plotData$H_j),2)`, meaning that at most `r round(mean(plotData$H_j)*100)`% of the SA1-level variation in vote shares can be recovered from polling place level results alone.
+
+<!-- 
+# Adjusting the PRAE to solve the forward model {#sec-adjusting-prae}
+
+If the PRAE fails to recover the polling place level vote shares, then can we somehow "correct" them to do so?   The answer is "yes", at least as a mathematical proposition.   But as a practical matter, when the PRAE rests on assumptions that are so maninfestly invalid and produces results vastly at odds with observed polling place tallies, brute force corrections can pick out produce implausible solutions themselves.   
+
+For instance, =a plausible "correction" to the PRAE is to find the element of $\mathcal{S}$ closest to the $\PRAE$ estimator, say by minimising a distance metric (e.g., sum of squared departures, a Kullback-Leibler divergence, etc). 
+
+These adjustments or calibrations are constrained convex optimisation problems, which can be solved efficiently with off-the-shelf software [e.g., @cvxr].  For instance, the least squares adjustment to the PRAE is $\min_{\bfTheta \in \mathcal{S}} || \bfTheta - \PRAE ||_F^2$ where $||\cdot||_F$ is the Frobenius norm (a matrix equivalent of Euclidean distance). 
+
+Alternatively, minimising the Kulback-Leibler (KL) divergence 
+$$
+D(\bfTheta || \PRAE) = \sum_{k=1}^K \sum_{p=1}^P \theta_{kp} \log\left( \frac{\theta_{kp}}{\hat{\theta}^{\text{PRAE}}_{kp}} \right)
+$$ {#eq-kl-reverse}
+is equivalent to a "raking" adjustment to the PRAE, familiar to readers aquainted with post-stratification or calibration of survey estimates to meet constraints imposed by known population marginal distributions [@ireland1968; @deville1992]; in this case, the population constraints are the observed polling place level vote shares and the fact that the SA1-level vote shares are non-negative and sum to one across parties/candidates for each SA1.   The adjustments to $\PRAE$ that result from minimising @eq-kl-reverse are multiplicative, akin to weights in the survey calibration setting.   Since the adjustment is multiplicative, the KL-based adjustments do not change the ordering of SA1-level vote shares for each party/candidate recovered by the simple, proportional estimator. 
+
+Minimising the KL divergence in the other direction, $D(\PRAE || \bfTheta)$, corresponds to a Bayesian maximum a posteriori (MAP) estimator, treating the PRAE as observed multinomial proportions (likelihood) updating a uniform Dirichlet prior on each of the rows of $\bfTheta$, but subject to the constraint $\bfTheta \in \mathcal{S}$. 
+
+As we show for the case of Wentworth, there is no guarantee that the resulting estimates will be close to $\PRAE$, especially when the $\PRAE$ is so manifestly inconsistent with observed polling place level results and lies a long way from $\mathcal{S}$.  Moreover, the "closest" element of $\mathcal{S}$ to the PRAE may sit at a "corner" of $\mathcal{S}$ with lots of zeros and ones that are implausible.   
+
+that be quite far from the original PRAE. In the Wentworth case, the least squares adjustment to the PRAE is a long way from the original PRAE, and the KL-based adjustment is even further away.  Moreover, while these adjustments do succeed in recovering observed polling place level vote shares, they do so by producing SA1-level vote share estimates that are more homogeneous across SA1s than the original PRAE, which was already too homogeneous.  This is a consequence of the fact that the PRAE is so inconsistent with observed polling place level results that it must be adjusted substantially to recover them, and that the adjustments are constrained to be non-negative and sum to one across parties/candidates for each SA1.
+
+
+

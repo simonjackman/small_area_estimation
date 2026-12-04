@@ -1,0 +1,47 @@
+---
+title: "Notionals"
+title-block-banner: true
+description: |
+  How to think about and compute notional estimates of vote shares ahead of an election?
+date: now
+date-format: "h:mmA D MMMM YYYY"
+reference-location: margin
+citation-location: document
+execute:
+  keep-md: false
+  warning: false
+  error: false
+  echo: false
+bibliography: small_area.bib  
+csl: american-political-science-association.csl
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+```{r setup, include=FALSE}
+library(tidyverse)
+library(here)
+```
+
+# What are notional estimates of vote shares?
+
+"Notional" vote shares are counter-factual estimates of how altered or new electoral divisions^[In Australian federal elections, seats or constituencies in the House of Representatives are formally referred to as "divisions"] would have voted in a past election.  Notionals are constructed both during and after electoral boundary changes,^[Boundary changes are referred to as redistributions in the Australian context.] chiefly for assessing the competitiveness of the new or proposed division.   In turn, notional estimates computed for new electorates inform the campaign resource allocation decisions of parties and candidates, and shape expectations about the seats needed to change hands for a change of government to occur at a forthcoming election.
+
+# How are notional estimates computed?
+
+Notionals are computed by applying the vote shares from a past election to a new or hypothetical electorate.  In the redistribution process, new or altered electorates are typically constructed by aggregating small Census geographies, usually "Statistical Area Level 1" (SA1s) in the Australian federal context.  SA1s span roughly 150 to 400 adult Australian citizens each, and the Australian Bureau of Statistics supplies population projections for SA1s to guide the construction of proposed electoral boundaries, such that altered or new divisions are likely to satisfy restrictions on the extent to which divisions can have unequal populations. 
+
+The AEC also publishes data on the number of voters from a given SA1 utilising a given polling place or voting method.   From these data it is possible to estimate vote shares at the SA1 level; these SA1 estimates are recovered to assumptions that are typically left unstated and are accompanied with uncertainty that it is almost always not acknowledged by pracitioners, which we explore in a separate article.   In turn, these SA1-level estimates of vote shares can be aggregated to the new or altered divisions to form notional estimates.
+
+# Unstated assumptions
+
+While straightforward to implement, the procedure just described glosses over the counter-factual nature of "notional" estimates.   Seldom are notional estimates accompanied with statements of what is being assumed to be the same as the previous election or not, just what _ceteris_ is being considered _paribus_.  For instance:
+
+- What to do when a new or altered division spans regions where different slates of parties or candidates stood at the preceding election?
+
+- Should we factor in --- or factor out --- incumbency effects or other "personal vote" effects onto new or altered divisions?
+
+- Incumbency advantage and other "personal vote" effects are ignored.  is typically ignored
+
+

@@ -1,0 +1,611 @@
+---
+title: "Small area estimates of voting intentions, augmented"
+title-block-banner: true
+description: |
+  Upon request from a member of parliament, the Australian Electoral Commission supplies a copy of the electoral roll listing the polling place utilised by each enrolled voter at the last election.  The roll also supplies the age and gender characteristics of enrolled voters.  We use this information to estimate (a) SA1 and postcode level vote shares and (b) vote shares withing bloc defined by age and gender.   We supplement this approach with the information supplied by survey-based estimates of the vote by age, gender and demographic attributes of voter's locales. 
+date: now
+date-format: "h:mmA D MMMM YYYY"
+execute:
+  keep-md: false
+  warning: false
+  error: false
+  echo: false
+---
+
+```{r}
+library(tidyverse)
+library(here)
+library(fst)
+library(knitr)
+library(kableExtra)
+```
+
+We initially focus on the six "Teal" seats: Wentworth, Mackellar, North Sydney, Goldstein, Kooyong and Curtin.
+
+```{r}
+theDivisions <- tribble(
+  ~Division,
+  "Wentworth",
+  "Mackellar",
+  "North Sydney",
+  "Goldstein",
+  "Kooyong",
+  "Curtin"
+)
+```
+
+# Correspondences to polling places
+
+We have a data set that produces 
+
+- a correspondence from SA1 to polling places
+- a similar correspondence from postcodes to polling places
+
+These correspondences are also well defined at the level of age/gender blocs.
+
+Silent voters and overseas electors are omitted from these correspondences; we lack address information for these voters.  We drop any records where we lack a SA1 or a postcode for a voter.
+
+```{r}
+#| label: augmented-roll-data
+#| eval: false
+z <- read_fst(here("common_data/elections/aec/2022/augmented/fed22_electors_polling_place_sa1.fst")) %>% 
+  rename(Division = electorate) %>% 
+  rename(SA1 = sa1_2021) %>% 
+  semi_join(theDivisions, by = "Division") %>% 
+  filter(gender != "NULL") %>%
+  filter(vote_type != "possible-non-voter") %>% 
+  filter(SA1 != "NULL") %>%
+  filter(postcode != "NULL") %>% 
+  mutate(age = 2022 - dob_year) %>%
+  filter(age > 17 & age < 130) %>%
+  mutate(
+    agep = case_when(
+      age %in% 18:24 ~ as.character(age),
+      age %in% 25:29 ~ "25-29",
+      age %in% 30:34 ~ "30-34",
+      age %in% 35:39 ~ "35-39",
+      age %in% 40:44 ~ "40-44",
+      age %in% 45:49 ~ "45-49",
+      age %in% 50:54 ~ "50-54",
+      age %in% 55:59 ~ "55-59",
+      age %in% 60:64 ~ "60-64",
+      age %in% 65:69 ~ "65-69",
+      age %in% 70:74 ~ "70-74",
+      age %in% 75:79 ~ "75-79",
+      age %in% 80:84 ~ "80-84",
+      .default = "85>"
+    ),
+    agep = ordered(
+      agep,
+      levels = c(
+        as.character(18:24),
+        "25-29",
+        "30-34",
+        "35-39",
+        "40-44",
+        "45-49",
+        "50-54",
+        "55-59",
+        "60-64",
+        "65-69",
+        "70-74",
+        "75-79",
+        "80-84",
+        "85>"
+        )
+    ),
+    agep_continuous = match(agep,levels(agep))
+  )
+
+write_fst(z,here("data/2022/working/z.fst"))
+```
+
+```{r}
+z <- read_fst(here("data/2022/working/z.fst"))
+```
+## Age counts
+
+```{r}
+kable(z %>%
+        count(Division) %>%
+        mutate(n = format(n, big.mark = ",")), 
+      align = c("l", "r")
+      ) %>% 
+  kable_styling(full_width = FALSE)
+```
+
+```{r}
+tab <- z %>% 
+  count(Division, agep) %>% 
+  mutate(p = n / sum(n),.by = "Division") %>% 
+  pivot_wider(id_cols = agep, names_from = Division, values_from = c(n,p)) %>% 
+  select(agep,
+         ends_with("Curtin"),
+         ends_with("Goldstein"),
+         ends_with("Kooyong"),
+         ends_with("Mackellar"),
+         ends_with("North Sydney"),
+         ends_with("Wentworth"))
+
+kable(tab %>%
+        mutate(
+          across(
+            starts_with("p_"),
+            ~formattable::percent(.,digits=1)
+            ),
+          across(
+            starts_with("n_"),
+            ~format(.,big.mark=",")
+            )
+          ),
+            align = c("l", rep("r",ncol(tab)-1)),
+      col.names = c("age",rep(c("n","%"),6))
+      ) %>% 
+  add_header_above(
+    c(
+      " " = 1,
+      "Curtin" = 2,
+      "Goldstein" = 2,
+      "Kooyong" = 2,
+      "Mackellar" = 2,
+      "North Sydney" = 2,
+      "Wentworth" = 2)
+    ) %>%
+  kable_styling()
+```
+## Vote types
+
+```{r}
+tab <- z %>% 
+  count(Division,vote_type) %>% 
+  mutate(p = n / sum(n),.by = "Division") %>% 
+  pivot_wider(id_cols = vote_type, names_from = Division, values_from = c(n,p)) %>% 
+  select(vote_type,
+         ends_with("Curtin"),
+         ends_with("Goldstein"),
+         ends_with("Kooyong"),
+         ends_with("Mackellar"),
+         ends_with("North Sydney"),
+         ends_with("Wentworth"))
+
+kable(tab %>%
+        mutate(
+          across(
+            starts_with("p_"),
+            ~formattable::percent(.,digits=1)
+            ),
+          across(
+            starts_with("n_"),
+            ~format(.,big.mark=",")
+            )
+          ),
+      align = c("l", rep("r",ncol(tab)-1)),
+      col.names = c("vote_type",rep(c("n","%"),6))
+      ) %>% 
+  add_header_above(
+    c(
+      " " = 1,
+      "Curtin" = 2,
+      "Goldstein" = 2,
+      "Kooyong" = 2,
+      "Mackellar" = 2,
+      "North Sydney" = 2,
+      "Wentworth" = 2)
+    ) %>%
+  kable_styling()
+```
+
+
+## SA1 to PP counts
+
+Make postals have `pp_id` 99999, other have `pp_id` 99998.
+
+
+```{r}
+z <- z %>% 
+  rename(pp_id = polling_place_id) %>%
+  mutate(
+    pp_id = case_when(
+      vote_type == "postal" ~ "99999",
+      vote_type == "other" ~ "99998",
+      TRUE ~ pp_id
+    )
+  )
+
+sa1_to_pp <- z %>% 
+  count(Division,SA1,pp_id) %>% 
+  mutate(agep="All",
+         gender = "All") %>% 
+  bind_rows(
+    z %>%
+      count(Division,SA1,pp_id,agep,gender)
+  )
+```
+
+
+My SA1 (Wentworth, 11703133305):
+
+```{r}
+kable(
+  sa1_to_pp %>% filter(SA1=="11703133305") %>% 
+    select(pp_id,agep,gender,n)
+)
+```
+
+# Join 2022 polling place level results
+
+```{r}
+aec_ppid_raw <- read_fst(here("common_data/elections/aec/2022/aec_ppid.fst")) %>% 
+  as_tibble() %>% 
+  rename(Division = div_nm) %>% 
+  semi_join(theDivisions, by = "Division") %>%
+  mutate(pp_id = as.character(pp_id)) %>% 
+   mutate(pp_id = if_else(pp_nm == "Postal","99999",pp_id),
+         pp_id = if_else(pp_id == "0","99998",pp_id)) %>% 
+  mutate(
+    party = case_when(
+      PartyAb == "INF" ~ "INF",
+      PartyAb == "LP" ~ "Coalition",
+      !(PartyAb %in% c("ALP","Coalition","GRN","INF","IND")) ~ "OTH",
+      TRUE ~ PartyAb
+      )
+    )
+
+aec_ppid <- aec_ppid_raw %>%
+  summarise(
+    votes_pp = sum(votes_pp),
+    .by = c("Division","pp_id","party")
+    ) %>% 
+  pivot_wider(
+    id_cols = c("Division","pp_id"),
+    names_from = party,
+    values_from = votes_pp
+    ) %>% 
+  mutate(total = OTH + IND + ALP + Coalition + GRN + INF) %>% 
+  filter(total > 0)
+```
+
+# Reconcile PP results levels with SA1-to-pp counts
+
+```{r}
+check <- aec_ppid %>% 
+  select(Division,pp_id,total) %>%
+  full_join(
+    sa1_to_pp %>% 
+      filter(agep == "All" & gender == "All") %>% 
+      summarise(
+        total = sum(n),
+        .by = c("Division","pp_id")
+        ),
+    by = c("Division","pp_id"),
+    suffix = c("_results","_sa1")
+  ) %>% 
+  left_join(
+    aec_ppid_raw %>%
+      distinct(Division,pp_id,pp_nm),
+    by = c("Division","pp_id")
+  )
+
+check %>% 
+  filter(is.na(total_sa1) | is.na(total_results))
+ 
+#%>% 
+#  left_join(
+#    check2 %>%
+#      mutate(pp_id = as.character(pp_id)),
+#    by = c("Division","pp_id")
+#    ) %>% 
+#  select(Division,pp_nm,pp_id,votes,total_results,total_sa1)
+```
+
+# Model
+
+- Let $y_{ij}$ be the number of votes for party $i$ at polling place $j$.  Let $p_{ij}$ be the corresponding proportion.
+
+- To help keep the discussion focussed, drop the subscript $i$ indexing parties for the time being, focussing on support for a single party.
+
+- Polling place $j$ has $n_{jk}$ voters from SA1 $k$.
+
+- Let $\pi_{k}$ be the proportion of voters in SA1 $k$ voting for party $i$.
+
+Thus, as an accounting identity (and not a statistical model), we have $y_{j} = \sum_k n_{jk} \pi_{jk}$.
+
+- Those $n_{jk}$ voters can be further partitioned into age and gender groups $g$ of size $n_{gjk}$ such that $\sum_g n_{gjk} = n_{jk}$.
+
+This makes the accounting identity $y_{j} = \sum_k \sum_g n_{gjk} \, \pi_{jgk}$.
+
+- SA1 level preferences are recovered as weighted averages of its constituent proportions.   For instance,
+
+$$ \pi_{k} = \frac{\sum_{j} n_{jk} \, \pi_{jk}}{\sum_{j} n_{jk}} $$ 
+
+or, utilizing the age/gender counts, 
+
+$$ \pi_{k} = \frac{\sum_{j} \sum_g n_{gjk} \, \pi_{jgk}}{\sum_{j} \sum_h n_{gjk}}. $$ 
+
+Trivially, another accounting identity is that SA1 level preferences are the weighted average of the age-gender preferences within that SA1: 
+
+$$ \pi_{k} = \frac{\sum_g n_{gk} \, \pi_{gk}}{\sum_g n_{gk}}. $$
+
+
+## Cast as a Bayesian hierarchical model
+
+- Suppose we possess auxiliary information about the relationship between age/gender and political preferences, say, from a survey.   Let this information be represented by a probability distribution $\pi_{gk} \sim p(\pi_{gk})$.  
+
+- A hierarchical model might be that $\pi_{gk} \sim p( \cdot | \pi{g})$ with a distribution over $\pi_{i}$.  
+
+- We might consider a model with separable effects:
+
+$$ E(\pi_{gk}) = \alpha_{g} + \beta_{k}$$
+
+where 
+
+- $\alpha_{g}$ is the average preference for party $i$ in age/gender group $g$ 
+- $\beta_{k}$ is the average preference for party $i$ in SA1 $k$.
+
+In turn, a hierarchical model might posit
+
+- $ E(\alpha_g) = s_m(\text(age))$ where $s$ is a smooth function of age in years and $m$ indexes the two gender classes "Male" and "Female"
+
+- $E(\beta_k) = \boldsymbol{z}_k' \boldsymbol{\gamma}$ where $\boldsymbol{z}_k$ is a vector of demographic characteristics of SA1 $k$ and $\boldsymbol{\gamma}$ is a vector of coefficients.
+
+- Standard practice would to place normal distributions with unknown variances over the $\alpha_g$ and $\beta_k$ and $\pi_{gk}$, as well as the hyper-parameters $\boldsymbol{\gamma}$ and the tuning parameters of the smooth functions $s_m$.
+
+
+# Example 1
+
+- No covariates, recover $\pi_k$ from $y_j$ and $n_{jk}$.  
+
+- Use AEC's SA1 file for this exercise.
+
+- We did this in early 2023 as the "permutation" estimator in `sa1.qmd`.
+
+- Input data in `here("common_data/Census/2021/SA1/SA1_vote2022.csv")`
+
+## Assemble data
+```{r}
+sa1_counts <- read_csv(
+  here("common_data/Census/2021/SA1/SA1_Citizen_Adult.csv"),
+  skip = 12,
+  col_names = c("SA1_CODE21", "cit", "noncit", "unknown", "total")
+) %>%
+  filter(grepl(SA1_CODE21, pattern = "^[0-9]"))
+
+sa1 <-
+  read.csv(
+    file = here(
+      "common_data/Census/2021/SA1/2022-federal-election-votes-sa1.csv")
+    ) %>%
+  filter(votes > 0)
+
+## convert 2016 SA1 to 2022 SA1
+cfile <- read.csv(file = here("common_data/Census/2021/SA1/correspondence/CG_SA1_2016_SA1_2021.csv")) %>%
+  mutate(sa1_2016_7 = paste0(str_sub(SA1_MAINCODE_2016,1,1),
+                             str_sub(SA1_MAINCODE_2016,6,11)),
+         sa1_2021_7 = paste0(str_sub(SA1_CODE_2021,1,1),
+                             str_sub(SA1_CODE_2021,6,11)))
+
+sa1 <- sa1 %>%
+  mutate(ccd_id = as.character(ccd_id)) %>%
+  left_join(cfile %>%
+              select(starts_with("sa1"),
+                     ratio = RATIO_FROM_TO) %>% 
+              filter(SA1_CODE_2021 != ""),
+            by = c("ccd_id" = "sa1_2016_7")) %>% 
+  rename(SA1_CODE21 = SA1_CODE_2021)
+
+## drop no fixed address SA1s
+sa1 <- sa1 %>% 
+  filter(!grepl(pattern = "9999$",
+                as.character(ccd_id)
+                )
+         )
+
+
+load(here("common_data/elections/aec/2022/final/pp_final.RData"),verbose=TRUE)
+
+aec_ppid_raw <- d %>% 
+  pivot_wider(
+    id_cols = c("Division","pp_nm"),
+    names_from = party,
+    values_from = votes
+    ) %>% 
+  mutate(total = OTH + IND + ALP + Coalition + GRN + INF) %>% 
+  filter(total > 0)
+
+sa1 <- sa1 %>%
+  rename(Division = div_nm) %>% 
+  rename(SA1 = SA1_CODE21) %>% 
+  semi_join(
+    theDivisions,
+    by = "Division") 
+```
+
+
+## Write for `stan`
+
+```{r}
+library(rstan)
+
+sa1_to_pp <- sa1 %>% 
+  summarise(
+    votes = sum(votes),
+    .by = c("Division","SA1","pp_nm")
+    ) %>% 
+  
+  mutate(div_indx = match(Division, sort(unique(Division)))) %>%
+  
+  mutate(SA1_indx = match(SA1, sort(unique(SA1))), .by = "Division") %>% 
+  mutate(SA1_id = paste(div_indx,SA1_indx,sep = "_"),
+         k = match(SA1_id, sort(unique(SA1_id)))
+         ) %>%
+  
+  mutate(pp_indx = match(pp_nm, sort(unique(pp_nm))), .by = "Division") %>%
+  mutate(pp_id = paste(div_indx,pp_indx,sep = "_"),
+         j = match(pp_id, sort(unique(pp_id)))
+         ) %>%
+  
+  mutate(a_jk = votes) %>% 
+  mutate(p_jk = votes/sum(votes), .by = j) %>%
+  select(Division,div_indx,j,pp_nm,k,SA1,a_jk,p_jk) %>%
+  arrange(div_indx,j,k)
+
+pp_master <- sa1_to_pp %>% 
+  distinct(Division,div_indx,pp_nm,j) %>% 
+  arrange(div_indx,j)
+
+sa1_master <- sa1_to_pp %>% 
+  distinct(Division,div_indx,SA1,k) %>%
+  arrange(div_indx,k)
+  
+A <- matrix(as.double(0),nrow = max(sa1_to_pp$j),ncol = max(sa1_to_pp$k))
+for (i in 1:nrow(sa1_to_pp)) {
+  A[sa1_to_pp$j[i],sa1_to_pp$k[i]] <- sa1_to_pp$p_jk[i]
+}
+
+A_sparse <- extract_sparse_parts(A)
+
+y <- aec_ppid_raw %>% 
+  semi_join(theDivisions,by = "Division") %>%
+  left_join(
+    sa1_to_pp %>% 
+      distinct(Division,pp_nm,div_indx,j),
+    by = c("Division","pp_nm")
+  ) %>% 
+  arrange(div_indx,j)
+
+forJags <- list(
+  A_w = A_sparse$w,
+  A_v = A_sparse$v,
+  A_u = A_sparse$u,
+  NSPARSE = length(A_sparse$w),
+  y = y$IND/y$total,
+  n_j = as.integer(y$total)
+)
+
+forJags$N_SA1 <- as.integer(dim(A)[2])
+forJags$N_PP <- as.integer(dim(A)[1])
+
+standard <- sa1_to_pp %>%
+  left_join(
+    aec_ppid_raw %>% 
+      semi_join(theDivisions,by = "Division") %>%
+      mutate(v = IND/(total - INF)) %>%
+      select(Division,pp_nm,v),
+    by = c("Division","pp_nm")
+  ) %>% 
+  group_by(Division,SA1) %>% 
+  summarise(
+    div_indx = div_indx[1],
+    k = k[1],
+    standard = sum(v*a_jk)/sum(a_jk),
+    nvotes = sum(a_jk)
+    ) %>% 
+  arrange(div_indx,k)
+
+v0 <- standard %>% 
+  pull(standard)
+
+initialValues <- function() {
+  n <- length(v0)
+  v <- v0 + runif(n = n,min = -1E-01,max = 1E-01)
+
+  return(
+    list(
+      pi_k = v)
+  )
+}
+  
+m <- stan(
+  file = here("code/stan/simple.stan"),
+  data = forJags,
+  init = initialValues,
+  pars = c("pi_k","pi_j"),
+  iter = 6E3,
+  warmup = 1E3,
+  thin = 1,
+  cores = 4,
+  chains = 4
+  )
+```
+
+# Extract estimates
+```{r}
+pi_k <- summary(
+  m,
+  pars = "pi_k",
+  probs = c(.05,.95))$summary %>% 
+  as_tibble(rownames = "k") %>%
+  mutate(k = as.integer(str_extract(k,"\\d+"))) %>% 
+  left_join(
+    sa1_master,
+    by = "k") %>%
+  arrange(Division,SA1) 
+
+pi_j <- summary(
+  m,
+  pars = "pi_j",
+  probs = c(.025,.975))$summary %>% 
+  as_tibble(rownames = "j") %>%
+  mutate(j = as.integer(str_extract(j,"\\d+"))) %>% 
+  left_join(
+    pp_master %>% 
+      distinct(Division,j,pp_nm),
+    by = "j") %>% 
+  arrange(Division,pp_nm) %>% 
+  left_join(
+    y %>% 
+      mutate(actual = IND/total) %>% 
+      select(Division,pp_nm,actual,total),
+    by = c("Division","pp_nm")
+  ) %>% 
+  mutate(delta = actual - mean) %>% 
+  rename(lo = `2.5%`, up = `97.5%`)
+
+ggplot(
+  pi_j,
+  aes(
+    x = mean,
+    y = actual,
+    xmin = lo,
+    xmax = up,
+    )
+  ) +
+  geom_abline() + 
+  geom_errorbarh() +
+  geom_point() + 
+  facet_wrap(~Division)
+```
+
+## Compare to usual extraction method
+
+```{r}
+standard <- sa1_to_pp %>%
+  left_join(
+    aec_ppid_raw %>% 
+      semi_join(theDivisions,by = "Division") %>%
+      mutate(v = IND/(total - INF)) %>%
+      select(Division,pp_nm,v),
+    by = c("Division","pp_nm")
+  ) %>% 
+  group_by(Division,SA1) %>% 
+  summarise(
+    div_indx = div_indx[1],
+    k = k[1],
+    standard = sum(v*a_jk)/sum(a_jk),
+    nvotes = sum(a_jk)
+    ) %>% 
+  arrange(div_indx,k)
+
+v0 <- standard %>% 
+  pull(standard)
+
+actual <- y %>% mutate(p = IND/total) %>% pull(p)
+
+compare <- pi_k %>% 
+  left_join(standard,by = c("Division","SA1")) %>% 
+  mutate(delta = standard - mean) %>% 
+  arrange(Division,k)
+
+
+```
+

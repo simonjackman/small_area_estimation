@@ -1,0 +1,409 @@
+---
+title: "SA1 vote-share choropleth — prototype"
+format:
+  html:
+    self-contained: false
+    page-layout: full
+    include-in-header:
+      text: |
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1/dist/leaflet.css" />
+        <style>
+
+          .map-info  { display:grid; grid-template-columns:1fr 320px; gap:12px; }
+          #info-panel {
+            font-family: sans-serif; font-size:13px;
+            border:1px solid #ddd; border-radius:5px;
+            background:#fafafa; padding:10px;
+            align-self: start;
+          }
+        </style>
+execute:
+  echo: false
+  warning: false
+---
+
+
+```{r}
+library(tidyverse)
+library(here)
+
+load(here("data/2025/Wentworth/plotData_smh.RData"))
+plotData_smh <- plotData
+load(here("data/2025/Wentworth/plotData_burnside.RData"))
+plotData_burnside <- plotData
+rm(plotData)
+
+
+# Long format with estimator column; one row per (SA1, party, estimator)
+combined <- bind_rows(
+  plotData_smh      |> mutate(estimator = "SMH"),
+  plotData_burnside |> mutate(estimator = "Uniform")
+) |>
+  filter(party != "INF") |>
+  select(SA1, party, estimator, mean, lo, hi, prae, n_k)
+
+
+## combined densities
+load(here("data/2025/Wentworth/plotData_smh_hist.RData"))
+plotData_smh_hist <- plotData_hist
+load(here("data/2025/Wentworth/plotData_burnside_hist.RData"))
+plotData_burnside_hist <- plotData_hist
+rm(plotData_hist)
+
+plotData_hist <- 
+  bind_rows(
+    plotData_burnside_hist |>
+      mutate(estimator = "Uniform"),
+    plotData_smh_hist      |>
+      mutate(estimator = "SMH")
+  ) |>
+  mutate(
+    density = count/sum(count),
+    .by = c("SA1", "party", "estimator")
+  ) |>
+  select(-bin,-count)
+
+ojs_define(combined_ojs = combined)
+ojs_define(plotData_hist_ojs = plotData_hist)
+```
+
+```{ojs}
+// ── data ──────────────────────────────────────────────────────────────
+combined   = transpose(combined_ojs)
+
+// flat key lookup: "SA1|party|estimator" -> row
+lookup = new Map(combined.map(d => [`${d.SA1}|${d.party}|${d.estimator}`, d]))
+
+// n_k per SA1 (same in both estimators)
+nk_lookup  = new Map(
+  combined.filter(d => d.estimator === "SMH").map(d => [d.SA1, d.n_k])
+)
+
+// density lookup: "SA1|party|estimator" -> [{theta, density}, ...] sorted by theta
+hist_map = {
+  const rows = transpose(plotData_hist_ojs);
+  return new Map(
+    d3.groups(rows, d => `${d.SA1}|${d.party}|${d.estimator}`)
+      .map(([key, pts]) => [key, pts.sort((a, b) => a.theta - b.theta)])
+  );
+}
+
+// ── geography ─────────────────────────────────────────────────────────
+sa1_geo       = FileAttachment("../../data/2025/wentworth/sa1_wentworth_shp.json").json()
+wentworth_geo = FileAttachment("../../data/2025/wentworth/wentworth_shp.json").json()
+
+// SA1 -> SA2 name, built once from GeoJSON
+sa2_lookup = new Map(
+  sa1_geo.features.map(f => [f.properties.SA1, f.properties.SA2_NAME21])
+)
+
+// ── constants ─────────────────────────────────────────────────────────
+parties = ["Teal", "ALP", "LP", "GRN", "IND", "ON"]
+
+partyColors = ({
+  Teal: "#69C2C4",
+  ALP:  "#E3000F",
+  LP:   "#002B7F",
+  GRN:  "#10783C",
+  IND:  "#808080",
+  ON:   "#FF6600"
+})
+
+```
+
+```{ojs}
+// Single compound input — raw <select> elements avoid all Observable/Bootstrap wrapper fights.
+viewof controls = {
+  const makeSelect = (opts, def) => {
+    const s = document.createElement("select");
+    s.style.cssText = "width:120px;font-size:13px;font-family:sans-serif;";
+    for (const o of opts) {
+      const opt = document.createElement("option");
+      opt.value = opt.textContent = o;
+      if (o === def) opt.selected = true;
+      s.appendChild(opt);
+    }
+    return s;
+  };
+
+  const partySelect     = makeSelect(parties,             "Teal");
+  const estimatorSelect = makeSelect(["SMH", "Uniform"], "SMH");
+
+  // Inline elements inside the div — no block-level wrappers that stretch to full width
+  const el = html`<div style="padding:8px 0 12px;font-family:sans-serif;font-size:13px;">
+    <span style="margin-right:4px;">Party:</span>${partySelect}
+    <span style="margin-left:20px;margin-right:4px;">Estimator:</span>${estimatorSelect}
+  </div>`;
+
+  // Wire up .value for viewof reactivity
+  Object.defineProperty(el, "value", {
+    get: () => ({party: partySelect.value, estimator: estimatorSelect.value})
+  });
+
+  const update = () => el.dispatchEvent(new CustomEvent("input", {bubbles: true}));
+  partySelect.addEventListener("input", update);
+  estimatorSelect.addEventListener("input", update);
+  return el;
+}
+
+
+```
+
+::: {.map-info}
+
+```{ojs}
+// ── mutable state ─────────────────────────────────────────────────────
+mutable hoveredSA1 = null
+mutable sa1Layer   = null
+mutable legendDiv  = null
+
+// ── adaptive colour domain ─────────────────────────────────────────────
+// 5th–95th percentile of mean vote share for the selected party + estimator
+domain = {
+  const vals = combined
+    .filter(d => d.party === controls.party && d.estimator === controls.estimator)
+    .map(d => d.mean)
+    .filter(v => v != null && !isNaN(v))
+    .sort(d3.ascending);
+  return {
+    min: d3.quantile(vals, 0.05) ?? 0,
+    max: d3.quantile(vals, 0.95) ?? 0.5
+  };
+}
+
+// ── colour helper ─────────────────────────────────────────────────────
+function choroColor(sa1, party, estimator) {
+  const row = lookup.get(`${sa1}|${party}|${estimator}`);
+  if (!row || row.mean == null) return "#e0e0e0";
+  const scale = d3.scaleSequential(
+    d3.interpolateRgb("#f7f7f7", partyColors[party] ?? "#aaa")
+  ).domain([domain.min, domain.max]);
+  return scale(Math.max(domain.min, Math.min(row.mean, domain.max)));
+}
+
+function featureStyle(feature) {
+  return {
+    fillColor:   choroColor(feature.properties.SA1, controls.party, controls.estimator),
+    fillOpacity: 0.78,
+    weight:      0.5,
+    color:       "#666",
+    opacity:     1
+  };
+}
+
+// ── map ───────────────────────────────────────────────────────────────
+L = require("leaflet@1")
+
+map = {
+  const container = DOM.element("div", { style: "width:100%;height:600px" });
+  yield container;
+
+  const m = L.map(container).setView([-33.88, 151.22], 12);
+
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+    attribution: "© OpenStreetMap contributors © CARTO",
+    subdomains: "abcd", maxZoom: 19
+  }).addTo(m);
+
+  // division outline
+  L.geoJson(wentworth_geo, {
+    weight: 2, color: "#223", fillOpacity: 0
+  }).addTo(m);
+
+  // SA1 choropleth layer
+  const layer = L.geoJson(sa1_geo, {
+    style: featureStyle,
+    onEachFeature(feature, lyr) {
+      lyr.on({
+        mouseover(e) {
+          e.target.setStyle({ weight: 2, color: "#000", fillOpacity: 0.95 });
+          e.target.bringToFront();
+          mutable hoveredSA1 = feature.properties.SA1;
+        },
+        mouseout(e) {
+          layer.resetStyle(e.target);
+          mutable hoveredSA1 = null;
+        }
+      });
+    }
+  }).addTo(m);
+
+  mutable sa1Layer = layer;
+  m.fitBounds(layer.getBounds());
+
+  // legend control — content filled in by the reactive cell below
+  const legend = L.control({ position: "bottomright" });
+  legend.onAdd = () => {
+    const div = L.DomUtil.create("div");
+    div.style.cssText = "background:white;padding:8px 10px;border-radius:5px;" +
+                        "box-shadow:0 0 10px rgba(0,0,0,0.2);font-size:11px;" +
+                        "line-height:1.5;pointer-events:none;min-width:80px";
+    mutable legendDiv = div;
+    return div;
+  };
+  legend.addTo(m);
+}
+
+// ── reactive: update choropleth styles + legend ────────────────────────
+{
+  controls.party; controls.estimator; domain;   // explicit dependencies
+
+  if (sa1Layer) sa1Layer.setStyle(featureStyle);
+
+  if (legendDiv) {
+    const fmt   = d3.format(".1%");
+    const color = partyColors[controls.party] ?? "#aaa";
+    const range = domain.max - domain.min;
+
+    // 5 evenly-spaced ticks from domainMax down to domainMin
+    const steps = [1, 0.75, 0.5, 0.25, 0];
+    const ticks = steps.map(t => {
+      const val = domain.min + t * range;
+      return `<div style="display:flex;align-items:center;gap:5px">
+        <div style="width:18px;height:14px;border-radius:2px;flex-shrink:0;
+                    background:${d3.interpolateRgb("#f7f7f7", color)(t)};
+                    border:1px solid #ccc"></div>
+        <span>${fmt(val)}</span>
+      </div>`;
+    }).join("");
+
+    legendDiv.innerHTML = `
+      <div style="font-weight:600;margin-bottom:6px;font-size:12px">
+        ${controls.party} &middot; ${controls.estimator}
+      </div>
+      ${ticks}
+      <div style="margin-top:5px;color:#999;font-size:10px">5th–95th pct of means</div>`;
+  }
+  return html``;
+}
+```
+
+```{ojs}
+// ── info panel ────────────────────────────────────────────────────────
+infoPanel = {
+  const sa1 = hoveredSA1;
+
+  if (!sa1) return html`
+    <div style="color:#999;font-style:italic;padding:4px">Hover over an SA1</div>`;
+
+  const sa2   = sa2_lookup.get(sa1) ?? "—";
+  const nk    = nk_lookup.get(sa1);
+  const fmt   = d3.format(".1%");
+  const fmtN  = d3.format(",");
+  const color = partyColors[controls.party] ?? "#aaa";
+
+  const smhRow  = lookup.get(`${sa1}|${controls.party}|SMH`);
+  const unifRow = lookup.get(`${sa1}|${controls.party}|Uniform`);
+  const prae    = smhRow?.prae ?? unifRow?.prae;
+
+  // ── compact table rows ─────────────────────────────────────────────
+  const trow = (label, d) => !d
+    ? html`<tr><td style="padding:1px 3px">${label}</td>
+               <td colspan="3" style="text-align:center;color:#bbb;padding:1px 3px">no data</td></tr>`
+    : html`<tr>
+        <td style="padding:1px 3px">${label}</td>
+        <td style="text-align:right;padding:1px 3px">${fmt(d.mean)}</td>
+        <td style="text-align:right;padding:1px 3px;color:#888">[${fmt(d.lo)},&nbsp;${fmt(d.hi)}]</td>
+        <td style="text-align:right;padding:1px 3px">${prae != null ? fmt(prae) : "—"}</td>
+      </tr>`;
+
+  // ── density chart via D3 ───────────────────────────────────────────
+  const smhPts  = hist_map.get(`${sa1}|${controls.party}|SMH`)     ?? [];
+  const unifPts = hist_map.get(`${sa1}|${controls.party}|Uniform`) ?? [];
+  const allPts  = [...smhPts, ...unifPts];
+
+  const W = 290, H = 90, ml = 2, mr = 6, mt = 6, mb = 18;
+  const iW = W - ml - mr, iH = H - mt - mb;
+
+  // x domain: 0 → first theta where cumulative density exceeds 99.5%
+  const unifCum = unifPts.reduce((acc, d) => {
+    acc.push((acc.length ? acc[acc.length-1] : 0) + d.density);
+    return acc;
+  }, []);
+  const cutIdx  = unifCum.findIndex(v => v >= 0.995);
+  const xMax    = cutIdx >= 0 ? unifPts[cutIdx].theta : (d3.max(allPts, d => d.theta) ?? 1);
+
+  const x = d3.scaleLinear().domain([0, xMax]).range([0, iW]);
+  const y = d3.scaleLinear()
+    .domain([0, d3.max(allPts, d => d.density) * 1.1])
+    .range([iH, 0]);
+
+  const line = d3.line()
+    .x(d => x(d.theta)).y(d => y(d.density))
+    .curve(d3.curveCatmullRom);
+
+  const svgEl = d3.create("svg")
+    .attr("width", W).attr("height", H)
+    .style("display", "block").style("margin-top", "8px");
+
+  const g = svgEl.append("g").attr("transform", `translate(${ml},${mt})`);
+
+  // Uniform line (full party color)
+  if (unifPts.length) g.append("path")
+    .attr("d", line(unifPts)).attr("fill", "none")
+    .attr("stroke", color).attr("stroke-width", 1.8);
+
+  // SMH line (alpha'd party color)
+  if (smhPts.length) g.append("path")
+    .attr("d", line(smhPts)).attr("fill", "none")
+    .attr("stroke", color).attr("stroke-width", 1.8).attr("stroke-opacity", 0.38);
+
+  // baseline
+  g.append("line")
+    .attr("x1", 0).attr("y1", iH).attr("x2", iW).attr("y2", iH)
+    .attr("stroke", "#ddd").attr("stroke-width", 0.5);
+
+  // x-axis ticks
+  const xg = g.append("g").attr("transform", `translate(0,${iH})`);
+  x.ticks(5).forEach(t => {
+    xg.append("line")
+      .attr("x1", x(t)).attr("y1", 0).attr("x2", x(t)).attr("y2", 3)
+      .attr("stroke", "#ccc").attr("stroke-width", 0.5);
+    xg.append("text")
+      .attr("x", x(t)).attr("y", 13).attr("text-anchor", "middle")
+      .attr("font-size", 9).attr("fill", "#aaa")
+      .text(d3.format(".0%")(t));
+  });
+
+  // legend
+  const lg = g.append("g").attr("transform", `translate(${iW - 80}, 4)`);
+  [[color, 1, "Uniform"], [color, 0.38, "SMH"]].forEach(([c, op, label], i) => {
+    lg.append("line")
+      .attr("x1", 0).attr("y1", i * 13).attr("x2", 14).attr("y2", i * 13)
+      .attr("stroke", c).attr("stroke-opacity", op).attr("stroke-width", 1.8);
+    lg.append("text")
+      .attr("x", 18).attr("y", i * 13 + 3.5)
+      .attr("font-size", 9).attr("fill", "#888")
+      .text(label);
+  });
+
+  return html`<div>
+    <div style="font-size:11px;color:#555;line-height:1.6">
+      <strong>${sa1}</strong> · ${sa2}
+    </div>
+    <div style="font-size:10px;color:#999;margin-bottom:5px">
+      Turnout: ${nk != null ? fmtN(nk) : "—"}
+    </div>
+    <div style="font-size:10px;font-weight:600;color:#666;margin-bottom:2px">
+      ${controls.party} vote share
+    </div>
+    <table style="border-collapse:collapse;width:100%;font-size:10px;color:#555">
+      <thead>
+        <tr style="border-bottom:1px solid #eee;color:#bbb;font-weight:normal">
+          <th style="text-align:left;padding:1px 3px">Est.</th>
+          <th style="text-align:right;padding:1px 3px">Mean</th>
+          <th style="text-align:right;padding:1px 3px">95% CI</th>
+          <th style="text-align:right;padding:1px 3px">PRAE</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${trow("Uniform", unifRow)}
+        ${trow("SMH",     smhRow)}
+      </tbody>
+    </table>
+    ${svgEl.node()}
+  </div>`;
+}
+```
+
+:::

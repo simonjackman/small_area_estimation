@@ -1,0 +1,2346 @@
+
+R Under development (unstable) (2026-06-09 r90126) -- "Unsuffered Consequences"
+Copyright (C) 2026 The R Foundation for Statistical Computing
+Platform: aarch64-apple-darwin25.5.0
+
+R is free software and comes with ABSOLUTELY NO WARRANTY.
+You are welcome to redistribute it under certain conditions.
+Type 'license()' or 'licence()' for distribution details.
+
+  Natural language support but running in an English locale
+
+R is a collaborative project with many contributors.
+Type 'contributors()' for more information and
+'citation()' on how to cite R or R packages in publications.
+
+Type 'demo()' for some demos, 'help()' for on-line help, or
+'help.start()' for an HTML browser interface to help.
+Type 'q()' to quit R.
+
+> # -------------------------------------------------------
+> # sample_theta_burnside
+> #
+> # Uses lumped_burnside_c (C implementation) via a socket
+> # cluster for reliable cross-platform parallelism.
+> #
+> # Each polling place j runs `n_chains` independent chains
+> # from different feasible starting tables (via lp.transport
+> # with random costs). Chain ch at polling place j contributes
+> # its n_samp samples to output rows (ch-1)*n_samp + 1:ch*n_samp,
+> # accumulating integer counts N_kp[b,k,p] = sum_j N_{jkp}(b).
+> # -------------------------------------------------------
+> 
+> library(here)
+here() starts at /Users/jackman/Documents/Projects/oz/small_area_estimation
+> library(tidyverse)
+── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
+✔ dplyr     1.2.1     ✔ readr     2.2.0
+✔ forcats   1.0.1     ✔ stringr   1.6.0
+✔ ggplot2   4.0.3     ✔ tibble    3.3.1
+✔ lubridate 1.9.5     ✔ tidyr     1.3.2
+✔ purrr     1.2.2     
+── Conflicts ────────────────────────────────────────── tidyverse_conflicts() ──
+✖ dplyr::filter() masks stats::filter()
+✖ dplyr::lag()    masks stats::lag()
+ℹ Use the conflicted package (<http://conflicted.r-lib.org/>) to force all conflicts to become errors
+> 
+> load(here("data/t_wentworth_mat_adjusted.RData"), verbose = TRUE)
+Loading objects:
+  A_raw
+  V_counts
+> 
+> set.seed(42)
+> 
+> J <- nrow(A_raw); K <- ncol(A_raw); P <- ncol(V_counts)
+> n_j <- rowSums(A_raw); n_k <- colSums(A_raw)
+> 
+> dyn.load(here("analysis/sa1/SamplingTables/burnside_contingency.so"))
+> 
+> lumped_burnside_step_c <- function(T0) {
++   storage.mode(T0) <- "integer"
++   .Call("lumped_burnside_step_c", T0)
++ }
+> 
+> lumped_burnside_c <- function(T0, reps = 10000L, thin = 1L, burnin = 0L) {
++   storage.mode(T0) <- "integer"
++   .Call("lumped_burnside_c", T0,
++         as.integer(reps), as.integer(thin), as.integer(burnin))
++ }
+> 
+> ## get a starting table for each j
+> library(lpSolve)
+> 
+> feasible_table <- function(j, A_raw, V_counts) {
++   active_k <- which(A_raw[j,] > 0)
++   a_j      <- as.integer(A_raw[j, active_k])   # row sums (SA1 totals)
++   v_j      <- as.integer(V_counts[j, ])         # col sums (party totals)
++   K_j      <- length(active_k)
++   P        <- length(v_j)
++ 
++   # lp.transport minimises cost subject to supply (rows) and demand (cols)
++   # Use zero cost — we just want any feasible integer solution
++   res <- lp.transport(
++     cost.mat  = matrix(0L, K_j, P),
++     row.signs = rep("=", K_j),
++     row.rhs   = a_j,
++     col.signs = rep("=", P),
++     col.rhs   = v_j,
++     integers  = seq_len(K_j * P)
++   )
++ 
++   if (res$status != 0) stop(sprintf("PP %d: no feasible solution (status %d)", j, res$status))
++ 
++   matrix(as.integer(res$solution), K_j, P,
++          dimnames = list(names(active_k), names(v_j)))
++ }
+> 
+> tab_init <- feasible_table(1, A_raw, V_counts)
+> colSums(tab_init) - V_counts[1,]
+ IND  GRN   ON   LP  ALP Teal  INF 
+   0    0    0    0    0    0    0 
+> rowSums(tab_init) - A_raw[1,which(A_raw[1,]>0)] 
+11703132901 11703132902 11703132903 11703132906 11703132907 11703132908 
+          0           0           0           0           0           0 
+11703132909 11703132910 11703132911 11703132912 11703132913 11703132914 
+          0           0           0           0           0           0 
+11703132915 11703132916 11703132917 11703132918 11703132919 11703132920 
+          0           0           0           0           0           0 
+11703132921 11703132922 11703132923 11703132924 11703132925 11703132926 
+          0           0           0           0           0           0 
+11703132927 11703132928 11703133301 11703133302 11703133303 11703133304 
+          0           0           0           0           0           0 
+11703133305 11703133307 11703133308 11703133309 11703133310 11703133311 
+          0           0           0           0           0           0 
+11703133312 11703133313 11703133314 11703133315 11703133316 11703133318 
+          0           0           0           0           0           0 
+11703133319 11703133320 11703133321 11703133322 11703133323 11703133324 
+          0           0           0           0           0           0 
+11703133325 11703133326 11703133327 11703133328 11703133329 11703133330 
+          0           0           0           0           0           0 
+11703133331 11703133332 11703133333 11703133334 11703133335 11703133336 
+          0           0           0           0           0           0 
+11703133337 11703133338 11703133339 11703133340 11703133341 11703133342 
+          0           0           0           0           0           0 
+11703133343 11703133344 11703133345 11703133346 11703133348 11703133349 
+          0           0           0           0           0           0 
+11703133350 11703133351 11703133352 11703133353 11801133901 11801133902 
+          0           0           0           0           0           0 
+11801133903 11801133904 11801133905 11801133906 11801133907 11801133908 
+          0           0           0           0           0           0 
+11801133910 11801133911 11801133912 11801133913 11801133914 11801133915 
+          0           0           0           0           0           0 
+11801133917 11801133918 11801133919 11801133920 11801133921 11801133922 
+          0           0           0           0           0           0 
+11801133923 11801133924 11801133925 11801133926 11801133927 11801133929 
+          0           0           0           0           0           0 
+11801133930 11801133931 11801133932 11801133933 11801133934 11801133936 
+          0           0           0           0           0           0 
+11801133937 11801133938 11801133939 11801133940 11801133941 11801133942 
+          0           0           0           0           0           0 
+11801133943 11801133944 11801133945 11801133946 11801133947 11801133948 
+          0           0           0           0           0           0 
+11801133949 11801134001 11801134002 11801134003 11801134004 11801134005 
+          0           0           0           0           0           0 
+11801134006 11801134007 11801134009 11801134010 11801134012 11801134013 
+          0           0           0           0           0           0 
+11801134014 11801134015 11801134016 11801134017 11801134018 11801134019 
+          0           0           0           0           0           0 
+11801134020 11801134021 11801134022 11801134023 11801134024 11801134025 
+          0           0           0           0           0           0 
+11801134026 11801134027 11801134028 11801134029 11801134030 11801134031 
+          0           0           0           0           0           0 
+11801134032 11801134033 11801134035 11801134036 11801134037 11801134038 
+          0           0           0           0           0           0 
+11801134039 11801134040 11801134041 11801134042 11801134043 11801134044 
+          0           0           0           0           0           0 
+11801134045 11801134047 11801134048 11801134050 11801134051 11801134101 
+          0           0           0           0           0           0 
+11801134103 11801134104 11801134105 11801134107 11801134108 11801134109 
+          0           0           0           0           0           0 
+11801134110 11801134111 11801134112 11801134113 11801134114 11801134115 
+          0           0           0           0           0           0 
+11801134116 11801134118 11801134119 11801134120 11801134121 11801134122 
+          0           0           0           0           0           0 
+11801134123 11801134124 11801134125 11801134126 11801134127 11801134128 
+          0           0           0           0           0           0 
+11801134129 11801134130 11801134131 11801134132 11801134133 11801134134 
+          0           0           0           0           0           0 
+11801134135 11801134137 11801134138 11801134139 11801134140 11801134141 
+          0           0           0           0           0           0 
+11801134142 11801134143 11801134401 11801134403 11801134404 11801134405 
+          0           0           0           0           0           0 
+11801134406 11801134407 11801134408 11801134409 11801134410 11801134411 
+          0           0           0           0           0           0 
+11801134412 11801134413 11801134414 11801134415 11801134416 11801134417 
+          0           0           0           0           0           0 
+11801134418 11801134419 11801134420 11801134421 11801134422 11801134423 
+          0           0           0           0           0           0 
+11801134424 11801134501 11801134502 11801134503 11801134504 11801134505 
+          0           0           0           0           0           0 
+11801134506 11801134507 11801134508 11801134509 11801134510 11801134511 
+          0           0           0           0           0           0 
+11801134512 11801134513 11801134516 11801134517 11801134518 11801134519 
+          0           0           0           0           0           0 
+11801134520 11801134521 11801134523 11801134524 11801134525 11801134526 
+          0           0           0           0           0           0 
+11801134527 11801134528 11801134529 11801134530 11801134531 11801134532 
+          0           0           0           0           0           0 
+11801134533 11801134534 11801134535 11801134536 11801134537 11801134601 
+          0           0           0           0           0           0 
+11801134603 11801134604 11801134605 11801134606 11801134608 11801134609 
+          0           0           0           0           0           0 
+11801134610 11801134612 11801134613 11801134614 11801134615 11801134616 
+          0           0           0           0           0           0 
+11801134617 11801134618 11801134619 11801134620 11801134621 11801134622 
+          0           0           0           0           0           0 
+11801134623 11801134624 11801134625 11801134626 11801134627 11801134628 
+          0           0           0           0           0           0 
+11801134630 11801134631 11801134632 11801134701 11801134702 11801134703 
+          0           0           0           0           0           0 
+11801134704 11801134705 11801134706 11801134707 11801134708 11801134709 
+          0           0           0           0           0           0 
+11801134710 11801134711 11801134712 11801134713 11801134714 11801134715 
+          0           0           0           0           0           0 
+11801134716 11801134717 11802156901 11802156902 11802156903 11802156904 
+          0           0           0           0           0           0 
+11802156905 11802156906 11802156907 11802156908 11802156909 11802156910 
+          0           0           0           0           0           0 
+11802156911 11802156912 11802156913 11802156914 11802156915 11802156916 
+          0           0           0           0           0           0 
+11802156917 11802156918 11802156919 11802156920 11802156921 11802156922 
+          0           0           0           0           0           0 
+11802156923 11802156924 11802156925 11802156926 11802156927 11802156928 
+          0           0           0           0           0           0 
+11802156929 11802156930 11802156931 11802156932 11802156933 11802156934 
+          0           0           0           0           0           0 
+11802156935 11802156936 11802156938 11802156939 11802156940 11801164901 
+          0           0           0           0           0           0 
+11801164902 11801164903 11801164904 11801164905 11801164906 11801164907 
+          0           0           0           0           0           0 
+11801164908 11801164909 11801164910 11801164911 11801164912 11801164913 
+          0           0           0           0           0           0 
+11801164914 11801164915 11801164916 11801164917 11801164918 11801164919 
+          0           0           0           0           0           0 
+11801164920 11801164921 11801164922 11801164924 11801164925 11801164926 
+          0           0           0           0           0           0 
+11801164927 11801164928 11801164929 11801164931 11801164932 11801164933 
+          0           0           0           0           0           0 
+11801164934 11801164935 11801165001 11801165002 11801165003 11801165004 
+          0           0           0           0           0           0 
+11801165005 11801165006 11801165007 11801165008 11801165009 11801165010 
+          0           0           0           0           0           0 
+11801165011 11801165012 11801165013 11801165014 11801165015 11801165016 
+          0           0           0           0           0           0 
+11801165017 11801165018 11801165019 11801165020 11801165021 11801165022 
+          0           0           0           0           0           0 
+11802165104 11802165112 11802165114 11802165117 11802165121 11802165122 
+          0           0           0           0           0           0 
+11802165125 11802165127 11802165130 11802165131 11802165132 11802165133 
+          0           0           0           0           0           0 
+11802165134 11802165136 11802165138 11802165139 11802165141 11802165142 
+          0           0           0           0           0           0 
+> 
+> ## multiple starts --------------------------------
+> feasible_table_random <- function(j, A_raw, V_counts, seed = NULL) {
++   if (!is.null(seed)) set.seed(seed)
++   active_k <- which(A_raw[j,] > 0)
++   a_j      <- as.integer(A_raw[j, active_k])
++   v_j      <- as.integer(V_counts[j, ])
++   K_j      <- length(active_k)
++   P        <- length(v_j)
++ 
++   res <- lp.transport(
++     cost.mat  = matrix(runif(K_j * P), K_j, P),  # random costs -> different vertex
++     row.signs = rep("=", K_j),
++     row.rhs   = a_j,
++     col.signs = rep("=", P),
++     col.rhs   = v_j,
++     integers  = seq_len(K_j * P)
++   )
++   matrix(as.integer(res$solution), K_j, P,
++          dimnames = list(names(active_k), names(v_j)))
++ }
+> 
+> feasible_table_prae <- function(j, A_raw, V_counts) {
++   active_k <- which(A_raw[j,] > 0)
++   a_j      <- as.integer(A_raw[j, active_k])
++   v_j      <- as.integer(V_counts[j,])
++   K_j      <- length(active_k)
++   P        <- length(v_j)
++   n_j      <- sum(a_j)
++ 
++   # PRAE: maximum entropy interior point
++   T0 <- matrix(0L, K_j, P)
++   for (p in seq_len(P)) {
++     raw     <- a_j * v_j[p] / n_j
++     T0[,p]  <- as.integer(round(raw))
++   }
++ 
++   res <- lp.transport(
++     cost.mat  = matrix(as.numeric(T0), nrow(T0), ncol(T0)),
++     row.signs = rep("=", length(a_j)),
++     row.rhs   = as.integer(a_j),
++     col.signs = rep("=", length(v_j)),
++     col.rhs   = as.integer(v_j),
++     integers  = seq_len(length(a_j) * length(v_j))
++ )
++ 
++   T0 <- matrix(as.integer(res$solution), length(a_j), length(v_j))
++ 
++   dimnames(T0) <- list(names(active_k), names(v_j))
++ 
++   # Verify
++   stopifnot(all(rowSums(T0) == a_j), all(colSums(T0) == v_j))
++   T0
++ }
+> 
+> sample_theta_burnside <- function(A_raw, V_counts,
++                                    n_chains    = 4L,
++                                    pp_batch    = 6L,
++                                    reps        = 10000L,
++                                    thin        = 10L,
++                                    burnin      = 1000L,
++                                    n_cores     = 24L,
++                                    seed        = NULL,   # integer seed for clusterSetRNGStream
++                                    tab0_list   = NULL,   # list[[j]][[ch]] of starting tables; NULL -> feasible_table_prae
++                                    so_path     = here::here("analysis/sa1/SamplingTables/burnside_contingency.so")) {
++ 
++   J      <- nrow(A_raw); K <- ncol(A_raw); P <- ncol(V_counts)
++   n_k    <- colSums(A_raw)
++   n_samp  <- as.integer((reps - burnin) / thin)
++   stopifnot(n_chains * pp_batch <= n_cores)
++ 
++   cat(sprintf(
++     "Burnside sampler: J=%d PPs, %d chains x %d samples\n  %d PPs/batch x %d chains = %d jobs/batch on %d cores\n",
++     J, n_chains, n_samp, pp_batch, n_chains, pp_batch * n_chains, n_cores
++   ))
++ 
++   # Socket cluster
++   cl <- parallel::makeCluster(n_cores)
++   parallel::clusterSetRNGStream(cl, iseed = seed)
++   on.exit(parallel::stopCluster(cl), add = TRUE)
++ 
++   parallel::clusterExport(
++     cl,
++     varlist = c("so_path", "feasible_table_random","feasible_table_prae",
++                 "A_raw", "V_counts",
++                 "reps", "thin", "burnin"),
++     envir = environment()
++   )
++   parallel::clusterEvalQ(cl, {
++     library(lpSolve)
++     dyn.load(so_path)
++     lumped_burnside_c <- function(T0, reps, thin, burnin) {
++       storage.mode(T0) <- "integer"
++       .Call("lumped_burnside_c", T0,
++             as.integer(reps), as.integer(thin), as.integer(burnin))
++     }
++   })
++ 
++   # Per-chain accumulator: list of n_chains integer arrays, each n_samp x K x P
++   # Chain ch, sample b, SA1 k, party p: N_kp_chains[[ch]][b, k, p]
++   # After accumulating over all J polling places, row b sums to n_k[k]
++   N_kp_chains <- replicate(n_chains,
++                    array(0L, c(n_samp, K, P)),
++                    simplify = FALSE)
++ 
++   # Final table state per (j, chain): used to resume chain in next batch
++   final_tabs <- vector("list", J)
++   for (j in seq_len(J)) final_tabs[[j]] <- vector("list", n_chains)
++ 
++   # Process PPs in batches of pp_batch
++   pp_active <- which(rowSums(A_raw) > 0)
++   batches   <- split(pp_active, ceiling(seq_along(pp_active) / pp_batch))
++ 
++   for (bi in seq_along(batches)) {
++ 
++     batch <- batches[[bi]]
++     t0    <- proc.time()["elapsed"]
++     cat(sprintf("  Batch %d/%d: PPs %s ... ",
++                 bi, length(batches), paste(batch, collapse = ",")))
++ 
++     # Flat job list: one entry per (j, chain) pair
++     jobs <- vector("list", length(batch) * n_chains)
++     ji   <- 1L
++     for (j in batch) {
++       for (ch in seq_len(n_chains)) {
++         tab0 <- if (is.null(tab0_list)) {
++           feasible_table_prae(j, A_raw, V_counts)
++         } else {
++           tab0_list[[j]][[ch]]
++         }
++         jobs[[ji]] <- list(j = j, ch = ch, tab0 = tab0)
++         ji <- ji + 1L
++       }
++     }
++ 
++     # Dispatch all pp_batch * n_chains jobs simultaneously -- all cores used
++     results <- parallel::parLapply(cl, jobs, function(job) {
++       arr <- lumped_burnside_c(job$tab0, reps = reps, thin = thin, burnin = burnin)
++       list(j = job$j, ch = job$ch, arr = arr)
++     })
++ 
++     # Accumulate into per-chain arrays; capture final table state per (j, ch)
++     for (res in results) {
++       j        <- res$j
++       ch       <- res$ch
++       samp_arr <- res$arr                     # n_samp x n_active x P
++       active_k <- which(A_raw[j, ] > 0)
++       for (ii in seq_along(active_k)) {
++         k <- active_k[ii]
++         N_kp_chains[[ch]][, k, ] <- N_kp_chains[[ch]][, k, ] +
++                                      samp_arr[, ii, ]
++       }
++       # last thinned table -> valid resume state for next batch
++       final_tabs[[j]][[ch]] <- samp_arr[dim(samp_arr)[1], , ]
++     }
++ 
++     elapsed <- proc.time()["elapsed"] - t0
++     cat(sprintf("done (%.1fs)\n", elapsed))
++   }
++ 
++   # Verify: every row of every chain should sum to n_k
++   discrepancies <- sapply(seq_len(n_chains), function(ch) {
++     rs <- rowSums(N_kp_chains[[ch]], dims = 2)    # n_samp x K
++     max(abs(sweep(rs, 2, n_k, "-")))
++   })
++   cat(sprintf("\nMax row-sum discrepancy by chain: %s\n",
++               paste(round(discrepancies, 4), collapse = ", ")))
++ 
++   # Normalise each chain to vote shares: theta_chains[[ch]][b, k, p]
++   theta_chains <- lapply(N_kp_chains, function(N) {
++     th <- sweep(N, 2, n_k, "/")
++     th[is.nan(th)] <- 0
++     dimnames(th) <- list(NULL, colnames(A_raw), colnames(V_counts))
++     th
++   })
++ 
++   # Pooled theta_k: rbind all chains along sample dimension [n_chains*n_samp, K, P]
++   theta_k <- do.call(function(...) abind::abind(..., along = 1), theta_chains)
++ 
++   list(
++     theta_k      = theta_k,          # pooled: (n_chains*n_samp) x K x P
++     theta_chains = theta_chains,     # per-chain list for Gelman-Rubin
++     N_kp_chains  = N_kp_chains,      # raw integer counts per chain
++     final_tabs   = final_tabs,       # list[[j]][[ch]]: last table, for chain resumption
++     n_samp       = n_samp,
++     n_chains     = n_chains
++   )
++ }
+> 
+> # -------------------------------------------------------
+> # Batching wrapper for sample_theta_burnside
+> # Runs the Burnside chain in sequential batches, resuming chain state between
+> # batches, and accumulates per-cell histograms so the full theta array never
+> # needs to exist beyond one batch at a time.
+> # -------------------------------------------------------
+> 
+> sample_burnside_batched <- function(
++     A_raw, V_counts,
++     n_batches       = 10L,
++     n_samp_per_batch = 1000L,  # thinned samples kept per batch
++     thin            = 10L,
++     burnin          = 1000L,   # applied to first batch only
++     n_chains        = 4L,
++     pp_batch        = 6L,
++     n_bins          = 1000L,
++     master_seed     = 1234L,
++     n_cores         = 24L,
++     so_path         = here::here("analysis/sa1/SamplingTables/burnside_contingency.so"),
++     out_dir         = NULL,          # if set, write one fst chunk per batch
++     save_parties    = NULL           # character vector of party names to save; NULL = all
++ ) {
++   K <- ncol(A_raw); P <- ncol(V_counts)
++ 
++   # seeds: one per batch
++   set.seed(master_seed)
++   batch_seeds <- sample.int(.Machine$integer.max, n_batches)
++ 
++   # histogram accumulators — O(n_bins * K * P), fixed regardless of n_batches
++   breaks   <- seq(0, 1, length.out = n_bins + 1L)
++   hist_acc <- array(0L,  dim = c(n_bins, K, P))
++   sum_acc  <- array(0.0, dim = c(K, P))
++   n_done   <- 0L
++ 
++   # fst chunk output setup
++   if (!is.null(out_dir)) {
++     dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
++     p_save <- if (is.null(save_parties)) colnames(V_counts) else save_parties
++     p_idx  <- match(p_save, colnames(V_counts))
++   }
++ 
++   # normalisation index (exclude INF category, normalise non-INF vote shares)
++   inf_idx <- which(colnames(V_counts) == "INF")
++   non_inf <- seq_len(P)
++   if (length(inf_idx)) non_inf <- non_inf[-inf_idx]
++ 
++   tab0_list <- NULL   # NULL -> feasible_table_prae on first batch
++ 
++   for (b in seq_len(n_batches)) {
++     cat(sprintf("\n=== Outer batch %d / %d ===\n", b, n_batches))
++ 
++     reps_b   <- if (b == 1L) burnin + n_samp_per_batch * thin else n_samp_per_batch * thin
++     burnin_b <- if (b == 1L) burnin else 0L
++ 
++     res <- sample_theta_burnside(
++       A_raw, V_counts,
++       n_chains  = n_chains,
++       pp_batch  = pp_batch,
++       reps      = reps_b,
++       thin      = thin,
++       burnin    = burnin_b,
++       n_cores   = n_cores,
++       seed      = batch_seeds[b],
++       tab0_list = tab0_list,
++       so_path   = so_path
++     )
++ 
++     theta <- res$theta_k   # (n_chains * n_samp_per_batch) x K x P
++ 
++     # normalise vote shares (exclude INF, re-scale non-INF to sum to 1)
++     rs <- rowSums(theta[, , non_inf, drop = FALSE], dims = 2)   # samples x K
++     theta[, , non_inf] <- theta[, , non_inf] /
++       array(rs, dim = c(dim(theta)[1:2], length(non_inf)))
++     theta[is.nan(theta)] <- 0
++ 
++     # accumulate
++     sum_acc <- sum_acc + apply(theta, c(2L, 3L), sum)
++     for (p in seq_len(P))
++       for (k in seq_len(K))
++         hist_acc[, k, p] <- hist_acc[, k, p] +
++           tabulate(findInterval(theta[, k, p], breaks,
++                                 rightmost.closed = TRUE),
++                    nbins = n_bins)
++ 
++     n_done    <- n_done + dim(theta)[1]
++     tab0_list <- res$final_tabs   # resume from last thinned table
++ 
++     # write raw theta draws to fst chunk (long format: one row per draw x SA1 x party)
++     if (!is.null(out_dir)) {
++       theta_sub <- theta[, , p_idx, drop = FALSE]   # n_draws x K x n_p
++       n_draws   <- dim(theta_sub)[1]                # n_chains * n_samp_per_batch
++       n_p       <- length(p_idx)
++       # cumulative per-chain iteration numbers (n_done already incremented)
++       per_chain_done <- n_done / n_chains
++       local_iter     <- rep(seq_len(n_samp_per_batch), times = n_chains)
++       global_iter    <- per_chain_done - n_samp_per_batch + local_iter
++       # as.vector() reads column-major: draw varies fastest, then k, then p
++       chunk_df <- data.frame(
++         chain = rep(rep(seq_len(n_chains), each = n_samp_per_batch), times = K * n_p),
++         iter  = rep(global_iter,                                      times = K * n_p),
++         SA1   = rep(rep(colnames(A_raw),   each = n_draws),           times = n_p),
++         party = rep(p_save,                each = n_draws * K),
++         theta = as.vector(theta_sub)
++       )
++       fst::write_fst(chunk_df,
++                      file.path(out_dir, sprintf("theta_uniform_%04d.fst", b)),
++                      compress = 50)
++       rm(chunk_df, theta_sub)
++     }
++ 
++     rm(res, theta); gc()
++ 
++     ## save to tmp as we go, so we have intermediate results even if we don't finish all batches
++     mean_arr <- sum_acc / n_done
++     #save(mean_arr, hist_acc, sum_acc, n_done, file = here("data/2025/wentworth/theta_k_burnside_tmp.RData"))
++   }
++ 
++   # recover quantiles from cumulative histograms
++   quant_from_hist <- function(counts, probs = c(0.025, 0.975)) {
++     cdf <- cumsum(counts); n <- cdf[n_bins]
++     vapply(probs, \(p) breaks[min(findInterval(p * n, cdf) + 1L, n_bins)],
++            numeric(1))
++   }
++ 
++   mean_arr <- sum_acc / n_done
++   lo_arr   <- array(NA_real_, c(K, P))
++   hi_arr   <- array(NA_real_, c(K, P))
++   for (p in seq_len(P))
++     for (k in seq_len(K)) {
++       q <- quant_from_hist(hist_acc[, k, p])
++       lo_arr[k, p] <- q[1]; hi_arr[k, p] <- q[2]
++   }
++ 
++   dn <- list(colnames(A_raw), colnames(V_counts))
++   dimnames(mean_arr) <- dimnames(lo_arr) <- dimnames(hi_arr) <- dn
++ 
++   list(mean = mean_arr, lo = lo_arr, hi = hi_arr,
++        n_total = n_done, hist = hist_acc)
++ }
+> 
+> # -------------------------------------------------------
+> 
+>   # Small test table
+>   T0 <- matrix(c(10L, 5L, 3L,
++                   2L,  8L, 6L,
++                   4L,  1L, 9L),
++                nrow = 3, ncol = 3, byrow = TRUE)
+> 
+>   cat("Starting table:\n"); print(T0)
+Starting table:
+     [,1] [,2] [,3]
+[1,]   10    5    3
+[2,]    2    8    6
+[3,]    4    1    9
+>   cat("Row sums:", rowSums(T0), "\n")
+Row sums: 18 16 14 
+>   cat("Col sums:", colSums(T0), "\n\n")
+Col sums: 16 14 18 
+
+> 
+>   # One step
+>   T1 <- lumped_burnside_step_c(T0)
+>   cat("After one step:\n"); print(T1)
+After one step:
+     [,1] [,2] [,3]
+[1,]   10    6    2
+[2,]    2    7    7
+[3,]    4    1    9
+>   cat("Row sums:", rowSums(T1), "-- should equal", rowSums(T0), "\n")
+Row sums: 18 16 14 -- should equal 18 16 14 
+>   cat("Col sums:", colSums(T1), "-- should equal", colSums(T0), "\n\n")
+Col sums: 16 14 18 -- should equal 16 14 18 
+
+> 
+>   T1 <- lumped_burnside_c(T0, reps = 1000L, thin = 10L, burnin = 100L)
+>   cat("Row sums:", rowSums(T1[dim(T1)[1],,]), "-- should equal", rowSums(T0), "\n")
+Row sums: 18 16 14 -- should equal 18 16 14 
+>   cat("Col sums:", colSums(T1[dim(T1)[1],,]), "-- should equal", colSums(T0), "\n\n")
+Col sums: 16 14 18 -- should equal 16 14 18 
+
+> 
+> 
+> # nchains <- 4
+> # thin <- 2
+> # total <- 10E3
+> # burnin <- 500
+> # reps <- burnin + (total*thin)/nchains
+> # result <- sample_theta_burnside(A_raw, V_counts,n_cores=24L,
+> #   n_chains = as.integer(nchains),
+> #   pp_batch = 6L,
+> #   reps = as.integer(reps),
+> #   thin = as.integer(thin),
+> #   burnin = as.integer(burnin))
+> 
+> result <- sample_burnside_batched(
++     A_raw, V_counts,
++     n_batches        = 100L,
++     n_samp_per_batch = 2500L,  # thinned samples kept per batch (x4 chains = 10,000/chunk)
++     thin             = 10L,
++     burnin           = 1000L,  # applied to first batch only
++     n_chains         = 4L,
++     pp_batch         = 6L,
++     n_bins           = 1000L,
++     master_seed      = 1234L,
++     n_cores          = 24L,
++     so_path          = here::here("analysis/sa1/SamplingTables/burnside_contingency.so"),
++     out_dir          = here::here("data/2025/wentworth/theta_chunks/uniform"),
++     save_parties     = c("Teal", "LP", "ALP", "GRN")  # omit INF/ON/IND to save space
++ ) 
+
+=== Outer batch 1 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (60.3s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (61.1s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (58.5s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.6s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (43.4s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (48.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.4s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.5s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (20.1s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.1s)
+  Batch 11/11: PPs 61,62,63 ... done (12.1s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 2 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.8s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.3s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (55.8s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 3 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.5s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.2s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (55.7s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.8s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.4s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 4 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.5s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.2s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (55.9s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.8s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.7s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 5 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.8s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.5s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (55.8s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.8s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 6 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.5s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.0s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.7s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.8s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.3s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.8s)
+  Batch 11/11: PPs 61,62,63 ... done (11.7s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 7 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (58.8s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.1s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.8s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 8 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.4s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 9 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.8s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.4s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 10 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.3s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.4s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.2s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 11 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 12 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.3s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 13 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.1s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.6s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 14 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.5s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.0s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.1s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 15 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.6s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.8s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 16 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.1s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.0s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.4s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.1s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 17 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 18 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.8s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 19 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.3s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.4s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 20 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.1s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.4s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 21 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.7s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.3s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 22 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.3s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.1s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 23 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.1s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 24 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.4s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 25 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.2s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.4s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.4s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.2s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.6s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 26 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.8s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.8s)
+  Batch 11/11: PPs 61,62,63 ... done (11.7s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 27 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.3s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.1s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.6s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 28 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.8s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.3s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.8s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.4s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.7s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 29 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.5s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.1s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.7s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.4s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.8s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 30 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.7s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 31 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.1s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.6s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.6s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.1s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.2s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.2s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.6s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.2s)
+  Batch 11/11: PPs 61,62,63 ... done (12.0s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 32 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.6s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.1s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.6s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 33 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.5s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.1s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 34 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.1s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 35 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.5s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 36 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.6s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.2s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 37 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.2s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.4s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 38 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.2s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.4s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.6s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.3s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 39 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.6s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.6s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 40 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.5s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 41 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.1s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.5s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.0s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 42 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 43 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 44 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.7s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.1s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 45 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.3s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.7s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 46 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.1s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 47 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.4s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.4s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 48 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.0s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.8s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.7s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.8s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 49 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.1s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.5s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.8s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.4s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 50 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.5s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 51 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.5s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.6s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.6s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.1s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 52 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.6s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.1s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.1s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.1s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.6s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 53 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.4s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 54 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.8s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.3s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 55 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.5s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.4s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.2s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.6s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 56 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.3s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.4s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.1s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 57 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.7s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 58 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (58.8s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.0s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.1s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.8s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.7s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 59 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.7s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.2s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.1s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.4s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 60 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.1s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.4s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 61 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.6s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 62 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.2s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 63 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.8s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 64 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.3s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.7s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.4s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.7s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 65 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.6s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.4s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.1s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.4s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 66 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 67 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 68 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.5s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.1s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 69 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.8s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.0s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.7s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.3s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 70 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.6s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.7s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 71 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.8s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.6s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.1s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 72 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.8s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.4s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 73 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.2s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 74 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.5s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.4s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.1s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.1s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 75 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.5s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.4s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.6s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 76 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.5s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.4s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.7s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 77 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.1s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 78 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.1s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.5s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.4s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.4s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 79 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.3s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.7s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.8s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.6s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.7s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 80 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.5s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.1s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 81 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.5s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.1s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.6s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.1s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 82 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (58.9s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.4s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.1s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 83 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.1s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.5s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.2s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.7s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.1s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 84 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.3s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.6s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 85 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (55.9s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 86 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.5s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.0s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.1s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.6s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 87 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.4s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 88 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.3s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.4s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.1s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.8s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.1s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 89 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.7s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.2s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (55.7s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.4s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.7s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.4s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 90 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.2s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 91 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.0s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.4s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.2s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.4s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.1s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 92 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.2s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.3s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 93 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.6s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.4s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 94 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (58.0s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.6s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (18.9s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.3s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.6s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 95 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.5s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.4s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.0s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.0s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.1s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.6s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 96 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.5s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.3s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (55.8s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.4s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.2s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.9s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 97 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.7s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.3s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (56.1s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.9s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 98 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.9s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.2s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (55.9s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.7s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (21.9s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.1s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 99 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.5s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.2s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (55.9s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.2s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (42.0s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (47.0s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.1s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.0s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (15.8s)
+  Batch 11/11: PPs 61,62,63 ... done (11.8s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+
+=== Outer batch 100 / 100 ===
+Burnside sampler: J=63 PPs, 4 chains x 2500 samples
+  6 PPs/batch x 4 chains = 24 jobs/batch on 24 cores
+  Batch 1/11: PPs 1,2,3,4,5,6 ... done (57.3s)
+  Batch 2/11: PPs 7,8,9,10,11,12 ... done (59.0s)
+  Batch 3/11: PPs 13,14,15,16,17,18 ... done (55.8s)
+  Batch 4/11: PPs 19,20,21,22,23,24 ... done (18.3s)
+  Batch 5/11: PPs 25,26,27,28,29,30 ... done (41.9s)
+  Batch 6/11: PPs 31,32,33,34,35,36 ... done (46.8s)
+  Batch 7/11: PPs 37,38,39,40,41,42 ... done (22.2s)
+  Batch 8/11: PPs 43,44,45,46,47,48 ... done (19.1s)
+  Batch 9/11: PPs 49,50,51,52,53,54 ... done (19.5s)
+  Batch 10/11: PPs 55,56,57,58,59,60 ... done (16.0s)
+  Batch 11/11: PPs 61,62,63 ... done (11.9s)
+
+Max row-sum discrepancy by chain: 0, 0, 0, 0
+>   
+> #save(result,file=here("data/2025/wentworth/theta_k_burnside.RData"))
+> 
+> q()
+> proc.time()
+     user    system   elapsed 
+ 9628.267  2331.240 37242.354 

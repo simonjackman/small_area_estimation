@@ -11,3 +11,6 @@ analysis/backtesting*
 analysis/gan
 analysis/harmonisation
 code
+.positai
+
+**/*.quarto_ipynb

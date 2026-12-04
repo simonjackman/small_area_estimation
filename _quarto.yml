@@ -7,6 +7,7 @@ website:
   google-analytics: 'G-DD0XG6JZDH'
 author:
   - name: "Simon Jackman"
+    title: "Honorary Professor"
     affiliation: "University of Sydney"
     email: "simonjackman@icloud.com"
     orcid: 0000-0001-7421-4034
@@ -17,9 +18,12 @@ toc: true
 format:
   html:
     theme: cosmo
-    css: css/source_code_pro.css
+    css: 
+      - css/source_code_pro.css
+      ##- css/appendix.css
     toc: true
     number-sections: true
+    appendix-style: default
     fig-width: 8.25
     fig-height: 6.5
     echo: true
@@ -35,6 +39,9 @@ format:
     emded-resources: true
     include-in-header:
       - file: js/external_load.js
+    ##include-after-body:
+    ##  - file: js/accent-hack.js
+    ##  - file: js/appendix-toc.html
 tbl-cap-location: bottom
 crossref:
   tbl-title: Table

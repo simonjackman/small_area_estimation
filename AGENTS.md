@@ -1,0 +1,355 @@
+# Small Area Estimation — Wentworth Division
+
+## Project overview
+
+SA1-level vote share estimation for the Wentworth federal electorate (NSW, Australia)
+using a Monte Carlo EM (MCEM) algorithm with a multivariate random forest (MRF) M-step,
+plus a family of Stan hierarchical models (scalar and multivariate) for proper posterior
+credible intervals.
+
+---
+
+## Model architecture
+
+Three-level hierarchical multinomial in log-odds / softmax parameterisation:
+
+```
+Level 1 (SA1 regression):
+  eta_k   = g(X_k) + epsilon_k,   epsilon_k ~ N(0, Sigma)
+  theta_k = softmax([eta_k, 0])
+
+Level 2 (cell-level, polling place within SA1):
+  eta_jk   = eta_k + delta_{v(j)} + xi_jk,  xi_jk ~ N(0, Omega)
+  theta_jk = softmax([eta_jk, 0])
+
+Level 3 (counts + additivity constraint):
+  y_jk ~ Multinomial(theta_jk, n_jk)
+  sum_k y_jkp = V_jp   (hard column margin — observed party totals per booth)
+  sum_p y_jkp = n_jk   (hard row margin — observed SA1 turnout per booth)
+```
+
+**Index notation:** k = SA1s (433), j = booths/polling places (63), p = parties (7)
+
+**Parties (P=7):** IND, GRN, ON, LP, ALP, Teal, + informal/spoiled (reference category)
+Log-odds are P-1 = 6 dimensional, defined relative to informal.
+
+**Parameters:**
+- `g(X_k)` — MRF (or GAM) fitted mean at SA1 level
+- `Sigma` — (P-1)×(P-1) SA1-level residual covariance
+- `Delta` — (P-1)×n_venue_types venue-type offsets (ordinary = reference, zero)
+- `Omega` — (P-1)×(P-1) cell-level (within-booth) noise covariance
+
+**Venue types (4):** ordinary=1 (reference), ppvc=2, postal=3, absent=4
+
+---
+
+## Key data files
+
+| Object | File | Description |
+|--------|------|-------------|
+| `A_raw` | `data/t_wentworth_mat_adjusted.RData` | 63×433 PRAE allocation matrix (booth × SA1); dense — median 128 active SA1s per booth; postal/pre-poll/absent cover 420–430 SA1s; 10,012 active (j,k) pairs of 27,279 total |
+| `V_counts` | same RData | 63×7 observed vote counts by booth × party |
+| `covars` | `common_data/Census/2021/SA1/sa1_all_covariates.fst` | Full SA1 covariate table (61849 rows, 51 cols) |
+| `sa1_covariates` | `common_data/Census/2021/SA1/sa1_covariates_imputed.RData` | Imputed covariates for jewish/professional/noreligion |
+| `sa1_indigenous_cov` | `common_data/Census/2021/SA1/SA1_INGP.csv` | SA1 indigenous population share (skip=10, slice(-1)) |
+| `sa1_sf` | (in session) | sf object, 433 rows, SA1 code column is `SA1` (not `SA1_CODE21`) |
+
+---
+
+## Selected covariates
+
+**4-predictor reduced model** (dropped sa1_no_religion, sa1_lanp):
+
+```r
+Z_with_intercept <- cbind(1,
+  scale(tmp[, c("sa1_jewish", "sa1_professional",
+                "Median_age_persons_G02", "sa1_indigenous")]))
+```
+
+Rationale:
+- `sa1_jewish` + `sa1_no_religion` form a suppressor pair (r = −0.792); dropping `sa1_no_religion` improves generalisation
+- `sa1_lanp` near-zero importance across all parties
+- Reduced model CV WMSE = 0.04318 vs full model 0.04335
+- `X_cov <- Z_with_intercept[, -1]` for Stan models (drop intercept column)
+
+---
+
+## Key R scripts
+
+| File | Purpose |
+|------|---------|
+| `analysis/sa1/sa1.qmd` | Main analysis Quarto document |
+| `analysis/sa1/mcem/mcem_sa1.R` | Main MCEM loop, E-step, M-step, `mcem_uncertainty()` |
+| `analysis/sa1/mcem/fit_rf_mstep.R` | MRF M-step: `fit_rf_mstep()` — Multivar() joint fit across P-1 log-odds, k-fold CV grid search |
+| `analysis/sa1/mcem/saem_sa1.R` | SAEM variant (decaying step-size SAEM) |
+| `analysis/sa1/SamplingTables/burnside_contingency.R` | Burnside constrained table sampler (compiled .so) |
+| `analysis/sa1/sa1_model_mrf.stan` | Full multivariate Stan model — sparse active-pair indexing, MRF empirical Bayes prior, non-centred Eta_k, direct multinomial likelihood |
+| `analysis/sa1/sa1_model_mrf.R` | Data prep and fitting for sa1_model_mrf.stan |
+| `analysis/sa1/teal_model.stan` | Scalar Stan model for Teal only — logit-normal Level 1/2, Binomial Level 3 |
+| `analysis/sa1/teal_model.R` | Data prep, fitting, init, extract, and `plot_pp_check()` for teal models |
+| `analysis/sa1/teal_model_gp.stan` | Teal model with additive HSGP prediction surface (4 × M=10 basis functions) |
+| `analysis/sa1/mv_model.stan` | Multivariate Stan model (linear surface) — generalises teal_model.stan to all P parties |
+| `analysis/sa1/mv_model_gp.stan` | Multivariate Stan model (additive HSGP surface) — shared rho_gp[D] across parties |
+| `analysis/sa1/mv_model.R` | Data prep, init helpers, fit/diagnostics/extract/pp_check for mv_model.stan and mv_model_gp.stan |
+| `analysis/sa1/mv_model_nocov.stan` | Multivariate Stan model with no SA1 covariates — global intercept `mu` only, SA1 random effects |
+| `analysis/sa1/mv_model_fe.stan` | Multivariate Stan model with η_k as fixed effects — no cross-SA1 shrinkage, no Sigma |
+| `analysis/sa1/map_sa1.R` | Joint MAP optimisation over η_k, η_{jk}, δ (~62,700 params, L-BFGS-B, analytical gradients) |
+| `analysis/sa1/dem_sa1.R` | Deterministic EM: closed-form η_k update, booth-parallel MAP for η_{jk}, closed-form M-step |
+
+---
+
+## Compiled shared library (initialisation only)
+
+```r
+so_path <- here("analysis/sa1/SamplingTables/burnside_contingency.so")
+dyn.load(so_path)
+```
+
+Must be loaded on every worker in a socket cluster:
+```r
+parallel::clusterExport(cl, "so_path")
+parallel::clusterEvalQ(cl, dyn.load(so_path))
+```
+
+The Burnside constrained table sampler is used **only during initialisation** of the MCEM
+(to get starting values for η_k from the data). The body of the MCEM E-step uses IPF,
+not Burnside draws.
+
+---
+
+## MRF hyperparameters (calibrated on test data)
+
+| Parameter | Value | Notes |
+|-----------|-------|-------|
+| `mtry` | 2 | CV-optimal; low due to small Q=4 |
+| `nodesize` | 20 | Interior optimum; prevents overfitting at K=433 |
+| `nsplit` | 0 | Exhaustive splits always win for K=433; fixed, not searched |
+| `ntree` | 500 | Final fit; 200 for CV folds |
+| `k_folds` | 5 | |
+
+`nsplit=0` (exhaustive splits) is optimal at K=433 — random split approximations only help for large N.
+Grid search is now `mtry × nodesize` only (nsplit fixed at 0 in `fit_rf_mstep.R` defaults).
+
+---
+
+## Parallelisation
+
+```r
+# E-step cluster (Burnside sampler)
+cl <- parallel::makeCluster(24L)
+
+# MRF M-step cluster (randomForestSRC)
+cl_rf <- parallel::makeCluster(24L)
+parallel::clusterEvalQ(cl_rf, library(randomForestSRC))
+```
+
+- macOS CRAN rfsrc lacks OpenMP; nthread is silently ignored — socket cluster is the effective parallel path
+- Grid search: one config per worker, `nthread=1` per worker to avoid OpenMP contention
+- Sequential fallback (no cl): `nthread = n_cores` per rfsrc call
+
+---
+
+## Running MCEM with MRF M-step
+
+```r
+fit <- mcem_sa1(
+  A_raw         = A_raw,
+  V_counts      = V_counts,
+  Z             = Z_with_intercept,
+  venue_type    = venue_type,
+  n_venue_types = length(unique(venue_type)),
+  M_schedule    = c(rep(5L, 200), rep(20L, 300), rep(100L, 400), rep(200L, 500)),
+  n_cores       = 24L,
+  use_mrf       = TRUE,
+  rf_cl         = cl_rf,
+  rf_params     = list(mtry_vals     = 2L,
+                       nodesize_vals = 20L,
+                       nsplit_vals   = 0L,
+                       ntree         = 500L),
+  plot          = TRUE
+)
+```
+
+---
+
+## MCEM uncertainty quantification
+
+**Three uncertainty sources for θ_k** (in decreasing typical magnitude):
+
+1. **SA1-level shrinkage** — how well demographics + data pin down SA1 k's mean; η_k ~ N(η̂_k, Σ)
+2. **Parameter estimation** — uncertainty in the fitted surface, Δ, and covariance components
+3. **Constraint / imputation** — spread of feasible tables given booth margins (Burnside)
+
+**Two implementations in `mcem_uncertainty()`** (unified entry point, `level` arg):
+
+```r
+# Option A: sources (1)+(3) — cheap, fixes the main bug
+unc <- mcem_uncertainty(fit, A_raw, V_counts, Z, venue_type, n_venue_types,
+                        level = "shrinkage", n_rep = 200L, cl = cl, so_path = so_path)
+
+# Option B: sources (1)+(2)+(3) — gold standard, expensive
+unc <- mcem_uncertainty(fit, A_raw, V_counts, Z, venue_type, n_venue_types,
+                        level = "bootstrap", n_rep = 200L,
+                        mcem_args = list(M_schedule = c(rep(10L,10), rep(50L,10), rep(200L,15)),
+                                         n_cores = 24L))
+```
+
+**Key design decisions:**
+- `mcem_uncertainty_shrinkage()`: each replicate draws η_k ~ N(η̂_k, Σ) (source 1) then runs ONE E-step (M=1) to re-impute latent tables (source 3). M=1 is deliberate — averaging M draws would shrink the imputation variability by √M.
+- `mcem_uncertainty_bootstrap()`: simulates a complete synthetic dataset via `simulate_dataset()` (draw η_k, η_{jk}, then multinomial counts) then refits the full MCEM. Embarrassingly parallel across replicates.
+- **The bug fixed**: naive MI held parameters fixed and varied only E-step draws — missing source (1), the dominant term for poorly-identified SA1s (those covered only by large postal/absent booths).
+- Output: `list(draws, theta_mean, theta_sd, theta_lo, theta_hi)` via `pool_ci()`, using 2.5%/97.5% quantiles.
+
+---
+
+## Stan models
+
+### sa1_model_mrf.stan (full multivariate — MRF empirical Bayes prior)
+
+- **Prior:** MRF fitted values `fit$Eta_k` passed as `Eta_prior` (fixed data — empirical Bayes prior mean)
+- **Parameterisation:** Non-centred `z_k ~ N(0,I)`, `Eta_k = Eta_prior + L_full * z_k`
+- **Likelihood:** Direct multinomial — `pi_j = sum_k w_{jk} * softmax(Eta_k + delta_v)`, `V_j ~ multinomial(pi_j)`. No outer products.
+- **Sparse indexing:** 10,012 active (j,k) pairs only; `w_jk`, `v_n` precomputed in `transformed data`
+- **Warm start:** `make_mrf_stan_init()` decomposes `fit$sigma` into L_Sigma + sigma_tau; z_k = 0
+
+### teal_model.stan (scalar Teal only — linear surface)
+
+Non-centred Level 1/2, Binomial Level 3. ~10,450 parameters.
+
+**Fitted results (teal_fit in session):**
+- omega ≈ 1.57 logit (large — absorbs within-booth heterogeneity)
+- Venue offsets: PPVC ≈ 0, postal −0.35, absent −0.85 logit
+- y_rep SD ≈ 6 votes, 100% coverage
+
+### teal_model_gp.stan (scalar Teal — additive HSGP)
+
+Additive GP: `intercept + f1(x1) + ... + f4(x4)`. Matern 3/2, M=10 basis per covariate.
+Warm-start: `make_teal_gp_stan_init(stan_data_gp, teal_fit_linear = teal_fit)`.
+
+### mv_model.stan (multivariate linear — all parties)
+
+~62,766 parameters. Level 1: `Eta_k ~ multi_normal(X * Beta, Sigma)`.
+
+```r
+stan_data <- prepare_mv_stan_data(A_raw, V_counts, Z_with_intercept, venue_type)
+init_fn   <- make_mv_stan_init(stan_data, mcem_fit = fit)
+mv_fit    <- fit_mv_linear(stan_data, init = init_fn)
+```
+
+### mv_model_gp.stan (multivariate additive HSGP)
+
+Shared length-scales `rho_gp[D]` across parties; party-specific amplitudes `alpha_gp[D, P-1]`.
+
+```r
+stan_data_gp <- prepare_mv_gp_stan_data(A_raw, V_counts, X_cov, venue_type)
+mv_gp_fit    <- fit_mv_gp(stan_data_gp, init = make_mv_gp_stan_init(stan_data_gp, mv_linear_fit = mv_fit))
+```
+
+### mv_model_nocov.stan (multivariate — no covariates)
+
+Drops `X`, `Beta`; replaces with global intercept `mu` (P-1 vector). SA1 random effects (Sigma) still present.
+Data: remove `X`, `Q`, `sigma_beta`, `sigma_Sigma`; add `sigma_mu = 2.0`.
+
+### mv_model_fe.stan (multivariate — fixed effects)
+
+Drops the entire Level 1 random-effects structure (mu, z_k, L_Sigma, sigma_tau). `Eta_k` declared directly as K×(P-1) free parameters with `to_vector(Eta_k) ~ normal(0, sigma_eta)`.
+
+**Identification geometry finding (from fitting fe_fit):**
+- Median 90% CI width on Teal = 73.8 pp — nearly the full range. Fixed effects posterior is essentially the σ_eta=2.0 prior for most SA1s.
+- Best-identified SA1s (max booth weight ~15–25%): CI width still ~50 pp.
+- **Conclusion:** cross-SA1 shrinkage (Sigma) does essentially all identification work. Raw booth-allocation data cannot meaningfully distinguish individual SA1 vote shares without pooling.
+
+Data:
+```r
+stan_data_fe <- stan_data_mv[c("J","K","P","N_active","n_venue_types",
+                                "active_j","active_k","A_jk","V","n_j",
+                                "venue_type","n_k","sigma_Omega","sigma_delta")]
+stan_data_fe$sigma_eta <- 2.0
+```
+
+---
+
+## Joint MAP optimisation (`map_sa1.R`)
+
+Treats η_k, η_{jk}, δ as ~62,700 free parameters with Gaussian regularisation; Σ and Ω fixed from MCEM.
+Objective: multinomial log-lik + Level 2 Gaussian prior + Level 1 Gaussian prior (MRF prior mean).
+All gradients vectorised via `rowsum()`. Caching closure so fn/gr share one evaluation per L-BFGS step.
+
+```r
+map_data <- prepare_map_data(A_raw, V_counts, fit$Eta_k, venue_type)
+map_fit  <- fit_map_sa1(map_data, Sigma = fit$sigma, Omega = fit$omega, Delta_init = fit$Delta)
+est      <- extract_map_estimates(map_fit)
+```
+
+Gradient verification: `check_map_gradient(map_data, fit$sigma, fit$omega)` — max abs error should be < 1e-4.
+
+---
+
+## Deterministic EM (`dem_sa1.R`)
+
+Replaces stochastic Burnside E-step with two analytical updates. Faster than MCEM; no sampler; loses hard margin constraint.
+
+**E-step (1) — closed-form η_k update:**
+$$\hat\eta_k = (\Sigma^{-1} + n_k^\text{act}\,\Omega^{-1})^{-1}[\Sigma^{-1} g(X_k) + \Omega^{-1} S_k]$$
+where $S_k = \sum_{n: k(n)=k}(\eta_{jk}^{(n)} - \delta_{v(n)})$. Precision matrices precomputed per unique $n_k^\text{act}$.
+
+**E-step (2) — booth-parallel MAP for η_{jk}:** Booths are independent given fixed η_k. J=63 small L-BFGS-B problems, optionally dispatched via `parLapply`.
+
+**M-step (closed form):** Δ_v = column mean of (η_{jk} − η_k[k(n)]) per venue; Ω = `crossprod(resid_n)/N_active`; Σ = `cov.wt(η_k − g(X_k), wt=n_k, method="ML")$cov`. Optional MRF re-fit via `update_mrf = TRUE`.
+
+```r
+dem_data <- prepare_dem_data(A_raw, V_counts, fit$Eta_k, venue_type)
+dem_fit  <- dem_sa1(dem_data, Sigma_init = fit$sigma, Omega_init = fit$omega,
+                    Delta_init = fit$Delta, max_iter = 50L)
+est      <- extract_dem_estimates(dem_fit)
+plot_dem_history(dem_fit)
+```
+
+---
+
+## IPF E-step justification (sa1.qmd §IPF step, ~line 2782)
+
+**Proposition (Ireland & Kullback 1968):** Fix booth j. The table M* minimising the
+I-divergence from the seed π_{kp} = n_{jk}·θ_{jkp} subject to the observed margins
+(row sums n_{jk}, column sums V_{jp}) is unique, obtained by IPF, and coincides with the
+conditional expectation E[y_{jk} | θ_{jk}, V_{j·}, n_{j·}].
+
+Key points:
+- **I-projection ≠ Euclidean projection.** Cell counts are multinomial, so the correct
+  projection is the I-divergence minimiser — not the squared-distance minimiser
+  (which would be the Gaussian conditional mean). IPF computes the right one.
+- **Csiszár (1975):** the I-projection onto a convex constraint set satisfies a
+  Pythagorean identity w.r.t. KL divergence, analogous to Euclidean projection.
+- **BAN property:** the IPF estimates are best asymptotically normal.
+- **Implication for MCEM vs DEM:** both use IPF to compute the conditional mean as the
+  E-step sufficient statistic. The Burnside sampler is used only in initialisation, not
+  in the EM body. The DEM differs from MCEM in its η_k and η_{jk} update equations,
+  not in how the cell-count conditional expectation is computed.
+
+References: Deming & Stephan (1940) — IPF algorithm; Ireland & Kullback (1968) —
+I-projection, existence, uniqueness, convergence, BAN; Csiszár (1975) — geometric theory.
+
+---
+
+## Key model decisions and findings
+
+- **Dense PRAE allocation** makes Stan HMC prohibitive in the naive formulation; MCEM is the right approach for the full multivariate model
+- **MRF advantages over GAM:** trees plateau at leaf means (no boundary extrapolation); emergent smoothness from ensemble averaging; cleaner Sigma estimates
+- **PRAE flat baseline:** `B_mat %*% Y` where `B_mat = t(sweep(A_raw, 2, n_k, "/"))` — maximum-entropy ecological inference baseline
+- **Diaconis-Howes tight-smooth result:** g(θ_{kp}|X_k) is identified entirely by between-booth variation; covariate estimates are robust despite within-booth allocation uncertainty
+- **Three-way identification tension:** Sigma, Delta, and g(X_k) GOF all compete for the same variation
+- **Fixed effects identification geometry:** 90% CI widths average 73.8 pp (Teal) without shrinkage — Sigma does essentially all the identification work; raw booth-allocation data barely constrains individual SA1s
+- **initialiseEta** accumulates raw Burnside cell counts across booths before converting to log-odds (avoids nonlinear averaging error)
+- **Venue effects (Teal scalar model):** absent −0.85 logit, postal −0.35, PPVC ≈ 0
+- **MRF vs Stan/GP scatter:** divergence is likelihood-driven (full multinomial vs scalar Binomial), not model-structure driven; linear vs GP Stan scatter is tight on the diagonal
+- **sa1_model_mrf.stan double-use-of-data:** MCEM fitting used V_counts, V_counts re-enters as likelihood — CIs slightly too tight; impact modest given diffuse per-SA1 signal
+
+---
+
+## Output
+
+```r
+save(fit, file = here("analysis/sa1/mcem/mcem_fit.RData"))
+```
+
+`fit` contains: `Theta_k` (433×7), `Eta_k` (433×6), `Delta` (6×4), `sigma` (6×6), `omega` (6×6), `y_kp`, `history`

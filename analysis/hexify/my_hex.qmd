@@ -1,0 +1,735 @@
+---
+title: "hexify"
+---
+
+Given centroids of geographic regions, represent the regions as hexagons, packed from the "inside out".
+
+Example is Australia's postcodes (deleting "virtual" postcodes that do not map to a geography).
+
+```{r}
+library(tidyverse)
+library(here)
+library(sf)
+poa_shp <- st_read(here("common_data/Census/2021/POA/geo/POA_2021_AUST_GDA2020_SHP"))
+poa_shp <- poa_shp %>% filter(AREASQKM21 > 0) 
+coords <- st_centroid(poa_shp) %>% st_coordinates()
+pnames <- poa_shp$POA_NAME21
+```
+
+```{ojs}
+import {Legend, Swatches} from "@d3/color-legend"
+```
+
+
+# Procedure
+
+- pre-populating a honeycomb, hexagonal-ready grid
+- find the nearest empty grid point to that point
+- break ties with closest compass heading from designated "center" (usually GPO of a state)
+
+```{r}
+create_grid <- function(n){
+  x <- seq(from = -4*n, to = 4*n, by = 2)
+  
+  grid <- expand_grid(
+    x = x,
+    y = x
+  ) %>%
+    mutate(j = match(y,sort(unique(y)))) %>% 
+    mutate(x = if_else(j %% 2 == 0, x - 1, x))
+  return(grid)
+}
+
+g <- create_grid(n = 50) %>%
+  mutate(
+    x = as.integer(x),
+    y = as.integer(y)
+    )  
+```
+
+Distances of grid points to grid origin:
+```{r}
+g <- g %>% 
+  mutate(
+    d = sqrt(x^2 + y^2)
+  )
+```
+
+Bearings of grid points to grid origin:
+```{r}
+bearing_raw <- function(x1 = 0, y1 = 0, x2, y2){
+  dx <- x2 - x1
+  dy <- y2 - y1
+  
+  angle_rad <- atan2(dy, dx)
+  angle_deg <- angle_rad * (180 / pi)
+  
+  # Convert angle to range [0, 360)
+  heading <- (90 - angle_deg) %% 360
+  
+  return(heading)
+}
+```
+
+Function to make `grid`
+
+```{r}
+make_grid <- function(n=50,size=1){
+  x <- seq(from = 0, length = 2*n, by = sqrt(3)*size)
+  y <- seq(from = 0, length = 2*n, by = 3/2*size)
+  x <- c(-rev(x[x != 0]), x)
+  y <- c(-rev(y[y != 0]), y)
+  
+  grid <- expand_grid(
+    x = x,
+    y = x
+  ) %>%
+    mutate(i = match(y,sort(unique(y))),
+           j = match(x,sort(unique(x)))) %>% 
+    mutate(x = if_else(i %% 2 == 1, x + sqrt(3)/size/2, x)) %>%
+    mutate(
+      d = sqrt(x^2 + y^2)
+      ) %>% 
+  rowwise() %>% 
+  mutate(
+    bearing_ = bearing_raw(x2 = x, y2 = y)
+  ) %>% 
+  ungroup()
+  
+  return(grid)
+}
+```
+
+## Make grid
+```{r}
+g <- make_grid(n=2)
+```
+
+## Distance functions
+
+Great circle distances between points:
+```{r}
+getDistance <- function(lat1, lon1, lat2, lon2) {
+  require(sf)
+  x <- st_sfc(st_point(c(lon1, lat1)), st_point(c(lon2, lat2)))
+  st_crs(x) <- 7844
+  d <- st_distance(x)
+  d <- as.matrix(d)
+  d <- as.numeric(d[1,2])
+  return(d)
+}
+
+getDistance_simple <- function(lat1, lon1, lat2, lon2) {
+  require(geosphere)
+  d <- distVincentyEllipsoid(p1 = c(lon1, lat1), p2 = cbind(lon2, lat2),
+                             a = 6378137,
+                             b = 6356752.3141,
+                             f = 1/298.257222101)
+  return(d)
+}
+```
+
+A function to compute `bearing` of actual points from geographic centre/ref point:
+```{r}
+radians <- function(deg) return(deg*pi/180)
+
+degrees <- function(x) x * (180 / pi)
+
+bearing <- function(lat1, lng1, lat2, lng2){
+  lat1 <- radians(lat1) 
+  lat2 <- radians(lat2)
+  dLon <- radians(lng2 - lng1)
+  y = sin(dLon) * cos(lat2)
+  x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(dLon)
+  brng = degrees(atan2(y, x))
+  (brng + 360) %% 360
+}
+```
+
+## Coordinates of postcode centroids
+
+```{r}
+coords <- coords %>%
+  as_tibble() %>% 
+  mutate(
+    postcode = pnames,
+    area = poa_shp %>% pull(AREASQKM21) %>% as.numeric()
+    ) %>% 
+  mutate(
+    postcode = as.numeric(postcode),
+    state = case_when(
+      postcode < 1000 ~ "NT", 
+      postcode >= 2600 & postcode <= 2620 ~ "ACT",
+      postcode >= 2900 & postcode < 3000 ~ "ACT",
+      postcode >= 2000 & postcode < 3000 ~ "NSW",
+      postcode >= 3000 & postcode < 4000 ~ "VIC",
+      postcode >= 4000 & postcode < 5000 ~ "QLD",
+      postcode >= 5000 & postcode < 6000 ~ "SA",
+      postcode >= 6000 & postcode < 7000 ~ "WA",
+      postcode >= 7000 & postcode < 8000 ~ "TAS",
+      postcode >= 8000 & postcode < 9000 ~ "NT",
+      TRUE ~ "Other"),
+    state_indx = case_when(
+      state == "ACT" ~ 0,
+      state == "NSW" ~ 1,
+      state == "VIC" ~ 1,
+      state == "QLD" ~ 2,
+      state == "SA" ~ 3,
+      state == "NT" ~ 4,
+      state == "WA" ~ 5
+    )
+  )
+```
+
+## Demo data
+To get started, put Canberra 2600 as our centre and compute `d` distances and `bearing_` from it.
+
+```{r}
+#| label: initial_coords_setup
+
+x0 <- coords %>% filter(postcode == 2600) %>% pull(X)
+y0 <- coords %>% filter(postcode == 2600) %>% pull(Y)
+
+coords <- coords %>% 
+  #rowwise() %>% 
+  mutate(
+    bearing_ = bearing(lng2 = X, lat2 = Y, lng1 = x0, lat1 = y0),
+    d = getDistance_simple(
+      lat1 = y0,
+      lon1 = x0,
+      lat2 = Y,
+      lon2 = X)
+  ) %>% 
+  #ungroup() %>% 
+  arrange(state_indx,d)
+```
+
+Seed with the starting point, the reference point at the origin.
+
+```{r}
+hex_out <- tibble(
+  i = 1,
+  indx = 1,
+  postcode = coords$postcode[1],
+  x_orig = coords[1,"X"],
+  y_orig = coords[1,"Y"],
+  bearing = NA,
+  d = 0,
+  x = 0,
+  y = 0
+)
+```
+
+
+`gcand`: set of $n$ closest empty points, `anti_join` with `hex_out` to get the set of empty points.
+```{r}
+g_cand <- g %>%
+  anti_join(
+    hex_out,
+    by = c("x" = "x", "y" = "y")
+    ) %>%
+  slice_min(d, n = 25)
+```
+
+## bearingDiff
+
+`bearingDiff`: function to compute differences between compass headings.  A bit tricky with mod 360 degrees etc.
+```{r}
+
+bearingDiff <- function(a,b){
+  Diff <- b - a
+  absDiff <- abs(Diff)
+  if (absDiff <= 180) {
+    if (absDiff == 180) {
+      return(absDiff)
+    } else {
+      return(Diff)
+    }
+  } else if (b > a) {
+    return(absDiff - 360)
+  } else {
+    return(360 - absDiff)
+  }
+}
+```
+
+## nearest free point to target bearing
+```{r}
+nearest_free_point <- function(g_cand,theBearing){
+  #theBearing_ <- 90 - theBearing_ 
+  #theBearing_ <- case_when(
+  #  theBearing_ < 0 ~ 360 - theBearing_,
+  #  TRUE ~ theBearing_
+  #)
+
+  lambda <- 0
+  
+  g_out <- g_cand %>%
+    #mutate(
+    #  d2 = case_when(
+    #    m == 0 ~ abs(x),
+    #    is.infinite(m) ~ abs(y),
+    #    .default = abs(m*x - y)/sqrt(1 + (m^2))
+    #    )
+    #  ) %>% 
+    #mutate(d_total = d + lambda*d2) %>% 
+    slice_min(d,n = 2500)
+    
+    if ( nrow(g_out) > 1 ) {
+      flag <- TRUE
+      minAngle <- 12.5
+      g_out <- g_out %>%
+        rowwise() %>% 
+        mutate(
+          bd = abs(bearingDiff(theBearing,bearing_))
+        ) %>%
+        ungroup()
+      
+      while (flag) {
+        tmp <- g_out %>% filter(bd < minAngle)
+        if ( nrow(tmp) == 0 ) {
+          minAngle <- minAngle + 1
+        } else {
+          flag <- FALSE
+          g_out <- tmp %>% arrange(d,bd) %>% slice_head(n = 1)
+        }
+      }
+    }
+  return(g_out)
+  }
+```
+
+Do this inside a function that we can call recursively or in a loop.   
+```{r}
+#| eval: false
+update_hex_out <- function(thePoint,i) {
+  g_cand <- g %>%
+    anti_join(hex_out, by = c("x" = "x", "y" = "y")) %>% 
+    mutate(x = as.integer(x), y = as.integer(y))
+  
+  pc <- as.numeric(thePoint$postcode)
+   
+  #if (thePoint$state == "WA" & pc < 6600 ){
+  #  d_lim <- hex_out %>%
+  #    filter(state == "SA" | state == "NT") %>% 
+  #    slice_max(d) %>% 
+  #    pull(d)
+    ##print(d_lim)
+  #  g_cand <- g_cand %>% 
+  #    filter(d > d_lim)
+  #}
+  
+  adelaide <- pc > 5000 & pc < 5175
+  act <- pc >= 2600 & pc <= 2620 | pc >= 2900 & pc < 2920
+  wa_bits <- pc %in% c(
+    6346,6447,
+    6369,6422,6424,6426,6429,6450,6443,6448,
+    6431,6434,6437,6452,
+                       6712,6714,6721,6760,6707,6710,6716,
+                       6722,6725,6728,
+                       6701,6705,6751,6758,6728,6646,
+                       6753,6765,6642,6725,6728,
+                       6740,6762,6743,
+                       6770,6765,6440)
+  
+  deflection <- case_when(
+    adelaide ~ 4,
+    #thePoint$state == "SA" ~ 10,
+    act ~ 15,
+    ##pc == 6740 ~ 7,
+    wa_bits ~ 3,
+    pc > 5600 & pc < 5700 ~ 15,
+    thePoint$area < 20 ~ 2,
+    thePoint$area < 50 ~ 5,
+    thePoint$area < 250 ~ 10,
+    #thePoint$area < 1000 ~ 7,
+    #thePoint$area < 100000 ~ 15,
+    TRUE ~ 22.5
+    )
+  flag <- TRUE
+  while (flag) {
+    maxBearing <- thePoint$bearing_ + deflection
+    minBearing <- thePoint$bearing_ - deflection
+    if (maxBearing > 360) {
+      maxBearing <- maxBearing - 360
+    }
+    if (minBearing < 0) {
+      minBearing <- minBearing + 360
+    }
+    if (minBearing > maxBearing) {
+      g_cand_feasible <- g_cand %>%
+        filter(!(bearing_ < minBearing & bearing_ > maxBearing))
+    } else {
+      g_cand_feasible <- g_cand %>%
+        filter(bearing_ > minBearing & bearing_ < maxBearing)
+    }
+    
+    if (nrow(g_cand_feasible) > 0) {
+      flag <- FALSE
+      g_out <- g_cand_feasible %>%
+        arrange(d) %>%
+        slice_min(d)
+      }
+    else {
+      deflection <- deflection + deflection
+      if (deflection > 180) {
+        cat("no feasible point found\n")
+        return(hex_out)
+      }
+    }
+  }
+  
+  if (nrow(g_out) > 1) {
+    g_out <- g_out %>%
+      rowwise() %>%
+      mutate(bd = bearingDiff(thePoint$bearing_, bearing_)) %>%
+      ungroup() %>%
+      arrange(abs(bd)) %>%
+      slice(1)
+    }
+  
+  new <- thePoint %>%
+    rename(x_orig = X, y_orig = Y) %>%
+    mutate(
+      i = i,
+      indx = i,
+      bearing = g_out$bearing_,
+      d = g_out$d,
+      x = g_out$x,
+      y = g_out$y
+    )
+  
+  return(bind_rows(hex_out, new))
+  
+}
+```
+
+Function for nearest free points
+```{r}
+nearest_free_point <- function(g_cand, theBearing, mina) {
+  #theBearing_ <- 90 - theBearing_
+  #theBearing_ <- case_when(
+  #  theBearing_ < 0 ~ 360 - theBearing_,
+  #  TRUE ~ theBearing_
+  #)
+  
+  lambda <- 0
+  
+  g_out <- g_cand %>%
+    #mutate(
+    #  d2 = case_when(
+    #    m == 0 ~ abs(x),
+    #    is.infinite(m) ~ abs(y),
+    #    .default = abs(m*x - y)/sqrt(1 + (m^2))
+    #    )
+    #  ) %>%
+    #mutate(d_total = d + lambda*d2) %>%
+    slice_min(d, n = 2500)
+  
+  if (nrow(g_out) > 1) {
+    flag <- TRUE
+    minAngle <- mina
+    g_out <- g_out %>%
+      rowwise() %>%
+      mutate(bd = abs(bearingDiff(theBearing, bearing_))) %>%
+      ungroup()
+    
+    while (flag) {
+      tmp <- g_out %>% filter(bd < minAngle)
+      if (nrow(tmp) == 0) {
+        minAngle <- minAngle + 1
+      } else {
+        flag <- FALSE
+        g_out <- tmp %>% arrange(d, bd) %>% slice_head(n = 1)
+      }
+    }
+  }
+  return(g_out)
+}
+
+update_hex_out_beta <- function(g,hex_out,thePoint,indx,mina){
+  g_cand <- g %>%
+    anti_join(hex_out,by = c("i" = "i", "j" = "j"))
+  
+  theBearing <- thePoint$bearing_
+  ##m <- (thePoint$Y - y0)/(thePoint$X - x0)
+  g_out <- nearest_free_point(g_cand,theBearing,mina)
+  new <- thePoint %>%
+    rename(x_orig = X, y_orig = Y) %>%
+    mutate(
+      indx = indx,
+      bearing = g_out$bearing_,
+      d = g_out$d,
+      x = g_out$x,
+      y = g_out$y,
+      i = g_out$i,
+      j = g_out$j,
+      bd = g_out$bd
+    )
+  
+  if(!is.null(new)){
+    out <- bind_rows(hex_out,new)
+    return(out)
+  } else {
+    print(thePoint)
+    stop("no hexagon found!")
+  }
+}
+
+do_state <- function(theState,mina=25){
+  
+  coords_state <- coords %>%
+    filter(state == theState)
+  
+  if (theState == "NSW") {
+    coords_state <- bind_rows(
+      coords_state,
+      coords %>%
+        filter(state == "ACT")
+      ) %>% 
+      mutate(
+        state = "NSW"
+      )
+  }
+  
+  refPostcode <- case_when(
+    theState == "NSW" ~ 2000,
+    theState == "VIC" ~ 3000,
+    theState == "QLD" ~ 4000,
+    theState == "SA" ~ 5000,
+    theState == "WA" ~ 6000,
+    theState == "TAS" ~ 7000,
+    theState == "NT" ~ 800,
+    theState == "ACT" ~ 2600
+  )
+  
+  #if(theState == "NSW"){
+  #  refPostcode <- 2600
+  #}
+  
+  x0 <- coords_state %>% filter(postcode == refPostcode) %>% pull(X)
+  y0 <- coords_state %>% filter(postcode == refPostcode) %>% pull(Y)
+  coords_state <- coords_state %>%
+    mutate(
+      bearing_ = bearing(lng1 = x0, lat1 = y0, lng2 = X, lat2 = Y),
+      d = getDistance_simple(lon2 = X, lat2 = Y, lon1 = x0, lat1 = y0)
+      ) %>%
+
+    arrange(d)
+  
+  g <- make_grid(n=50)
+  
+  hex_out <- tibble(
+    indx = 1,
+    postcode = coords_state$postcode[1],
+    x_orig = coords_state$X[1],
+    y_orig = coords_state$Y[1],
+    bearing = NA,
+    d = 0,
+    x = 0L,
+    y = 0L
+  ) %>% 
+    bind_cols(
+      g %>%
+        filter(x == 0 & y == 0) %>%
+        select(i,j)
+      )
+
+  for (indx in 2:nrow(coords_state)) {
+    ##cat(paste("Processing ",coords_state$postcode[i],"\n"))
+    hex_out <- update_hex_out_beta(g,hex_out,coords_state %>% slice(indx),indx,mina)
+  }
+
+  hex_out <- hex_out %>% distinct(indx, .keep_all = TRUE)
+  
+  return(hex_out)
+}
+```
+
+A function for plotting.
+```{r}
+plotter <- function(hex_out){
+  g <- ggplot(
+    hex_out,
+    aes(
+      x = x,
+      y = y,
+      label = postcode,
+      color = state
+      )
+    ) + 
+  #geom_point(
+  #  data = gridPoints,
+  #  inherit.aes = FALSE,
+  #  aes(x = x, y = y),
+  #  size = .1,
+  #  col = gray(.85)
+  #  ) + 
+    geom_text(size = 1.5) + 
+    scale_x_continuous(expand = c(0,1)) +
+    scale_y_continuous(expand = c(0,1)) +
+    theme_minimal()
+  
+  return(g)
+}
+```
+
+Run over all states and territories.
+```{r}
+#| label: run-all-states-territories
+out <- list()
+gg <- list()
+for (s in c("NSW","VIC","QLD","SA","WA","TAS","NT","ACT")) {
+  cat(paste("processing state",s,"\n"))
+  out[[s]] <- do_state(s,mina = 20)
+  gg[[s]] <- plotter(out[[s]])
+}
+```
+
+## NSW
+```{r}
+#| fig.height: 10
+gg$NSW
+```
+
+# Observable plot
+
+See if we can pass this to the `hexbin` functionality in Observable.
+
+We add am attribute to each postcode, estimated Voice vote by postcode.
+```{r}
+load(here("common_data","elections","aec","Voice","final","postcode_votes_voice.RData"))
+```
+
+```{r}
+hex_data_raw  <- 
+  bind_rows(out, .id = "state") %>%
+    select(state, postcode, x_orig, y_orig, x, y, j, i) %>%
+  group_by(state) %>% 
+  mutate(
+    j = match(j,sort(unique(j))) - 1,
+    i = match(i,sort(unique(i))) - 1
+    ) %>%
+  ungroup() %>%
+  distinct(state,postcode,i,j,.keep_all = TRUE) %>%
+  arrange(state,i,j) %>% 
+  left_join(
+    postcode_votes_voice %>%
+      mutate(postcode = as.numeric(postcode)) %>%
+      filter(outcome == "Y") %>%
+      select(postcode, p),
+      by = "postcode"
+    ) %>%
+    filter(!is.na(p))
+
+write_csv(hex_data_raw, file="~/Downloads/hex_data_raw.csv")
+```
+
+```{r}
+ojs_define(hex_data_raw = hex_data_raw) 
+```
+
+```{ojs}
+hex_data = transpose(hex_data_raw)
+hex_data
+```
+
+```{ojs}
+viewof theState = Inputs.select(
+  ["NSW","VIC","QLD","SA","WA","TAS","NT","ACT"],
+  {
+    label: "State",
+    value: "NSW"
+  }
+  )
+
+hex_data_plot = hex_data.filter(d => d.state == theState)
+```
+
+```{ojs}
+/*
+Legend(
+  d3.scaleDiverging([0, 0.8], d3.interpolateBuPu), 
+  {
+    title: "Voice Yes (%)",
+    tickFormat: ".0%"
+  }
+)
+*/
+
+function getRadius(d){
+  const xlim = d3.extent(d, d => d.x);
+  const x_range = xlim[1] - xlim[0];
+  const ylim = d3.extent(d, d => d.y);
+  const y_range = ylim[1] - ylim[0];
+  const max_range = Math.max(x_range, y_range);
+  
+  const r = 46  - max_range/2 
+  return r;
+}
+
+theRadius = getRadius(hex_data_plot)
+```
+
+
+```{ojs}
+Plot.plot({
+  width: 928,
+  height: 928,
+  
+  color: {
+    scheme: "BuPu", 
+    range: [0, 0.8],
+    legend: true
+    },
+  
+  x: {
+      label: null,
+      grid: false,
+      ticks: 0,
+      tickSize: 0 
+    },
+    
+  y: {
+      label: null,
+      grid: false,
+      ticks: 0,
+      tickSize: 0
+    },
+    
+  marks: [
+    //Plot.hexgrid(),
+    Plot.hexagon(
+      hex_data_plot,
+      {
+        //binWidth: 2,
+        x: "x",
+        y: "y",
+        fill: "p",
+        r: theRadius,
+        stroke: "transparent",
+        strokeWidth: 0
+      }
+    ),
+    
+    Plot.text(
+      hex_data_plot, 
+      {
+        x: "x",
+        y: "y",
+        text: (d) => d3.format("d")(d.postcode),
+        fill: (d) => d.p > 0.4 ? "white" : "black",
+        //font: "Arial 8px",
+        fontSize: 8,
+        align: "center",
+        baseline: "middle"
+      }
+    )
+    
+  ]
+  
+})
+```
+
+
+
