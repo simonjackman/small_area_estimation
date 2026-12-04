@@ -384,6 +384,30 @@ sigma 0.83 (95% 0.06 to 1.81), omega 1.56, venue offsets PPVC -0.09, postal -0.3
 `theta_jk` (reproduces 0.355). Outputs in `analysis/sa1/stan_output/`; rerun with
 `analysis/sa1/run_teal_stan.R` (needs cmdstanr).
 
+**The IPF-based MCEM does not estimate Sigma or Omega (found 4 Dec).** `estep()` in
+`mcem_sa1.R` never uses Sigma, and averaging M IPF tables removes the cell noise, so both
+"variance components" only measure how far IPF moves the surface to hit the margins.
+In simulation (`mcem/check_sigma_recovery.R`) estimated Sigma SD stays near 0.1 whether the
+truth is 0.11 or 1.1, and the shrinkage intervals cover the true SA1 share 14-22% of the time.
+Treat `mcem_fit.RData` as a point estimate only; do not report its intervals or the bootstrap.
+
+**Replacement: `mcem/gibbs_sa1.R` (+ `mcem/table_swap.c`, build with `R CMD SHLIB`).**
+Full Gibbs sampler with hard booth margins: integer tables updated by exact 2x2 conditional
+moves in C, cell effects by elliptical slice sampling, SA1 effects by conjugate draw plus a
+non-centred slice move, and B (linear surface), Sigma, Omega, delta sampled with
+inverse-Wishart / flat priors plus rescaling Metropolis moves. About 0.07 s per sweep.
+Recovery check (`mcem/check_gibbs_recovery.R`, 6000 sweeps, one dataset per scenario):
+95% intervals for realised SA1 shares cover the truth 91-98% of the time; posterior Sigma and
+Omega track the truth but are pulled toward the prior (SD 0.5) and the chains are not fully
+mixed at 6000 sweeps. A single-draw SAEM wrapper around the same sampler collapsed (Sigma
+drifts to zero), because the booth totals move the EM update only 2-10% per step
+(`mcem/check_em_map.R`). On the real data, with the old RF surface held fixed, that EM map
+points to an SA1-level SD of roughly 1 or more, not 0.1. Not yet run on the real data.
+
+**Where the old MCEM spends its time.** At M = 200 the E-step is about 22 s sequential
+against about 1 s for the M-step; IPF (`weighted_table_sample`) is about two thirds of the
+E-step and `softmax_rows` about a fifth.
+
 **Burnside coverage of MCEM point estimates.** 93% of SA1-party cells overall; LP 81%, GRN 86%,
 ALP 88%, Teal 98%.
 
