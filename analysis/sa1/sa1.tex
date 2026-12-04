@@ -5,12 +5,12 @@
 \PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
 %
 \documentclass[
-  letterpaper,
+  11pt,
+  a4paper,
   DIV=11,
-  numbers=noendperiod,
-  oneside]{scrartcl}
+  numbers=noendperiod]{scrartcl}
 \usepackage{xcolor}
-\usepackage[left=1in,marginparwidth=2.0666666666667in,textwidth=4.1333333333333in,marginparsep=0.3in]{geometry}
+\usepackage[margin=2cm]{geometry}
 \usepackage{amsmath,amssymb}
 \setcounter{secnumdepth}{5}
 \usepackage{iftex}
@@ -26,6 +26,9 @@
 \usepackage{lmodern}
 \ifPDFTeX\else
   % xetex/luatex font selection
+  \setmainfont[Scale=0.91,LetterSpace=0.4,AutoFakeSlant=0.2]{GuardianTextEgyptian}
+  \setsansfont[]{Space Grotesk}
+  \setmonofont[]{Fira Code}
 \fi
 % Use upquote if available, for straight quotes in verbatim environments
 \IfFileExists{upquote.sty}{\usepackage{upquote}}{}
@@ -157,9 +160,10 @@
 \usepackage[normalem]{ulem}
 \usepackage{makecell}
 \usepackage{xcolor}
-% Latin Modern has no Greek; fall back to New Computer Modern for those glyphs
+% The main font has no Greek; fall back to New Computer Modern for those glyphs.
+% The fallback must exist before the font is loaded, so the main font is set again here.
 \directlua{luaotfload.add_fallback("greekfb", {"file:NewCM10-Regular.otf:mode=node;"})}
-\setmainfont{Latin Modern Roman}[RawFeature={fallback=greekfb}]
+\setmainfont{GuardianTextEgyptian}[Scale=0.91, LetterSpace=0.4, AutoFakeSlant=0.2, RawFeature={fallback=greekfb}]
 \KOMAoption{captions}{tablesignature}
 \makeatletter
 \@ifpackageloaded{caption}{}{\usepackage{caption}}
@@ -196,12 +200,12 @@
 \floatname{codelisting}{Listing}
 \newcommand*\listoflistings{\listof{codelisting}{List of Listings}}
 \usepackage{amsthm}
-\theoremstyle{plain}
-\newtheorem{proposition}{Proposition}[section]
-\theoremstyle{plain}
-\newtheorem{algorithm}{Algorithm}[section]
 \theoremstyle{definition}
 \newtheorem{definition}{Definition}[section]
+\theoremstyle{plain}
+\newtheorem{algorithm}{Algorithm}[section]
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}[section]
 \theoremstyle{remark}
 \AtBeginDocument{\renewcommand*{\proofname}{Proof}}
 \newtheorem*{remark}{Remark}
@@ -214,10 +218,6 @@
 \makeatletter
 \@ifpackageloaded{caption}{}{\usepackage{caption}}
 \@ifpackageloaded{subcaption}{}{\usepackage{subcaption}}
-\makeatother
-\makeatletter
-\@ifpackageloaded{sidenotes}{}{\usepackage{sidenotes}}
-\@ifpackageloaded{marginnote}{}{\usepackage{marginnote}}
 \makeatother
 \usepackage{bookmark}
 \IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
@@ -239,7 +239,7 @@
 
 \title{Spatial disaggregation of vote shares for Australian elections}
 \author{Simon Jackman}
-\date{3:26PM 4 December 2026}
+\date{3:37PM 4 December 2026}
 \begin{document}
 \maketitle
 \begin{abstract}
@@ -347,7 +347,7 @@ Walk into the electorate office of a member of the House of
 Representatives and you'll likely come across a large wall map showing
 their electorate broken into small geographic units, color coded by the
 member's vote share in each of those units. These choropleth
-maps\sidenote{\footnotesize The term comes from the Greek words χώρα (\emph{chóra}
+maps\footnote{The term comes from the Greek words χώρα (\emph{chóra}
   meaning area or region) and πλῆθος (\emph{plêthos} meaning multitude
   or quantity), referring to maps that use differences in shading or
   colouring to indicate the value of a variable in different areas, the
@@ -410,7 +410,7 @@ areas}\label{sec-polling-places}
 Australian voters have many options as to \emph{where} and \emph{how} or
 \emph{when} to turn out, consistent with lowering the costs of meeting
 the legal obligation to turn out. In particular, voters can turn out
-\emph{anywhere} in their electoral division,\sidenote{\footnotesize The term
+\emph{anywhere} in their electoral division,\footnote{The term
   ``electoral division'' is the formal term for the geographic units
   that each elect a member of the House of Representatives, the lower
   house of Australia's federal parliament. These are commonly referred
@@ -430,7 +430,7 @@ in the Northern Territory.
 
 Electoral divisions sometimes span multiple local government areas and
 state legislative districts, but elections at these lower levels of
-government are not held concurrently with Federal elections.\sidenote{\footnotesize \href{http://classic.austlii.edu.au/au/legis/cth/consol_act/cea1918233/s394.html}{§394},
+government are not held concurrently with Federal elections.\footnote{\href{http://classic.austlii.edu.au/au/legis/cth/consol_act/cea1918233/s394.html}{§394},
   \emph{Commonwealth Electoral Act}.} Accordingly, no great
 administrative complexity arises from \textbf{not} insisting that voters
 turn out at polling places close to their registered address. For
@@ -488,7 +488,7 @@ allocation file} has
 \item
   9,512 unique division/polling places pairs
 \item
-  and a total turnout count of 16,420,747.\sidenote{\footnotesize Note that 16,409,748
+  and a total turnout count of 16,420,747.\footnote{Note that 16,409,748
     voters were recorded as turning out for the House of Representatives
     elections in 2025, suggesting that the allocation files has an
     overcount of 10,999 voters or 0.07\%, which the AEC attributes to
@@ -680,7 +680,7 @@ a plurality of first preference votes at 42 out of 64 polling places,
 with her best results in two clusters, one in Paddington and the other
 around the beach suburbs of Bondi and Bronte. Labor and Green support is
 strongest in the western edge of the Wentworth, added to division in a
-redistribution\sidenote{\footnotesize Or redistricting, in American parlance.} from
+redistribution\footnote{Or redistricting, in American parlance.} from
 the division of Sydney, a Labor Party stronghold.
 
 \begin{figure}
@@ -870,7 +870,7 @@ polling place level, not the SA1 level.
 proportions (or probabilities) over a mutually exclusive and exhaustive
 set of \(M\) events, i.e., \(w_i \geq 0 \, \forall\ i \in 1, \ldots, M\)
 and \(\sum_{i=1}^M w_i = 1\); then \(\boldsymbol{w}\) is said to lie in
-the \(M-1\) \emph{standard simplex}\sidenote{\footnotesize For \(M=2\) the standard
+the \(M-1\) \emph{standard simplex}\footnote{For \(M=2\) the standard
   simplex is the diagonal of the unit square, a line connecting the
   points \((0,1)\) and \((1,0)\). For \(M=3\), the standard simplex is
   an equilateral triangle with vertices at
@@ -1150,7 +1150,7 @@ towards the vote shares observed at these large polling places drawing
 on votes from many or almost all SA1s in the division. Yet, absent data
 or methods to do things differently, the PRAE has become a common
 default method for estimating SA1-level vote shares from polling place
-data.\sidenote{\footnotesize A similarly simple model also appears in the ecological
+data.\footnote{A similarly simple model also appears in the ecological
   inference literature, the so-called ``neighborhood model'' (Freedman
   et al. 1991), held out as an example of how
   implausible-yet-implementable models are often the most the data can
@@ -1214,7 +1214,7 @@ routing-weighted average of cell-level shares across polling places:
 }\end{equation}
 
 Under these minimal constraints, we can compute \emph{Fréchet
-bounds}\sidenote{\footnotesize The bounds are named for the French mathematician
+bounds}\footnote{The bounds are named for the French mathematician
   Maurice Fréchet, who established the sharp bounds on the joint
   distribution of two random variables given their marginal
   distributions (Fréchet 1951). In the ecological inference literature
@@ -1394,7 +1394,7 @@ transportation and logistics where the problem is known as the
 the 1940s (Hitchcock 1941; Kantorovich 1942) --- and the feasible set is
 a \emph{transportation polytope}. Even determining the cardinality of
 the feasible set of tables is itself a difficult, open and active
-problem in combinatorial mathematics.\sidenote{\footnotesize The numbers get
+problem in combinatorial mathematics.\footnote{The numbers get
   stupendously large very quickly. For a 2 by 2 table with uniform row
   and column marginals of 2, there are just 3 feasible tables. But
   consider a 3 by 9 table, with uniform row and column marginals of 99
@@ -1941,9 +1941,9 @@ that plausibly span the political cleavages of Wentworth: i.e.,
   vandalism. The Teal incumbent Allegra Spender was subject to intense
   scrutiny on the question of support for the Jewish community in
   Wentworth. An anonymous campaign --- later found to be
-  illegal\sidenote{\footnotesize \href{https://www.judgments.fedcourt.gov.au/judgments/Judgments/fca/single/2026/2026fca0652}{\emph{Electoral
+  illegal\footnote{\href{https://www.judgments.fedcourt.gov.au/judgments/Judgments/fca/single/2026/2026fca0652}{\emph{Electoral
     Commissioner v Davis} {[}2026{]} FCA 652.}} --- alleged Spender was
-  ``weak'' on antisemitism.\sidenote{\footnotesize Martino, Matt. ``Pamplets attacking
+  ``weak'' on antisemitism.\footnote{Martino, Matt. ``Pamplets attacking
     Allegra Spender for being weak on antisemitism investigated''.
     \href{https://www.abc.net.au/news/2025-04-22/spender-wentworth-pamphlets-antisemitism-hidden-campaign/105198582}{\emph{ABC
     News}}, 22 April 2025.}
@@ -1959,7 +1959,7 @@ that plausibly span the political cleavages of Wentworth: i.e.,
   supportive of the Teal and Green candidates, and to a lesser extent
   the ALP candidate.
 \item
-  percentage reports working in a professional occupation\sidenote{\footnotesize The
+  percentage reports working in a professional occupation\footnote{The
     Australian Bureau of Statistics used the Australian and New Zeland
     Standard Classification of Occupations (2013, Version 1.3) in the
     2021 Census,
@@ -2487,7 +2487,7 @@ sampling uniformly from the set of orbits of \(G\) acting on
 
 Diaconis and Howes (2025) make use of a long-standing result in group
 theory, \emph{Burnside's lemma}, that counts the number of distinct
-orbits of a group action.\sidenote{\footnotesize The lemma is named for mathematician
+orbits of a group action.\footnote{The lemma is named for mathematician
   William Burnside who stated the lemma in 1897 but was known to
   Froebnius in 1887 and Cauchy in 1845.} Applied to the present setting,
 Burnside's lemma states that the number of feasible tables --- the

@@ -6,7 +6,6 @@ description: &abstract |
    
 date: now
 date-format: "h:mmA D MMMM YYYY"
-reference-location: margin
 citation-location: document
 execute:
   keep-md: false
@@ -29,11 +28,25 @@ format:
   pdf:
     abstract: *abstract
     number-sections: true
+    reference-location: document
+    documentclass: scrartcl
+    mainfont: "GuardianTextEgyptian"
+    mainfontoptions:
+      - Scale=0.91
+      - LetterSpace=0.4
+      - AutoFakeSlant=0.2
+    sansfont: "Space Grotesk"
+    monofont: "Fira Code"
+    fontsize: 11pt
+    papersize: a4
+    geometry:
+      - margin=2cm
     include-in-header:
       text: |
-        % Latin Modern has no Greek; fall back to New Computer Modern for those glyphs
+        % The main font has no Greek; fall back to New Computer Modern for those glyphs.
+        % The fallback must exist before the font is loaded, so the main font is set again here.
         \directlua{luaotfload.add_fallback("greekfb", {"file:NewCM10-Regular.otf:mode=node;"})}
-        \setmainfont{Latin Modern Roman}[RawFeature={fallback=greekfb}]
+        \setmainfont{GuardianTextEgyptian}[Scale=0.91, LetterSpace=0.4, AutoFakeSlant=0.2, RawFeature={fallback=greekfb}]
 ---
 \newcommand{\prae}{\hat{\boldsymbol{\theta}}^{\text{PRAE}}_p}
 \newcommand{\PRAE}{\hat{\boldsymbol{\Theta}}^{\text{PRAE}}}
@@ -750,9 +763,11 @@ ggplot() +
     low = "white", high = "#2a9d9f",
     labels = scales::label_percent(accuracy = 1), name = "Teal share"
   ) +
-  coord_sf(xlim = map_xlim, ylim = map_ylim) +
+  # labels for the at-large column are drawn outside the panel
+  coord_sf(xlim = map_xlim, ylim = map_ylim, clip = "off") +
   theme_void(base_size = 9) +
-  theme(legend.position = "bottom", legend.box = "vertical")
+  theme(legend.position = "bottom", legend.box = "vertical",
+        plot.margin = margin(r = 90))
 ```
 
 Map of the electoral division of Wentworth, showing the locations of polling places.  Circle area is proportional to turnout; shading shows the Teal share of the vote at each polling place.  Grey lines are SA1 boundaries.  At-large methods of voting (e.g., postal voting, declaration pre-polls, absentee voting) and small, mobile polling places have no fixed geographic location and are plotted in a column to the right of the map.  A small number of polling places used by Wentworth voters lie just outside the division.
