@@ -2,7 +2,7 @@
 title: "Spatial disaggregation of vote shares for Australian elections"
 title-block-banner: true
 description: &abstract |
-  Australian electoral authorities publish (a) tabulations of votes at polling places (PPs) and (b) a routing matrix of voter turnout counts linking SA1s (Statistical Area 1, clusters of about 250 adult citizens) to polling places. Analysts frequently link these two sources of data to estimate vote shares at the SA1 level, to better understand the geographic spread and demographic profile of voters' preferences and to support campaign resource allocation. But there is little to no methodological guidance for this problem. The "PP-to-SA1" problem is ill-posed, admitting no unique solution. The feasible solutions form a high-dimensional polytope.  The concentration of voter turnout at a small number of early voting centres (PPVCs) and via postal voting makes a wide range of SA1-level estimates compatible with the data.  The commonly used proportional reverse allocation estimator (PRAE) rests on an untenable assumption that conditional on turning out at a given polling place, vote shares are invariant over the originating SA1s. The concentration of turnout on PPVCs and division-wide postal or absentee voting almost surely violates this assumption, inducing SA1-level estimates that are overly homogeneous. I highlight a variety of statistical and mathematical facets of this problem — drawing connections to ecological inference, operations research, and the algebraic statistics programme pioneered by Diaconis and collaborators — some of them quite subtle. Empirical examples from the 2025 Federal election animate the discussion, concluding with a Bayesian hierarchical model incorporating SA1-level Census data and polling-place effects.  For the two leading candidates in the division of Wentworth, the model yields narrower credible intervals for SA1-level vote shares than uniform sampling from the feasible set; for Labor and the Greens it does not.
+  Australian electoral authorities publish (a) tabulations of votes at polling places (PPs) and (b) a routing matrix of voter turnout counts linking SA1s (Statistical Area 1, clusters of about 250 adult citizens) to polling places. Analysts frequently link these two sources of data to estimate vote shares at the SA1 level, to better understand the geographic spread and demographic profile of voters' preferences and to support campaign resource allocation. But there is little to no methodological guidance for this problem. The "PP-to-SA1" problem is ill-posed, admitting no unique solution. The feasible solutions form a high-dimensional polytope.  The concentration of voter turnout at a small number of early voting centres (PPVCs) and via postal voting makes a wide range of SA1-level estimates compatible with the data.  The commonly used proportional reverse allocation estimator (PRAE) rests on an untenable assumption that conditional on turning out at a given polling place, vote shares are invariant over the originating SA1s. The concentration of turnout on PPVCs and division-wide postal or absentee voting almost surely violates this assumption, inducing SA1-level estimates that are overly homogeneous. We highlight a variety of statistical and mathematical facets of this problem — drawing connections to ecological inference, operations research, and the algebraic statistics programme pioneered by Diaconis and collaborators — some of them quite subtle. Empirical examples from the 2025 Federal election animate the discussion, concluding with a Bayesian hierarchical model incorporating SA1-level Census data and polling-place effects.  For the two leading candidates in the division of Wentworth, the model yields narrower credible intervals for SA1-level vote shares than uniform sampling from the feasible set; for Labor and the Greens it does not.
    
 date: now
 date-format: "h:mmA D MMMM YYYY"
@@ -275,7 +275,7 @@ save(pp_deltas,naive,y,s90b_public,
 -   Political parties, candidates and analysts seek intelligence about
     voting intentions for small geographic units, to inform
     the allocation of campaign resources and to better understand the demographic correlates of
-    of vote choices.
+    vote choices.
 
 -   SA1 or "Statistical Area 1" is a highly granular unit of geography
     for which the Australian Bureau of Statistics (ABS) provides
@@ -286,19 +286,19 @@ save(pp_deltas,naive,y,s90b_public,
 
 -   After each federal election, the Australian Electoral Commission (AEC) produces a [data
     file](https://www.aec.gov.au/election/fe25/files/downloads/sa1/2025-federal-election-votes-sa1-nat.zip "AEC SA1 vote statistics")
-    of voter turnout counts for each polling place utilized by voters in
+    of voter turnout counts for each polling place utilised by voters in
     each SA1. The AEC also provides vote tallies for each polling place
     (PP), including absentee and postal votes (@sec-sa1-file).
 
 -   In general, inferring SA1-level vote shares from PP-level results admits no unique solution, an instance of an
     _ill-posed inverse problem_ (@sec-ill-posed).  Absent assumptions or other information, we might bound a range of plausible values for SA1-level votes or induce a probability distribution over plausible values.
     
-- Few practitioners recognize the ill-posed character of the "PP-to-SA1" problem, relying instead on a naïve approach for recovering SA1-level vote shares (@sec-naive) that not only ignores the indeterminacy of the problem, but systematically understates geographic heterogeneity in voting behaviour across SA1s (@fig-smh-vs-uniform-means).
+- Few practitioners recognise the ill-posed character of the "PP-to-SA1" problem, relying instead on a naïve approach for recovering SA1-level vote shares (@sec-naive) that not only ignores the indeterminacy of the problem, but by construction pulls each SA1's estimate towards the results at the large polling places that its voters share with much of the division, yielding estimates that are more homogeneous across SA1s than those of other approaches equally consistent with the data (@fig-smh-vs-uniform-means).
 
 -   We assess different approaches for generating plausible estimates of
     SA1 level vote shares, comparing their utility to practitioners and
     analysts. Our preferred approach draws on hierarchical Bayesian
-    modelling, utilizing Census information about the social and
+    modelling, utilising Census information about the social and
     demographic composition of SA1s to supplement the polling place vote
     tallies and the polling place/SA1 correspondence (@sec-hierarchical).
 
@@ -311,11 +311,11 @@ save(pp_deltas,naive,y,s90b_public,
 
 # Small area estimates of vote shares
 
-Walk into the electorate office of a member of the House of Representatives and you'll likely come across a large wall map showing their electorate broken into small geographic units, color coded by the member's vote share in each of those units.   These choropleth maps^[The term comes from the Greek words χώρα (_chóra_ meaning area or region) and πλῆθος (_plêthos_ meaning multitude or quantity), referring to maps that use differences in shading or colouring to indicate the value of a variable in different areas, the term coined by @wrightNotesStatisticalMapping1938.] are a prominent feature of Australian electoral politics.  The data underlying these maps are widely used by political parties, candidates, campaign consultants and analysts, to understand the geographic spread and socio-demographics correlates of voter support for different parties and candidates and to inform campaign resource allocation decisions, such as where to door-knock or place advertisements.
+Walk into the electorate office of a member of the House of Representatives and you'll likely come across a large wall map showing their electorate broken into small geographic units, colour coded by the member's vote share in each of those units.   These choropleth maps^[The term comes from the Greek words χώρα (_chóra_ meaning area or region) and πλῆθος (_plêthos_ meaning multitude or quantity), referring to maps that use differences in shading or colouring to indicate the value of a variable in different areas, the term coined by @wrightNotesStatisticalMapping1938.] are a prominent feature of Australian electoral politics.  The data underlying these maps are widely used by political parties, candidates, campaign consultants and analysts, to understand the geographic spread and socio-demographic correlates of voter support for different parties and candidates and to inform campaign resource allocation decisions, such as where to door-knock or place advertisements.
 
-Few practitioners or analysts recognize that the small-area estimates of vote shares depicted in these maps are only estimates, and simple ones at that.   Vote shares are not tabulated by geography by the AEC.   Rather, the AEC reports vote shares by polling place, and separately, publishes tabulations of voter turnout counts linking polling places to SA1s (or "Statistical Area 1"), small geographic areas typically encompassing about 260 adult citizens (see @sec-geography).  Political analysts use this mapping from polling places (PPs) to infer vote shares for parties and candidates at the SA1 level or other small areas (e.g., SA2s, postcodes). 
+Few practitioners or analysts recognise that the small-area estimates of vote shares depicted in these maps are only estimates, and simple ones at that.   Vote shares are not tabulated by geography by the AEC.   Rather, the AEC reports vote shares by polling place, and separately, publishes tabulations of voter turnout counts linking polling places to SA1s (or "Statistical Area 1"), small geographic areas typically encompassing about 260 adult citizens (see @sec-geography).  Political analysts use this mapping from polling places (PPs) to infer vote shares for parties and candidates at the SA1 level or other small areas (e.g., SA2s, postcodes). 
 
-The almost universally used procedure is a naïve, proportional allocation of votes from polling places to SA1s (@sec-naive), which assumes that voters from a given SA1 who turn out at a given polling place cast their votes in the same proportions as everyone else turning out at the polling place.  This is a very strong assumption, equivalent to assuming that conditional on knowing the polling place a voter utilised, the voter's SA1 provides no additional information about their vote choice.   This is assumption is almost always wrong, so much so that the naïve estimates relying on this assumption are usually inconsistent with the very polling place level vote shares it relies on as an input.       
+The almost universally used procedure is a naïve, proportional allocation of votes from polling places to SA1s (@sec-naive), which assumes that voters from a given SA1 who turn out at a given polling place cast their votes in the same proportions as everyone else turning out at the polling place.  This is a very strong assumption, equivalent to assuming that conditional on knowing the polling place a voter utilised, the voter's SA1 provides no additional information about their vote choice.   This assumption is almost always wrong.  Nor can the naïve estimates be read as the vote shares of an SA1's voters wherever they turn out: aggregated back to polling places using the same turnout counts, they generally fail to reproduce the polling place vote shares from which they were built.       
 
 Moreover, these small area estimates are attempts to solve an _ill-posed inverse problem_, an inferential problem admitting no unique solution.  Few analysts and even fewer practitioners recognise that these estimates --- used almost universally in Australian political practice --- rest on such shaky foundations.  
 
@@ -337,7 +337,7 @@ In 2025 elections were held for each of the 150 single-member electoral division
 
 
 Electoral divisions sometimes span multiple local government areas and state legislative districts, but elections at these lower levels of government are not held concurrently with Federal elections.[^3]
-Accordingly, no great administrative complexity arises from **not** insisting that voters turn out at polling places close to their registered address. For instance, Australian voters are _not_ allocated to precincts within constituencies as is the case in the United States.   Vote shares reported for a given polling place are generated by a *mix* of voters from across the enclosing division.  Moreover, in 2022, a majority of voters voted by mail or turned out at pre-poll voting centres (PPVCs) in the weeks leading up to Election Day. 
+Accordingly, no great administrative complexity arises from **not** insisting that voters turn out at polling places close to their registered address. For instance, Australian voters are _not_ allocated to precincts within constituencies as is the case in the United States.   Vote shares reported for a given polling place are generated by a *mix* of voters from across the enclosing division.  Moreover, in 2025 a majority of voters (about 55% of turnout) voted by mail or turned out at pre-poll voting centres (PPVCs) in the weeks leading up to Election Day. 
 
 [^3]: [§394](http://classic.austlii.edu.au/au/legis/cth/consol_act/cea1918233/s394.html), *Commonwealth Electoral Act*.
  
@@ -357,13 +357,13 @@ citizen population in these SA1s was just
 `r sa1_counts %>% filter(cit>0) %>% summarise(p95 = quantile(cit,.95)) %>% pull(p95)`).
 The Australian Bureau of Statistics (ABS) provides tabulations of
 demographic and social characteristics from the 2021 Census at the SA1
-level, some of which we utilize in the modelling, below.
+level, some of which we utilise in the modelling, below.
 
 
 ## Allocating votes from SA1s to polling places
 
 The AEC publishes counts of votes cast for each party/candidate at polling
-places (PP), routinely tabulated and published by the Australian Electoral Commission (AEC) for federal elections. Separately, the AEC also publishes counts of the number of voters turning out polling place $j$ whose address of enrolment is in SA1 $k$, an _allocation_ of voters from SA1s to PPs.  The allocation file helps the AEC with its internal, resource-allocation and planning for future elections: e.g., where to open new polling places or retire existing ones, how much staff to allocate to early voting centres, etc.  But the allocation file also provides critical information for analysts and practitioners seeking to infer SA1-level vote shares from PP-level results.
+places (PP), routinely tabulated and published by the Australian Electoral Commission (AEC) for federal elections. Separately, the AEC also publishes counts of the number of voters turning out at polling place $j$ whose address of enrolment is in SA1 $k$, an _allocation_ of voters from SA1s to PPs.  The allocation file helps the AEC with its internal, resource-allocation and planning for future elections: e.g., where to open new polling places or retire existing ones, how much staff to allocate to early voting centres, etc.  But the allocation file also provides critical information for analysts and practitioners seeking to infer SA1-level vote shares from PP-level results.
 
 The AEC's 2025 [SA1-PP allocation file](https://www.aec.gov.au/election/fe25/files/downloads/sa1/2025-federal-election-votes-sa1-nat.zip "AEC SA1 vote statistics") has
 
@@ -377,7 +377,7 @@ The AEC's 2025 [SA1-PP allocation file](https://www.aec.gov.au/election/fe25/fil
 -   `r s90b_public %>% filter(votes_adjusted > 0) %>% distinct(Division,pp_nm) %>% nrow() %>% format(.,big.mark=",")`
     unique division/polling places pairs
 
--   and a total turnout count of `r format(sum(s90b_public$votes),big.mark=",")`.^[Note that `r format(sum(pp$votes),big.mark=",")` voters were recorded as turning out for the House of Representatives elections in 2025, suggesting that the allocation files has an overcount of `r format(sum(s90b_public$votes) - sum(pp$votes),big.mark=",")` voters or `r round(((sum(s90b_public$votes) - sum(pp$votes))/sum(pp$votes)*100),2)`%, which the AEC attributes to rounding error. In this analysis I make minor adjustments to SA1 counts such that when aggregated to polling place level, turnout matches polling place turnout in the AEC's published election results; details of this adjustment procedure appear in [Appendix @sec-preprocessing].] 
+-   and a total turnout count of `r format(sum(s90b_public$votes),big.mark=",")`.^[Note that `r format(sum(pp$votes),big.mark=",")` voters were recorded as turning out for the House of Representatives elections in 2025, suggesting that the allocation file has an overcount of `r format(sum(s90b_public$votes) - sum(pp$votes),big.mark=",")` voters or `r round(((sum(s90b_public$votes) - sum(pp$votes))/sum(pp$votes)*100),2)`%, which the AEC attributes to rounding error. In this analysis we make minor adjustments to SA1 counts such that when aggregated to polling place level, turnout matches polling place turnout in the AEC's published election results; details of this adjustment procedure appear in [Appendix @sec-preprocessing].] 
 
 <!-- Our problem is recovering $\boldsymbol{x}$ given the system of $N$ linear equations  -->
 
@@ -460,14 +460,14 @@ ggplot(sa1_shannon,
   theme(panel.grid.minor = element_blank())
 ```
 
-<!-- @fig-histogram-gini-simpson shows the distribution of the Gini-Simpson diversity index $G_i$ across SA1s; the probability that two randomly selected voters from a SA1 vote at different polling places is high, typically about .75.   -->
+<!-- @fig-histogram-gini-simpson shows the distribution of the Gini-Simpson diversity index $G_i$ across SA1s; the probability that two randomly selected voters from an SA1 vote at different polling places is high, typically about .75.   -->
 
 <!-- Most SA1s contribute to the vote tallies observed over a range of values for $n_i$, the number of polling places utilised by voters in a particular SA1. -->
 
 ```{r}
 #| eval: false
 #| label: fig-shannon
-#| fig-cap: Concentration/diversity of voter turnout locations for each SA1; vertical axis is the share of voter turnout recorded at the most utilised polling place for a SA1; horizontal axis is the Gini-Simpson diversity index, the probability that two randomly selected voters from a SA1 turned out to vote at the same polling place.
+#| fig-cap: Concentration/diversity of voter turnout locations for each SA1; vertical axis is the share of voter turnout recorded at the most utilised polling place for a SA1; horizontal axis is the Gini-Simpson diversity index, the probability that two randomly selected voters from an SA1 turned out to vote at the same polling place.
 ggplot(sa1_shannon %>%
          mutate(
            z = cut(
@@ -493,7 +493,7 @@ ggplot(sa1_shannon %>%
 ```
 
 We examine the spread of SA1 votes across PPs as follows. For each SA1,
-order the PPs utilized by that SA1 in descending order of voter turnout;
+order the PPs utilised by that SA1 in descending order of voter turnout;
 then compute the cumulative share of SA1 turnout from the
 largest/most-utilised PP to the smallest/least-utilised PP. After a
 cumulative $n$ = 1, 2, $\ldots$ PPs, we compute the median proportion of
@@ -583,14 +583,14 @@ tab |>
 
 Two PPs typically account for about 60% of the voter turnout of a given
 SA1, and the three largest PPs typically account for about 75% of SA1
-turnout. A long tail of less utilized polling places is typically
+turnout. A long tail of less utilised polling places is typically
 apparent, with **seven or more** PPs typically required to account for 90% of the
 turnout of at least half of SA1s.  We usually need to look at four to eighteen PPs to sweep up 95% of the turnout from an SA1, with the typical value being nine PPs.  In short, the mapping
 from SA1s to PPs is highly dispersed, or *sparse*.
 
 We can also examine the mapping from PPs to SA1s with a similar
 procedure, with the roles of PPs and SA1s reversed, for physical polling places.
-Results appears in @tbl-pp-spread. 
+Results appear in @tbl-pp-spread. 
 
 ```{r}
 tab <- s90b_public %>%
@@ -674,7 +674,7 @@ tab |>
 
 For half of all polling places, at least **six** SA1s are required to
 account for half of the turnout at the PP and more than **32** SA1s are
-required to account for 90% of more turnout. Some of this spread across
+required to account for 90% or more of turnout. Some of this spread across
 SA1s comes from the inclusion of postal votes and absentee ballots,
 treated as polling places in this analysis but without a fixed
 geographic location and drawing from the entirety of their corresponding
@@ -719,9 +719,9 @@ Bondi Junction, Darlinghurst, Woolloomooloo, East Sydney and parts of Randwick a
 
 ::: {.content-visible when-format="html"}
 
-Distinct geographic patterns in political support are clear across Wentworth.   The map in @fig-wentworth-map shows the location of polling places; hovering over each polling place will reveal results from that polling place (and they depart from division-wide results) and the SA1s contributing the most votes to each polling place.^[Computed as the smallest set of SA1s generating 75% of the turnout at a given polling place.]   The size of each circle is proportional to the turnout recorded at the corresponding polling place; note the popularity of postal voting and early voting at pre-poll voting centres (PPVCs).   Division-wide, "at large" methods of turning out (postal voting, declaration pre-polls, absentee voting) and smaller, mobile polling units (catering to hospitals, aged care facilities, prisons) without a fixed geographic location are plotted in a column on the right-hand side of the map. 
+Distinct geographic patterns in political support are clear across Wentworth.   The map in @fig-wentworth-map shows the location of polling places; hovering over each polling place will reveal results from that polling place (and how they depart from division-wide results) and the SA1s contributing the most votes to each polling place.^[Computed as the smallest set of SA1s generating 75% of the turnout at a given polling place.]   The size of each circle is proportional to the turnout recorded at the corresponding polling place; note the popularity of postal voting and early voting at pre-poll voting centres (PPVCs).   Division-wide, "at large" methods of turning out (postal voting, declaration pre-polls, absentee voting) and smaller, mobile polling units (catering to hospitals, aged care facilities, prisons) without a fixed geographic location are plotted in a column on the right-hand side of the map. 
 
-Liberal support is strongest in a cluster in the north-east of the electorate, spanning Dover Heights, Rose Bay, Vaucluse and Watsons Bay.  Liberal support falls to below 20% in the east of the electorate (Surry Hills, Darlinghurst, Woolloomooloo, Kings Cross).  The winning incumbent Teal, Allegra Spender, polled strongly almost everywhere, winning/tying a plurality of first preference votes at 42 out of 64 polling places, with her best results in two clusters, one in Paddington and the other around the beach suburbs of Bondi and Bronte.  Labor and Green support is strongest in the western edge of the Wentworth, added to division in a redistribution^[Or redistricting, in American parlance.] from the division of Sydney, a Labor Party stronghold.
+Liberal support is strongest in a cluster in the north-east of the electorate, spanning Dover Heights, Rose Bay, Vaucluse and Watsons Bay.  Liberal support falls to below 20% in the east of the electorate (Surry Hills, Darlinghurst, Woolloomooloo, Kings Cross).  The winning incumbent Teal, Allegra Spender, polled strongly almost everywhere, winning/tying a plurality of first preference votes at 42 out of 63 polling places, with her best results in two clusters, one in Paddington and the other around the beach suburbs of Bondi and Bronte.  Labor and Green support is strongest in the western edge of Wentworth, added to the division in a redistribution^[Or redistricting, in American parlance.] from the division of Sydney, a Labor Party stronghold.
 
 :::
 
@@ -729,7 +729,7 @@ Liberal support is strongest in a cluster in the north-east of the electorate, s
 
 Distinct geographic patterns in political support are clear across Wentworth.   The map in @fig-wentworth-map shows the location of polling places.   The size of each circle is proportional to the turnout recorded at the corresponding polling place and shading indicates the Teal share of the vote; note the popularity of postal voting and early voting at pre-poll voting centres (PPVCs).   Division-wide, "at large" methods of turning out (postal voting, declaration pre-polls, absentee voting) and smaller, mobile polling units (catering to hospitals, aged care facilities, prisons) without a fixed geographic location are plotted in a column on the right-hand side of the map.
 
-Liberal support is strongest in a cluster in the north-east of the electorate, spanning Dover Heights, Rose Bay, Vaucluse and Watsons Bay.  Liberal support falls to below 20% in the east of the electorate (Surry Hills, Darlinghurst, Woolloomooloo, Kings Cross).  The winning incumbent Teal, Allegra Spender, polled strongly almost everywhere, winning/tying a plurality of first preference votes at 42 out of 64 polling places, with her best results in two clusters, one in Paddington and the other around the beach suburbs of Bondi and Bronte.  Labor and Green support is strongest in the western edge of the Wentworth, added to division in a redistribution^[Or redistricting, in American parlance.] from the division of Sydney, a Labor Party stronghold.
+Liberal support is strongest in a cluster in the north-east of the electorate, spanning Dover Heights, Rose Bay, Vaucluse and Watsons Bay.  Liberal support falls to below 20% in the east of the electorate (Surry Hills, Darlinghurst, Woolloomooloo, Kings Cross).  The winning incumbent Teal, Allegra Spender, polled strongly almost everywhere, winning/tying a plurality of first preference votes at 42 out of 63 polling places, with her best results in two clusters, one in Paddington and the other around the beach suburbs of Bondi and Bronte.  Labor and Green support is strongest in the western edge of Wentworth, added to the division in a redistribution^[Or redistricting, in American parlance.] from the division of Sydney, a Labor Party stronghold.
 
 ::: {#fig-wentworth-map}
 
@@ -1508,7 +1508,7 @@ Postal votes (11.5% of turnout) draw from across the entire electorate.  Four la
 :::
 
 
-@fig-sa1-pp-rect shows the distribution of votes from each SA1 across polling place types, with each horizontal stripe corresponding to an SA1 and colors showing the share of votes from that SA1 cast at each type of polling place.   "Local" turnout (green bars in @fig-sa1-pp-rect) is at an election-day, polling place less than two kilometres from the centre of the voters' SA1 (the SA1 of the voter's address of enrolment); "distant" turnout (red bars) is at an election-day, polling place more than two kilometres from the centre of the voters' SA1.  Only a few SA1s have a majority of its turnout via in-person, election day voting and even fewer at a polling place close to the SA1.   The blue segments in @fig-sa1-pp-rect indicate voting at PPVCs, and dark olive segments indicate postal voting. 
+@fig-sa1-pp-rect shows the distribution of votes from each SA1 across polling place types, with each horizontal stripe corresponding to an SA1 and colours showing the share of votes from that SA1 cast at each type of polling place.   "Local" turnout (green bars in @fig-sa1-pp-rect) is at an election-day, polling place less than two kilometres from the centre of the voters' SA1 (the SA1 of the voter's address of enrolment); "distant" turnout (red bars) is at an election-day, polling place more than two kilometres from the centre of the voters' SA1.  Only a few SA1s have a majority of their turnout via in-person, election day voting and even fewer at a polling place close to the SA1.   The blue segments in @fig-sa1-pp-rect indicate voting at PPVCs, and dark olive segments indicate postal voting. 
 
 ```{r}
 load(here("data/2025/wentworth/sa1_wentworth.RData"))
@@ -1568,9 +1568,9 @@ ggplot(sa1_wentworth_rect,
   )
 ```
 
-This concentration of turnout on a few polling places limits the extent that polling place data alone can induce a precise spatial resolution of vote shares.  SA1-level variation in support for parties and candidates is mixed across many SA1s at these polling places and compressed in the vote shares reported from those polling places.  "Local signal" from the constituent SA1s is diluted at all polling places drawing votes from multiple polling places.   But when turnout is concentrated on relatively few polling places, the attentuation of local signal is more severe, proportional to the number and political diversity of the contributing SA1s. 
+This concentration of turnout on a few polling places limits the extent that polling place data alone can induce a precise spatial resolution of vote shares.  SA1-level variation in support for parties and candidates is mixed across many SA1s at these polling places and compressed in the vote shares reported from those polling places.  "Local signal" from the constituent SA1s is diluted at all polling places drawing votes from multiple SA1s.   But when turnout is concentrated on relatively few polling places, the attenuation of local signal is more severe, proportional to the number and political diversity of the contributing SA1s. 
 
-The commonly used naïve estimator ---  assigning each polling place's vote shares proportionally back to its constituent SA1s (see @sec-naive) --- treats the mixed signal from each polling place as if it were uniform across all contributing SA1s. The effect is not merely imprecision but a systematic bias toward homogeneity: SA1-level variation in party support is compressed, genuine geographic heterogeneity in voting behaviour is understated, and uncertainty over SA1-level vote shares is ignored by the production of a spuriously precise point estimate.
+
 
 ```{r}
 #| eval: false
@@ -1697,7 +1697,7 @@ B <- t(A_tilde) / rowSums(t(A_tilde))
 # }
 ```
 
-# Definitions: allocating SA1s to polling places
+# Notation and the accounting identity {#sec-notation}
 
 We now have the necessary background to formally define the problem of estimating SA1-level vote shares from polling place data.  We begin with introducing notation and definitions for the key quantities and parameters of interest in the problem, which will be used in the subsequent sections to describe the commonly used naïve estimator and our proposed method for estimating SA1-level vote shares.  In general, we use tildes to denote counts of votes or turnout, and the corresponding non-tilde variables to denote shares of votes or turnout. 
 
@@ -1745,10 +1745,10 @@ We now have the necessary background to formally define the problem of estimatin
 **Simplex**. If $\boldsymbol{w} = (w_1, \ldots, w_M)'$ are proportions (or probabilities) over a mutually exclusive and exhaustive set of $M$ events, i.e., $w_i \geq 0 \, \forall\ i \in 1, \ldots, M$ and $\sum_{i=1}^M w_i = 1$; then $\boldsymbol{w}$ is said to lie in the $M-1$ _standard simplex_^[For $M=2$ the standard simplex is the diagonal of the unit square, a line connecting the points $(0,1)$ and $(1,0)$.  For $M=3$, the standard simplex is an equilateral triangle with vertices at $(0,0,1), (0,1,0), (1,0,0)$; etc.] conventionally denoted $\Delta^{M-1}$.
 :::
 
-Note too that observed polling place vote shares $\mathbf{y}_j \in \Delta^{P-1}$ as do unobserved SA1-level vote shares $\boldsymbol{\theta}_k$.  
+Note too that observed polling place vote shares $\bfY_j \in \Delta^{P-1}$ as do unobserved SA1-level vote shares $\boldsymbol{\theta}_k$.  
 
 ::: {#def-allocation}
-**Allocation matrix**.  Denote as $\tilde{\mathbf{A}} = \{ \tilde{A}_{jk} \}$ is a $J \times K$ allocation matrix, with $\tilde{A}_{jk} \geq 0$ the count of voters turning out at polling place $j$ whose address of enrollment is in SA1 $k$.
+**Allocation matrix**.  Let $\tilde{\mathbf{A}} = \{ \tilde{A}_{jk} \}$ be the $J \times K$ allocation matrix, with $\tilde{A}_{jk} \geq 0$ the count of voters turning out at polling place $j$ whose address of enrolment is in SA1 $k$.
 :::
 
 ::: {#def-allocation-probability}
@@ -1765,15 +1765,15 @@ such that each row of $\mathbf{B}$ sums to one.  Each element of $\mathbf{B} = \
 ::: {#def-accounting-identity}
 **Accounting identity for polling place vote shares.**  The observed vote shares at polling place $j$ for party/candidate $p$ are a weighted average of the unobserved SA1-level vote shares for that party/candidate, with weights given by the proportional contributions in the rows of $\mathbf{A}$, as expressed in the following system of $J \times P$ equations.
 $$
-y_{jp} = \sum_{k=1}^K A_{jk} \theta_{jkp}, 
+Y_{jp} = \sum_{k=1}^K A_{jk} \theta_{jkp}, 
 \quad j = 1, \ldots, J, p = 1, \ldots, P, 
 \quad \bftheta_{jk} \in \Delta^{P-1}\ \forall\ j, k.
 $$ {#eq-accounting}
 :::
 
-This is not a statistical model, but an _accounting identity_ that _must_ hold given an allocation matrix $\mathbf{A}$ and observed polling place vote shares $\mathbf{y}_j$.  
+This is not a statistical model, but an _accounting identity_ that _must_ hold given an allocation matrix $\mathbf{A}$ and observed polling place vote shares $\bfY_j$.  
 
-# Unrealistic assumptions that make the problem tractable {#sec-ill-posed}
+# An ill-posed inverse problem {#sec-ill-posed}
 
 ```{r}
 J = nrow(A)
@@ -1783,31 +1783,31 @@ ratio = (K-J) / K
 ```
 
 
-Australian electoral divisions span many more SA1s than polling places, or $K > J$, meaning we are trying to estimate more unknowns than we have data points. The accounting identity in @eq-accounting makes this abdundantly clear, which specifies $(a - JP) \times (P-1)$ unique parameters, where: 
+Australian electoral divisions span many more SA1s than polling places, or $K > J$, meaning we are trying to estimate more unknowns than we have data points. The accounting identity in @eq-accounting makes this abundantly clear, which specifies $(a - J) \times (P-1)$ free parameters, where: 
 
 - $a$ is the number of non-zero elements in $\bfA$, the number of unique polling-place/SA1 combinations, 
-- we subtract $JP$ since for each $j = 1, \ldots, J$ we can recover one of the unknown $\boldsymbol{\theta}_{jk}$ given the others, since $\boldsymbol{\theta}_{jk'} = \bfy_j - \sum_{k \neq k'} A_{jk} \boldsymbol{\theta}_{jk}$, and
+- we subtract $J$ since at each polling place $j$ we can recover one of the unknown $\boldsymbol{\theta}_{jk}$ given the others, via $\boldsymbol{\theta}_{jk'} = (\bfY_j - \sum_{k \neq k'} A_{jk} \boldsymbol{\theta}_{jk})/A_{jk'}$, and
 - the simplex constraint on the remaining parameters means we have $(P-1)$ free parameters for each polling-place/SA1 combination.
 
-This turns out to be `r format((sum(A_raw>0)-(J*P))*(P-1),big.mark=",")` in the case of Wentworth, while the number of unique data points is only $J(P-1)$ = `r format((P-1)*J,big.mark=",")`, the number of polling places times the number of unique free parameters in vote shares at each polling place (i.e., recalling that $\bfy_j \in \Delta^{P-1}$). 
+This turns out to be `r format((sum(A_raw>0)-J)*(P-1),big.mark=",")` in the case of Wentworth, while the number of unique data points is only $J(P-1)$ = `r format((P-1)*J,big.mark=",")`, the number of polling places times the number of unique free parameters in vote shares at each polling place (i.e., recalling that $\bfY_j \in \Delta^{P-1}$). 
 
 In linear algebraic terms, the system of $JP$ equations in @eq-accounting is _underdetermined_, with more unknown parameters than observed data points.
 
-We introduce two simplifying assumptions that make @eq-accounting appear more tractable (perhaps only superficially) or implicitly underlie standard approaches to estimating recovering small area estimates of vote shares from polling place level results. 
+We introduce two simplifying assumptions that make @eq-accounting appear more tractable (perhaps only superficially) or implicitly underlie standard approaches to recovering small area estimates of vote shares from polling place level results. 
+
+## Forward model for polling place vote shares assuming no within-SA1 heterogeneity
 
 ::: {#def-conditional-independence-forward}
-**Conditional independence of voting behavior and polling place given SA1**. Let $\theta_{kp} = P(y = p | K = k)$ be the probability of voting for party $p$ given that a voter originated from SA1 $k$. Let $\theta_{jkp} = P(y = p | J = j, K = k)$ be the probability of voting for party $p$ given that a voter turned out at polling place $j$ _and_ originated from SA1 $k$. If 
+**Conditional independence of voting behaviour and polling place given SA1**. Let $\theta_{kp} = P(y = p | K = k)$ be the probability of voting for party $p$ given that a voter originated from SA1 $k$. Let $\theta_{jkp} = P(y = p | J = j, K = k)$ be the probability of voting for party $p$ given that a voter turned out at polling place $j$ _and_ originated from SA1 $k$. If 
 $$
 P(y = p \, | \, J = j, K = k) = P(y = p \, | \, K = k) \quad \forall\ j, k
 $$
 or $\theta_{jkp} = \theta_{kp} \forall\ j, k$, then votes are _conditionally independent_ of their polling place given their originating SA1.  
 :::
 
-Put differently, the assumption in @def-conditional-independence-forward implies that given knowledge of a voter's SA1, knowing which polling place they turned out conveys no additional knowledge about their voting behavior; put differently, conditional on the SA1 of a voter, the probability of voting for any given party is invariant over polling places. 
+That is, the assumption in @def-conditional-independence-forward implies that given knowledge of a voter's SA1, knowing which polling place they turned out at conveys no additional knowledge about their voting behaviour; equivalently, conditional on the SA1 of a voter, the probability of voting for any given party is invariant over polling places. 
 
-## Forward model for polling place vote shares assuming no within-SA1 heterogeneity
-
-If this assumption holds, the the $\theta_{jkp}$ parameters in @eq-accounting are all equal across $j$ for each $k$, and the system of equations in @eq-accounting reduces to a system of $JP$ equations:
+If this assumption holds, the $\theta_{jkp}$ parameters in @eq-accounting are all equal across $j$ for each $k$, and the system of equations in @eq-accounting reduces to a system of $JP$ equations:
 
 ::: {#def-forward-model}
 **Forward model for polling place vote shares assuming no within-SA1 heterogeneity**.
@@ -1823,22 +1823,24 @@ There is no guarantee that this model has _any_ feasible solution for $\bfTheta$
 
 For instance, in the case of Wentworth, we have $J$ = `r J` polling places and $K$ = `r K` and $P$ = `r P` parties/candidates.   Consider even the restrictive model (@eq-forward), with $\bfTheta$ containing 
 `r K` $\times$ `r P` =
-`r format(K*P,big.mark=",")` unobserved SA1-level vote shares and $\bfY$ containing `r J` $\times$ `r P` = `r format(J*P,big.mark=",")` observed polling place vote shares.   The simplex constraint on each row of $\bfTheta$ imposes $K$ constraints, but leaves us trying to estimate $(P-1)K$ = `r P-1` $\times$ `r K` = `r format((P-1)*K,big.mark=",")` parameters; likewise the simplex constraint on each row of $\bfY$ means it supplies $(P-1)J$ = `r format((P-1)*J,big.mark=",")` unique data points.   We have far more free parameters than unique data points and no unique set of SA1 estimates can be obtained in this case.  And yet, as we show below, the infeasibility of the restriction underlying @eq-forward --- that all voters from a given SA1s vote the same way irrespective of polling place --- renders the indeterminacy issue moot.
+`r format(K*P,big.mark=",")` unobserved SA1-level vote shares and $\bfY$ containing `r J` $\times$ `r P` = `r format(J*P,big.mark=",")` observed polling place vote shares.   The simplex constraint on each row of $\bfTheta$ imposes $K$ constraints, but leaves us trying to estimate $(P-1)K$ = `r P-1` $\times$ `r K` = `r format((P-1)*K,big.mark=",")` parameters; likewise the simplex constraint on each row of $\bfY$ means it supplies $(P-1)J$ = `r format((P-1)*J,big.mark=",")` unique data points.   We have far more free parameters than unique data points and no unique set of SA1 estimates can be obtained in this case.  And yet the indeterminacy is moot, because the restriction underlying @eq-forward --- that voters from a given SA1 vote the same way irrespective of polling place --- cannot be reconciled with the Wentworth results.  No $\bfTheta$ with rows in the simplex satisfies @eq-forward: the closest fit, minimising the total absolute discrepancy in vote counts over polling places and parties, leaves at least 1,535 votes (1.4% of turnout) assigned to the wrong party, at 26 of the `r J` polling places, with the largest discrepancies at the absent and declaration pre-poll tallies.
 
+<!-- analysis/sa1/check_forward_feasibility.R -->
+
+
+## Proportional reverse allocation estimator {#sec-naive}
 
 Now consider the reverse assumption, relied on by the most commonly used approach in practice, the proportional reverse allocation estimator (PRAE).
 
 ::: {#def-conditional-independence-backward}
-**Conditional independence of voting behavior and SA1 given polling place**. If 
+**Conditional independence of voting behaviour and SA1 given polling place**. If 
 $$
 P(y = p \, | \, J = j, K = k) = P(y = p \, | \, J = j) \quad \forall\ j, k
 $$
 or $\theta_{jkp} = \theta_{jp} \forall\ j, k$, then votes are _conditionally independent_ of their originating SA1 given their polling place of turnout.  
 :::
 
-This assumption implies that given knowledge of which polling place a voter turned out at, knowing their SA1 conveys no additional information about their voting behavior; accordingly, at each polling place, voting behavior is assumed to be homogeneous across voters from different SA1s.  An equivalent statement is that voters are considered _exchangeable_ within polling places: each voter is equally likely to originate from any of the SA1s routing to the polling place, with probability $\tilde{A}_{jk}/n_j$.
-
-## Proportional reverse allocation estimator {#sec-naive}
+This assumption implies that given knowledge of which polling place a voter turned out at, knowing their SA1 conveys no additional information about their voting behaviour; accordingly, at each polling place, voting behaviour is assumed to be homogeneous across voters from different SA1s.  An equivalent statement is that voters are considered _exchangeable_ within polling places: each voter is equally likely to originate from any of the SA1s routing to the polling place, with probability $\tilde{A}_{jk}/n_j$.
 
 This within-polling place homogeneity assumption in @def-conditional-independence-backward rationalises the most commonly used estimator of SA1-level vote shares given polling place results, the proportional reverse allocation estimator (PRAE): 
 
@@ -1848,25 +1850,26 @@ The _proportional reverse allocation estimator_ (PRAE) is implied by the conditi
 $$ 
 \theta_{jkp} = P(y = p | J = j, K = k) = P(y = p | J = j) = \theta_{jp} \quad \forall\ j, k,
 $$ 
-which we operationalise with observed polling-place level vote shares $y_{jp}$.   We apply the law of total probability to recover an estimate of SA1-level vote shares
+which we operationalise with observed polling-place level vote shares $Y_{jp}$.   We apply the law of total probability to recover an estimate of SA1-level vote shares
 $$
 \begin{aligned}
 \theta_{kp} = P(y = p | K = k) & = \sum_{j} P(y = p | J = j, K = k) P(J = j | K = k) \\
-& = \sum_{j} P(y = p | J = j, K = k ) P(J = j | K = k) \\
 & = \sum_{j} P(y =p | J = j) P(J = j | K = k) \\
-& = \sum_{j} y_{jp} \, B_{kj}
+& = \sum_{j} Y_{jp} \, B_{kj}
 \end{aligned}
 $$ {#eq-Byp}
 where $\bfB = \{ B_{kj} \}$ is the matrix of reverse allocation probabilities defined in @def-reverse-allocation-probability.
 :::
 
-This estimator has a simple interpretation: estimate a given SA1's vote shares as a weighted average of the vote shares observed at polling places utilised by voters from that SA1, using the _reverse allocation probabilities_ (the matrix $\mathbf{B}$ defined in @def-reverse-allocation-probability) as weights.   The conditional independence assumption that motivates this estimator has a superficial plausibility to it, not unlike Laplace's [-@laplace1814] principle of insufficient reason: at any given polling place $j$ we have no basis for distinguishing assigning different values of $P(y = p | J = j)$ to voters from SA1 $k$ than those from SA1 $k'$ (see the exchangeability statement above accompanying @def-conditional-independence-backward).  However, the assumption is not just implausible, but also has the consequence of producing estimates of SA1-level vote shares that are more homogeneous across SA1s than the observed polling place vote shares, as we show below.
+This estimator has a simple interpretation: estimate a given SA1's vote shares as a weighted average of the vote shares observed at polling places utilised by voters from that SA1, using the _reverse allocation probabilities_ (the matrix $\mathbf{B}$ defined in @def-reverse-allocation-probability) as weights.   The conditional independence assumption that motivates this estimator has a superficial plausibility to it, not unlike Laplace's [-@laplace1814] principle of insufficient reason: at any given polling place $j$ we have no basis for distinguishing assigning different values of $P(y = p | J = j)$ to voters from SA1 $k$ than those from SA1 $k'$ (see the exchangeability statement above accompanying @def-conditional-independence-backward).  However, the assumption is not just implausible, but also has the consequence of producing estimates of SA1-level vote shares that are more homogeneous across SA1s than the observed polling place vote shares, since each estimate is a weighted average of those shares.
 
-Moreover, unlike working with the forward model (@eq-forward), the PRAE can always be computed, since it does not involve solving a system of equations by is instead a simple weighted average of observed polling place vote shares.   
+Moreover, unlike working with the forward model (@eq-forward), the PRAE can always be computed, since it does not involve solving a system of equations but is instead a simple weighted average of observed polling place vote shares.   
 
-But even a brief reflection on turnout patterns in Australian election reveals @def-conditional-independence-backward to be implausible. For instance, consider postal votes that are counted as one, division-wide "polling place", but draw on almost every SA1 in the division.  Do we think it plausible that the political preferences of postal voters are identical across the entire division, irrespective of their originating SA1?   Almost surely not.  A similar argument applies to PPVCs, that also account for a large share of voter turnout for almost all SA1s (@fig-sa1-pp-rect).   
+But even a brief reflection on turnout patterns in Australian elections reveals @def-conditional-independence-backward to be implausible. For instance, consider postal votes that are counted as one, division-wide "polling place", but draw on almost every SA1 in the division.  Do we think it plausible that the political preferences of postal voters are identical across the entire division, irrespective of their originating SA1?   Almost surely not.  A similar argument applies to PPVCs, that also account for a large share of voter turnout for almost all SA1s (@fig-sa1-pp-rect).   
 
 Assigning the identical vote shares from these large and widely utilised polling places back to each SA1 has the result of _homogenising_ estimated vote shares across SA1s, shrinking each SA1's distinctiveness towards the vote shares observed at these large polling places drawing on votes from many or almost all SA1s in the division. Yet, absent data or methods to do things differently, the PRAE has become a common default method for estimating SA1-level vote shares from polling place data.^[A similarly simple model also appears in the ecological inference literature, the so-called "neighborhood model" [@freedmanEcologicalRegressionVoting1991], held out as an example of how implausible-yet-implementable models are often the most the data can support: such is the nature of ill-posed inverse problems like EI or the current problem.]
+
+## Summary
 
 In summary:
  
@@ -1878,7 +1881,7 @@ In summary:
 
 Accordingly, rather than seeking a specific set of SA1-level vote shares $\boldsymbol{\theta}$, we instead seek to
 
-- characterise the feasible set of SA1-level vote shares consistent with the observed polling place vote shares $\mathbf{y}_p$ and the allocation matrix $\tilde{\mathbf{A}}$, 
+- characterise the feasible set of SA1-level vote shares consistent with the observed polling place vote shares $\bfY_p$ and the allocation matrix $\tilde{\mathbf{A}}$, 
 
 - use auxiliary data and methods to make this feasible set smaller
 
@@ -1913,35 +1916,19 @@ For all these similarities, there are differences between the two problems, some
 
 - _Covariates attach to the rows._  In EI, covariates are measured on precincts and are used to model variation in $\beta_i$ across precincts [@king1997; @rosenBayesianFrequentistInference2001].  Here the Census supplies covariates for SA1s, the units for which we seek estimates.  SA1s with similar demographic profiles can be modelled as having similar vote shares irrespective of which polling places their voters attend, an opportunity for "borrowing strength" in the manner of small-area estimation [@fay1979] that has no direct counterpart in conventional EI.
 
-- _Aggregation bias takes the form of selection into polling places._  The central threat to EI is that group-specific rates vary with the composition of the precinct [@achen1995; @king1997].  The analogue here is that voters from a given SA1 who vote by post, or at a PPVC, or on election day at the local school, differ systematically in their vote choices; @def-conditional-independence-forward rules this out.  We address the grosser forms of this heterogeneity with offsets for types of polling place (@sec-hierarchical), but as in EI, the data alone cannot distinguish selection from genuine between-SA1 variation.
+- _Aggregation bias takes the form of selection into polling places._  The central threat to EI is that group-specific rates vary with the composition of the precinct [@achen1995; @king1997].  The analogue here is that voters from a given SA1 who vote by post, or at a PPVC, or on election day at the local school, differ systematically in their vote choices; @def-conditional-independence-forward rules this out.  We address the grosser forms of this heterogeneity with offsets for types of polling place and effects for individual polling places (@sec-hierarchical), but as in EI, the data alone cannot distinguish selection from genuine between-SA1 variation.
+
+We return to the hierarchical models developed for ecological inference, from which our model descends, in @sec-ei-hierarchical.
 
 ## Analogous problems in other fields {#sec-ei-analogues}
 
-Ecological inference is one member of a larger family of problems in which observations are _mixtures_, formed by combining the contributions of a set of sources, and the task is to work backwards from the mixtures to the sources.  In the simplest version the mixing is linear, as in @eq-forward: $\bfY = \bfA \bfTheta$, with each row of $\bfY$ a mixture, each row of $\bfTheta$ the "signature" of a source, and $\bfA$ holding the proportions in which the sources contribute to each mixture, its rows constrained to the simplex.  Fields differ in which of $\bfA$ and $\bfTheta$ is known, and thus in what "unmixing" means.
-
-- _Traffic and communication networks._  In _network tomography_, origin-destination traffic flows are inferred from counts on network links via a known routing matrix [@vardi1996; @tebaldi1998].  This is the closest analogue in structure and in dimension: the unknowns far outnumber the linear constraints on them, the unknowns are counts, and inference rests on sampling the lattice points of a polytope under a prior or a model for the flows.  Our Monte Carlo exploration of the feasible set (@sec-mc-sampling) is in this spirit.
-
-- _Atmospheric science._  Emissions or surface fluxes of trace gases are inferred from concentrations measured at a sparse network of monitoring sites, with an atmospheric transport model playing the role of the routing matrix [@enting2002].  As here, the mixing operator is treated as known, the sources vastly outnumber the observations, and estimates are obtained only by combining the data with prior information about the sources.  A second strand of work, _receptor modelling_ or _source apportionment_, takes the chemical composition of pollution sampled at a monitoring site as a mixture of the characteristic chemical profiles of sources such as traffic, industry, biomass burning and sea salt.  With profiles known, the contributions of the sources to each sample are estimated by regression (the "chemical mass balance" method); with profiles unknown, both the contributions and the profiles are estimated, by non-negative factorisation of the samples-by-chemical-species data matrix [@hopke2016].
-
-- _Ecology._  The isotopic composition of an animal's tissues is a mixture of the isotopic compositions of the foods it has eaten, and _stable isotope mixing models_ infer the proportions of the diet from each food source.  With more candidate sources than can be distinguished by the available isotopes there is no unique solution, and @phillips2003 proposed reporting the range of diet proportions consistent with the data, the same strategy we pursue in @sec-bounds and @sec-mc-sampling.  Subsequent work replaces the feasible set with a posterior density, using priors, hierarchical structure and covariates to narrow it [@parnell2013; @stock2018], the route we take in @sec-hierarchical.
-
-- _Population genetics._  In _mixed-stock analysis_, the proportions in which breeding populations contribute to a mixed sample (e.g., a fishery catch) are inferred from the genotypes in the sample and the allele frequencies of the candidate populations [@pella2001]; admixture models estimate both the allele frequencies of ancestral populations and the proportions of each individual's ancestry derived from each [@pritchard2000].
-
-- _Remote sensing and genomics._  The spectrum recorded for a pixel of a hyperspectral image is modelled as a mixture of the spectra of the materials present in the pixel [@bioucas2012], and gene expression measured in a tissue sample as a mixture of the expression profiles of the cell types in the sample [@avilacobos2018].
+Ecological inference is one member of a larger family of problems in which observations are _mixtures_, formed by combining the contributions of a set of sources, and the task is to work backwards from the mixtures to the sources.  In the simplest version the mixing is linear, as in @eq-forward: $\bfY = \bfA \bfTheta$, with each row of $\bfY$ a mixture, each row of $\bfTheta$ the "signature" of a source, and $\bfA$ holding the proportions in which the sources contribute to each mixture.  The closest analogue in structure and in dimension is _network tomography_, in which origin-destination traffic flows are inferred from counts on network links via a known routing matrix [@vardi1996; @tebaldi1998]: the unknowns are counts, they far outnumber the linear constraints on them, and inference rests on sampling the lattice points of a polytope under a prior or a model for the flows, as in our Monte Carlo exploration of the feasible set (@sec-mc-sampling).  The estimation of trace-gas emissions from concentrations measured at a sparse network of monitoring sites, given an atmospheric transport model, has the same form [@enting2002].  In ecology, _stable isotope mixing models_ infer the proportions of an animal's diet from the isotopic composition of its tissues; with more candidate food sources than the isotopes can distinguish there is no unique solution, and @phillips2003 proposed reporting the range of diet proportions consistent with the data, the strategy we pursue in @sec-bounds and @sec-mc-sampling, while subsequent work replaces the feasible set with a posterior density, using priors, hierarchical structure and covariates to narrow it [@parnell2013; @stock2018], the route we take in @sec-hierarchical.  Related unmixing problems arise in the apportionment of air pollution to its sources [@hopke2016], in mixed-stock analysis and admixture models in population genetics [@pella2001; @pritchard2000], in hyperspectral imaging [@bioucas2012] and in the deconvolution of gene expression by cell type [@avilacobos2018].
 
 Two features distinguish the PP-to-SA1 problem from most of these.  First, the usual target elsewhere is the mixing proportions, with the source signatures known, measured separately, or estimated alongside; here the mixing proportions $\bfA$ are known exactly, from the AEC's tabulation of turnout by SA1 and polling place, and the source signatures $\bfTheta$ are the target.  In this respect the problem resembles the estimation of emissions given a transport model more than it resembles source apportionment.  Second, the linear mixing model presumes that a source has the same signature in every mixture to which it contributes, perhaps up to measurement error.  That is the assumption of @def-conditional-independence-forward, which we have argued is not credible for voters: the voters an SA1 sends to a PPVC differ from those it sends to its local election-day polling place.  The accounting identity (@eq-accounting) lets each source's signature vary over mixtures, at the cost of many more unknowns, and it is this feature that the problem shares with ecological inference and that motivates the multilevel structure of the model in @sec-hierarchical.
 
-## Hierarchical models for ecological inference {#sec-ei-hierarchical}
-
-The model we develop in @sec-hierarchical descends from the hierarchical modelling tradition that EI has pursued since @king1997.  King's insight was to combine the deterministic information in the bounds with a statistical model for how the unknowns vary over precincts, a truncated bivariate normal density for $(\beta_i^b, \beta_i^w)$ on the unit square, "borrowing strength" across precincts to locate each precinct's unknowns within its bounds.  @king1999 recast this as an explicitly Bayesian hierarchical model estimated by MCMC, with a binomial model for the observed vote counts and beta densities for the precinct-specific rates; @rosenBayesianFrequentistInference2001 extended it to $R \times C$ tables with a multinomial-Dirichlet hierarchy in which precinct-level covariates enter the Dirichlet parameters.  @king2004 collect much of the work of this period.
-
-Two subsequent developments bear directly on our specification.  @wakefield2004 pointed out that the binomial and multinomial first stages of these models are approximations: the observed column margin is a _convolution_ of group-specific binomials (or multinomials), not a single binomial with a probability averaged over groups.  Wakefield replaced the conjugate second stage with normal distributions for the logits of the group-specific rates, and stressed how little information the margins contain about the interior of the table, and thus how sensitive inferences are to priors and model assumptions.  @imai2008 framed EI as an incomplete-data problem, with the interior of each table as missing data, a formulation that separates what is lost to aggregation from what is assumed in the model and invites data-augmentation algorithms [@tanner1987].  @greinerEcologicalInferenceBounds2009 combined these ideas for the $R \times C$ case: independent multinomials for the rows of each table's unobserved interior, multivariate normal densities for the additive log-ratios of each row's probabilities, and MCMC over the unobserved counts subject to the observed margins.
-
-Our model takes its first two stages from this line of work: latent tables of counts that satisfy each polling place's row and column margins exactly, multinomial sampling of each row given cell-specific probabilities $\bftheta_{jk}$, and multivariate normal densities for the log-odds of those probabilities.  It departs from its progenitors in the stage above.  The cell-specific log-odds are centred on an SA1-specific vector of log-odds shared by every polling place the SA1's voters attend, shifted by an offset for the type of polling place; the SA1-specific log-odds are in turn modelled as a function of SA1-level Census covariates.  The model is thus a hierarchical $R \times C$ ecological inference model in which the rows are small areas with their own regression structure, with the crossing of SA1s and polling places supplying the replication that conventional EI obtains from large numbers of precincts.  The caution urged by @wakefield2004 and @choManski2008 applies with at least equal force: with so many unknowns and so few constraints, what we learn about any single SA1 comes largely from the model's pooling across SA1s rather than from the polling place results themselves.
-
 # Polling place level results do not provide tight bounds on SA1-level vote shares {#sec-bounds}
 
-We begin by characterising what can be learned about SA1-level vote
+We first characterise what can be learned about SA1-level vote
 shares under the weakest possible constraints and assumptions, relying only on observed polling place results $\bfY$ and the allocation
 matrix $\bfA$ and the accounting identity @eq-accounting.  No assumption is made about the relationship
 between $\theta_{jkp}$ and $\theta_{jkp'}$ for $j \neq j'$; these are not constrained to be equal neither across polling places for a given SA1 $k$, nor across SA1s for a given polling place $j$.  The SA1-level vote share of interest is then the routing-weighted
@@ -1962,11 +1949,11 @@ totals by @duncan1953, who showed that the bounds are sharp
 distribution --- and that they tighten as the number of geographic
 units increases.  The bounds are sometimes called
 Duncan--Davis bounds in the political science and sociology
-literatures [@king1997.]] on the SA1-level vote shares, the tightest possible bounds consistent with the observed data and the accounting identity.   
+literatures [@king1997].] on the SA1-level vote shares, the tightest possible bounds consistent with the observed data and the accounting identity.   
 
-The Fréchet bounds are the "worst case" constraints on SA1 level vote shares, the lower and upper limits on $\theta_{kp}$ implied by the structure of the routing matrix and the requirement that vote shares be non-negative and sum to one for each SA1.  The bounds themselves do not supply information as to which values of $\theta_{kp}$ within the bounds are more or less likely (see @sec-mc-sampling), but they do provide a way to characterise the extent to which the observed data and the routing structure logically constrain SA1-level vote shares.  If the bounds are wide, then there is a large set of SA1-level vote shares that are consistent with the observed data and the routing structure, and we have little information about SA1-level vote shares.  If the bounds are narrow, then there is a small set of SA1-level vote shares that are consistent with the observed data and the routing structure, and we have more information about SA1-level vote shares.
+The Fréchet bounds are the "worst case" constraints on SA1 level vote shares, the lower and upper limits on $\theta_{kp}$ implied by the structure of the routing matrix and the requirement that vote shares be non-negative and sum to one for each SA1.  The bounds themselves do not supply information as to which values of $\theta_{kp}$ within the bounds are more or less likely (see @sec-mc-sampling), but they do provide a way to characterise the extent to which the observed data and the routing structure logically constrain SA1-level vote shares.  
 
-Mathematical and computation details of the bounds are provided in [Appendix @sec-frechet-bounds]; the application here -- with 7 parties and SA1s routing voters to multiple polling places -- is more complex than the standard application of Fréchet bounds to a 2x2 contingency table in the classical ecological inference problem in political science. 
+Details of the bounds are provided in [Appendix @sec-frechet-bounds].  The setting here --- with 7 parties and SA1s routing voters to multiple polling places --- is larger than the $2 \times 2$ table of the classical ecological inference problem in political science, but the bounds remain simple: they are the classical limits for a single cell of a two-way table, computed at each polling place and averaged over the polling places an SA1's voters attend (@prp-decomposition). 
 
 ## Example: division of Wentworth
 
@@ -2000,13 +1987,13 @@ kbl(
 
 Closed-form, analytic characterisations of the distribution of each element of the feasible $\bfTheta$ are intractable.   Monte Carlo methods provide a way to sample arbitrarily many $\bfTheta$ from the feasible set of solutions and then summarise them, to generate means, standard deviations, credible intervals etc.  Some subtleties arise in the implementation of a Monte Carlo procedure, which we discuss here.
 
-Let $\mathcal{K}_j = \{ k : \tilde{A}_{jk} > 0 \}$ denote the set of active SA1s at polling place $j$.  Let $\mathcal{T}_j$ be the set of all $|\mathcal{K}_j| \times P$ non-negative matrices $\bfZ_j$ of SA1-by-party vote counts at polling place $j$ that are consistent with 
+Let $\mathcal{K}_j = \{ k : \tilde{A}_{jk} > 0 \}$ denote the set of active SA1s at polling place $j$, and let $\mathcal{J}_k = \{ j : \tilde{A}_{jk} > 0 \}$ denote the set of polling places used by voters from SA1 $k$.  Let $\mathcal{T}_j$ be the set of all $|\mathcal{K}_j| \times P$ non-negative matrices $\bfZ_j$ of SA1-by-party vote counts at polling place $j$ that are consistent with 
 
-- the corresponding SA1 allocations $\tilde{A}_{jk}, k \in \mathcal{K}_j$ (suppling the row sums of $\bfZ_j$), and 
+- the corresponding SA1 allocations $\tilde{A}_{jk}, k \in \mathcal{K}_j$ (supplying the row sums of $\bfZ_j$), and 
 
 - the vote counts $\bfV_j$ (supplying the column sums of $\bfZ_j$) observed at polling place $j$. 
 
-The strategy for Monte Carlo sampling as a means for exploration the set of $\bfTheta$ is therefore in two stages:
+The strategy for Monte Carlo sampling as a means for exploring the set of $\bfTheta$ is therefore in two stages:
 
 ::: {#alg-mc-sampling}
 **Monte Carlo sampling of SA1-level vote shares**.  At iteration $t = 1, \ldots, T$:
@@ -2020,24 +2007,24 @@ $$
 $$ {#eq-sampling-identity}
 to yield a sample of SA1-level vote shares $\bfTheta^{(t)} = \{ \theta_{kp}^{(t)} \}$ consistent with the observed data.
 
-- Summarise the sampled SA1-level vote shares $\{ \theta^{(t)}_{kp} \}$ across the $T$ iterations to characterise the distribution of SA1-level vote shares consistent.  
+- Summarise the sampled SA1-level vote shares $\{ \theta^{(t)}_{kp} \}$ across the $T$ iterations to characterise the distribution of SA1-level vote shares consistent with the observed data.
 :::
 
 That is, we induce a distribution over $\bfTheta \equiv h(\bfZ)$, by sampling $\bfZ$ and pushing it forward through the deterministic function $h$ ([@eq-sampling-identity]), an instance of the _method of composition_ [@tanner1987]. 
 
 Via the strong law of large numbers, Monte Carlo procedures are _simulation-consistent_, in the sense that as $T \rightarrow \infty$, summaries such as means or quantiles of the $\theta^{(t)}_{kp}$ converge to their expected values.  But expected values are defined with respect to _probability measures_: i.e., generically, for a random variable $x \in \mathcal{X}$ with probability measure $g(x)$, $E_g(x) = \int_{\mathcal{X}} x dg(x)$.     This raises the question of what probability measure accompanies the $\bfTheta^{(t)}$ produced by [Algorithm @alg-mc-sampling]?
 
-If we designate the probability measure utilised by algorithm $\mathcal{M}$ as $\pi_j^{\mathcal{M}}$ then the table of vote counts by SA1 $\tilde{\bfZ}_j^{(t)}$ is sampled independently for each polling place $j$:
+If we designate the probability measure utilised by algorithm $\mathcal{M}$ as $\pi_j^{\mathcal{M}}$ then the table of vote counts by SA1 $\bfZ_j^{(t)}$ is sampled independently for each polling place $j$:
 $$
 \bfZ_j^{(t)} \stackrel{\text{ind}}{\sim} \pi_j^{\mathcal{M}} \quad \text{for}\ j = 1, \ldots, J,
 $$ 
-and so the joint probability measure over the division-wide set of $J$ matrices $\bfZ^{(t)} = \{ Z_{jkp}^{(t)} \}$ is the product measure $\pi^{\mathcal{M}} = \bigotimes_{j=1}^J \pi_j^{\mathcal{M}}$.  The transformation to $\theta^{(t)}_{kp}$ via the function $h$ ([@eq-sampling-identity]) induces a probabilty measure over the the space of SA1-level vote shares $\bfTheta$, known as the _push-forward_ of $\pi^{\mathcal{M}}$ under $h$.  Thus simulation-consistency of the SA1-level estimates rests on the assumed probability model underlying the table sampling algorithm $\mathcal{M}$.  This might seem a very technical point, but it is consequential in practice.
+and so the joint probability measure over the division-wide set of $J$ matrices $\bfZ^{(t)} = \{ Z_{jkp}^{(t)} \}$ is the product measure $\pi^{\mathcal{M}} = \bigotimes_{j=1}^J \pi_j^{\mathcal{M}}$.  The transformation to $\theta^{(t)}_{kp}$ via the function $h$ ([@eq-sampling-identity]) induces a probability measure over the space of SA1-level vote shares $\bfTheta$, known as the _push-forward_ of $\pi^{\mathcal{M}}$ under $h$.  Thus simulation-consistency of the SA1-level estimates rests on the assumed probability model underlying the table sampling algorithm $\mathcal{M}$.  This might seem a very technical point, but it is consequential in practice.
 
 ## Sampling tables with fixed row and column sums
 
-Characterising the feasible set of tables with fixed row and column sums is a well-studied problem in operations research, with applications in transportation and logistics where the problem is known as the _transportion problem_  --- with a history dating back to at least the 1940s [@hitchcock1941; @kantorovich1942] --- and the feasible set is a _transportation polytope_.  Even determining the cardinality of the feasible set of tables is itself a difficult, open and active problem in combinatorial mathematics.^[The numbers get stupendously large very quickly.   For a 2 by 2 table with uniform row and column marginals of 2, there are just 3 feasible tables.   But consider a 3 by 9 table, with uniform row and column marginals of 99 and 33, respectively; $2.8 \times 10^{21}$ tables satisfy these row and column constraints [@canfield2010].  The tables $|\mathcal{K}_j| \times P$ tables in this context are usually _much_ larger than this.]
+Characterising the feasible set of tables with fixed row and column sums is a well-studied problem in operations research, with applications in transportation and logistics where the problem is known as the _transportation problem_  --- with a history dating back to at least the 1940s [@hitchcock1941; @kantorovich1942] --- and the feasible set is a _transportation polytope_.  Even determining the cardinality of the feasible set of tables is itself a difficult, open and active problem in combinatorial mathematics.^[The numbers get stupendously large very quickly.   For a 2 by 2 table with uniform row and column marginals of 2, there are just 3 feasible tables.   But consider a 3 by 9 table, with uniform row and column marginals of 99 and 33, respectively; $2.8 \times 10^{21}$ tables satisfy these row and column constraints [@canfield2010].  The $|\mathcal{K}_j| \times P$ tables in this context are usually _much_ larger than this.]
 
-Listing every feasible table is itself not feasible.   But statistical exploration of the space of feasible tables, via Monte Carlo sampling, _is_ feasible.  This too is a problem with a long history is statistics and mathematics, say in deriving the distributions of test statistics computed on contingency tables [@diaconis1985].   Monte Carlo exploration ---  randomly "filling in" a contingency table given its row and column marginals --- would seem an uncontroversial task, but there is no guarantee that the generated tables represent are being sampled uniformly from the feasible set of tables [@diaconis1998; @chenSequentialMonteCarlo2005].  For instance, consider the following algorithm for sampling $\bfZ_j$, a matrix with row sums given by the SA1 allocations $\tilde{\bfA}_j$ and column sums given by the observed vote counts $\bfV_j$ at polling place $j$:
+Listing every feasible table is itself not feasible.   But statistical exploration of the space of feasible tables, via Monte Carlo sampling, _is_ feasible.  This too is a problem with a long history in statistics and mathematics, say in deriving the distributions of test statistics computed on contingency tables [@diaconis1985].   Monte Carlo exploration ---  randomly "filling in" a contingency table given its row and column marginals --- would seem an uncontroversial task, but different algorithms for doing so induce different probability distributions over the feasible set, and need not sample uniformly from it [@diaconis1998; @chenSequentialMonteCarlo2005].  For instance, consider the following algorithm for sampling $\bfZ_j$, a matrix with row sums given by the SA1 allocations $\tilde{\bfA}_j$ and column sums given by the observed vote counts $\bfV_j$ at polling place $j$:
 
 ::: {#alg-sequential-multivariate-hypergeometric-sampling}
 
@@ -2050,15 +2037,15 @@ Listing every feasible table is itself not feasible.   But statistical explorati
 - for SA1s $k = 1, \ldots, |\mathcal{K}_j| - 1$:
 
   - randomly select $\tilde{A}_{jk}$ balls without replacement from the vector of remaining balls, and assign to
-  $Z_{jkp}$ the number of sampled balls colored $p = 1, \ldots, P$ (a case of multivariate hypergeometric sampling);
+  $Z_{jkp}$ the number of sampled balls coloured $p = 1, \ldots, P$ (a case of multivariate hypergeometric sampling);
 
-- the contents of the last unfilled row, $k'$ are simply the remaining counts of balls by color, i.e., $Z_{jk'p} = V_{jp} - \sum_{k \neq k'} Z_{jkp}$. 
+- the contents of the last unfilled row, $k'$ are simply the remaining counts of balls by colour, i.e., $Z_{jk'p} = V_{jp} - \sum_{k \neq k'} Z_{jkp}$. 
 
 :::
 
-This algorithm is simple and computationally fast, but it in general it does not sample uniformly over the set of feasible tables $\mathcal{T}_j$, tending to over sample tables with more even distributions of counts within each row.  This bias can be noticable in large and sparse tables, such as those encountered here.  
+This algorithm is simple and computationally fast, but in general it does not sample uniformly over the set of feasible tables $\mathcal{T}_j$: relative to the uniform distribution, it favours tables with more even distributions of counts within each row.  The difference can be marked in large and sparse tables, such as those encountered here.  
 
-A simple example demonstrates the bias of this algorithm relative to sampling uniformly from the set of feasible tables.  Consider a case of four "balls" --- two red and two black --- being assigned to a 2-by-2 tables with row and columns sums of 2.   The three possible tables are
+A simple example demonstrates how this algorithm differs from sampling uniformly from the set of feasible tables.  Consider a case of four "balls" --- two red and two black --- being assigned to a 2-by-2 tables with row and columns sums of 2.   The three possible tables are
 
 $$
 T_a = \begin{pmatrix} 0 & 2 \\ 2 & 0 \end{pmatrix}, \quad
@@ -2066,22 +2053,22 @@ T_b = \begin{pmatrix} 1 & 1 \\ 1 & 1 \end{pmatrix}, \quad
 T_c = \begin{pmatrix} 2 & 0 \\ 0 & 2 \end{pmatrix}.
 $$
 
-Now consider sampling from the set of feasible tables $\{ T_a, T_b, T_c \}$ using the sequential multivariate hypergeometric sampling algorithm ([Algorithm @alg-sequential-multivariate-hypergeometric-sampling]).  Without loss of generality, we sample row 1 first, sampling two balls without replacement from the vector of two red and two black balls.  There are $\binom{4}{2} = 4!/(2! \cdot 2!) = 6$ possible outcomes.  One corresponds to $T_a$ (both balls in row 1 are red), one corresponds to $T_c$ (both balls in row 1 are black) and the remaining four correspond to $T_b$ (row 1 has one of each color).  Row 2 is completely determined by the random draw filling row 1. If row 1 has two black, then row 2 must have two red ($T_a$) or vice-versa ($T_c$) or else we have one black and one red ($T_b$).  Normalising the frequencies of these outcomes to be probabilities, we obtain $P(T_a) = P(T_c) = 1/6$ and $P(T_b) = 2/3$, which is patently not uniform over the set of feasible tables.  
+Now consider sampling from the set of feasible tables $\{ T_a, T_b, T_c \}$ using the sequential multivariate hypergeometric sampling algorithm ([Algorithm @alg-sequential-multivariate-hypergeometric-sampling]).  Without loss of generality, we sample row 1 first, sampling two balls without replacement from the vector of two red and two black balls.  There are $\binom{4}{2} = 4!/(2! \cdot 2!) = 6$ possible outcomes.  One corresponds to $T_a$ (both balls in row 1 are red), one corresponds to $T_c$ (both balls in row 1 are black) and the remaining four correspond to $T_b$ (row 1 has one of each colour).  Row 2 is completely determined by the random draw filling row 1. If row 1 has two black, then row 2 must have two red ($T_a$) or vice-versa ($T_c$) or else we have one black and one red ($T_b$).  Normalising the frequencies of these outcomes to be probabilities, we obtain $P(T_a) = P(T_c) = 1/6$ and $P(T_b) = 2/3$, which is patently not uniform over the set of feasible tables.  
 
 Relative to sampling uniformly from the three feasible tables, 
-[Algorithm @alg-sequential-multivariate-hypergeometric-sampling] over samples $T_b$ with the even counts (1,1) in each row, and away from sampling $T_a$ and $T_c$, which have more uneven distributions of counts across rows: i.e., the resulting distribution on the value of $(1,1)$ cell entry is not uniform on $\{ 0, 1, 2 \}$, but necessarily follows the hypergeometric probability mass function $p(x) = \binom{m}{x} \binom{n}{k-x} / \binom{m+n}{k}$, with $x \in \{ 0, 1, 2\}$, $m = n = k = 2$, yielding $p(0) = p(2) = 1/6$ and $p(1) = 2/3$.
+[Algorithm @alg-sequential-multivariate-hypergeometric-sampling] places more probability on $T_b$, with the even counts (1,1) in each row, and less on $T_a$ and $T_c$, which have more uneven distributions of counts across rows: i.e., the resulting distribution on the value of $(1,1)$ cell entry is not uniform on $\{ 0, 1, 2 \}$, but necessarily follows the hypergeometric probability mass function $p(x) = \binom{m}{x} \binom{n}{k-x} / \binom{m+n}{k}$, with $x \in \{ 0, 1, 2\}$, $m = n = k = 2$, yielding $p(0) = p(2) = 1/6$ and $p(1) = 2/3$.
 
 
 ##  Sampling uniformly from the feasible set of tables
   
-In a decades-long series of papers, Diaconis and colleagues have developed algorithms for sampling uniformly from the set of feasible tables $\mathcal{T}_j$.  A recurring idea in this work is to represent the set of feasible tables in group theoretic terms, as a group action acting on a permutation of the $n_j$ voters spanned by the table.   Feasible tables with the same cell counts are equivalent.  Sampling uniformly from the space of feasible tables means sampling these unique configurations, not sampling over the set of all feasible assignments of voters (since many yield the same table).   That is, voters are _exchangeable_ within SA1s _and_ within parties; that is, we don't care _which_ voters are assigned to which cells, but only as to the unique configurations of cell counts that result.   @diaconisRandomSamplingContingency2025 draw on long-standing results in group theory to provide a computational intensive but remarkably efficient Monte Carlo algorithm that --- when left to run for arbitrarily many iterations --- samples uniformly from $\mathcal{T}_j$.   We summarise some of the key ideas of this algorithm in [Appendix @sec-sampling], but refer the reader to the original paper for details and proofs.
+In a decades-long series of papers, Diaconis and colleagues have developed algorithms for sampling uniformly from the set of feasible tables $\mathcal{T}_j$.  A recurring idea in this work is to represent the set of feasible tables in group theoretic terms, as a group action acting on a permutation of the $n_j$ voters spanned by the table.   Feasible tables with the same cell counts are equivalent.  Sampling uniformly from the space of feasible tables means sampling these unique configurations, not sampling over the set of all feasible assignments of voters (since many yield the same table).   That is, voters are _exchangeable_ within SA1s _and_ within parties; that is, we don't care _which_ voters are assigned to which cells, but only as to the unique configurations of cell counts that result.   @diaconisRandomSamplingContingency2025 draw on long-standing results in group theory to provide a computationally intensive but remarkably efficient Monte Carlo algorithm that --- when left to run for arbitrarily many iterations --- samples uniformly from $\mathcal{T}_j$.   We summarise some of the key ideas of this algorithm in [Appendix @sec-sampling], but refer the reader to the original paper for details and proofs.
 
-We implement both the SMH algorithm (Algorithm [@alg-sequential-multivariate-hypergeometric-sampling]) and the uniform sampling algorithm of @diaconisRandomSamplingContingency2025, and compare the resulting distributions of SA1-level vote shares induced by these two algorithms.  Before comparing the results, we note that the the SMH algorithm generates the PRAE in expectation (i.e., averaging over arbitrarily many Monte Carlo samples).  
+We implement both the SMH algorithm (Algorithm [@alg-sequential-multivariate-hypergeometric-sampling]) and the uniform sampling algorithm of @diaconisRandomSamplingContingency2025, and compare the resulting distributions of SA1-level vote shares induced by these two algorithms.  Before comparing the results, we note that the SMH algorithm generates the PRAE in expectation (i.e., averaging over arbitrarily many Monte Carlo samples).  
 
 
 ::: {#prp-prae-smh}
 **PRAE as Expected Value under Sequential Multivariate Hypergeometric Sampling**
-Let $V_{jkp}$ denote the count of votes cast at polling place $j$, originating
+Let $Z_{jkp}$ denote the count of votes cast at polling place $j$, originating
 from SA1 $k$, for party $p$, and let $n_j = \sum_k \tilde{A}_{jk} = \sum_p
 V_{jp}$ denote total turnout at polling place $j$.  Under the sequential
 multivariate hypergeometric (SMH) proposal ([Algorithm @alg-sequential-multivariate-hypergeometric-sampling]), the $V_{jp}$ votes for party $p$
@@ -2089,17 +2076,17 @@ at polling place $j$ are distributed among SA1s by drawing without replacement
 from an urn of $n_j$ voters of whom $\tilde{A}_{jk}$ belong to SA1 $k$, giving
 
 $$
-V_{jkp} \;\sim\; \operatorname{Hypergeometric}\!\left(\tilde{A}_{jk},\;
+Z_{jkp} \;\sim\; \operatorname{Hypergeometric}\!\left(\tilde{A}_{jk},\;
 n_j - \tilde{A}_{jk},\; V_{jp}\right)
 $$
-and $E_{\mathrm{SMH}}[V_{jkp}] = \tilde{A}_{jk} \cdot
+and $E_{\mathrm{SMH}}[Z_{jkp}] = \tilde{A}_{jk} \cdot
 V_{jp} / n_j$.  Since the $J$ polling-place subproblems are independent under
 the additivity decomposition, linearity of expectation gives:
 
 $$
 \begin{aligned}
 E_{\mathrm{SMH}}\!\left[\theta_{kp}\right]
-  &= \frac{1}{n_k}\sum_j E_{\mathrm{SMH}}\!\left[V_{jkp}\right]
+  &= \frac{1}{n_k}\sum_j E_{\mathrm{SMH}}\!\left[Z_{jkp}\right]
   = \frac{1}{n_k}\sum_j \tilde{A}_{jk} \cdot \frac{V_{jp}}{n_j} \\[4pt]
   &= \sum_j \frac{\tilde{A}_{jk}}{n_k} \cdot \frac{V_{jp}}{n_j}
   = \sum_j B_{kj} Y_{jp}
@@ -2131,18 +2118,30 @@ than those derived from SMH sampling, reflecting the greater probability
 mass the uniform distribution places on tables with heterogeneous SA1-level 
 vote shares.  
 
+## What the samplers assume {#sec-sampler-assumptions}
+
+The two samplers share a support.  The sets $\mathcal{T}_j$ are the integer-count counterparts of the feasible sets that define the Fréchet bounds of @sec-bounds and, like the bounds, they follow from the polling place results, the allocation matrix and the accounting identity alone.  What distinguishes the samplers is the probability measure each places on that support, and neither measure is free of assumptions about voters:
+
+- The SMH distribution is the distribution of $\bfZ_j$, given its row and column totals, that obtains when every SA1 contributing to a polling place has the same vote shares there.  This is the assumption of @def-conditional-independence-backward, which is why the mean of the SMH distribution is the PRAE (@prp-prae-smh).
+
+- The uniform distribution is the distribution of $\bfZ_j$, given its row and column totals, that obtains when the vote shares of each SA1-by-polling-place cell are drawn independently from a uniform distribution over the simplex.  SA1s are then exchangeable, and how an SA1's voters voted at one polling place carries no information about how they voted at another, nor about the votes of neighbouring or demographically similar SA1s.
+
+Neither sampler corresponds to @def-conditional-independence-forward.  Were an SA1's vote shares the same at every polling place its voters attend, the tables $\bfZ_j$ would be dependent across polling places, and the product measure $\pi^{\mathcal{M}}$ would not apply.
+
+Two consequences follow.  First, the intervals produced by either sampler are narrower than the Fréchet bounds, and that narrowing is due entirely to the choice of measure; the data contribute nothing beyond the bounds.  Second, uniformity over tables is not a neutral expression of ignorance about SA1-level vote shares.  It is one model among others, and a model in which an SA1's voters tend to vote alike wherever they turn out can imply wider intervals.  We take this up in @sec-hm-vs-sampling.
+
 # Feasible estimates for Wentworth 
 
 <!-- programs are:
 SamplingTables/r_sample_smh.R
 SamplingTables/burnside_contingency.R -->
 
-We deploy both the SMH algorithm and the uniform sampling algorithm of @diaconisRandomSamplingContingency2025 to sample from the feasible set of SA1-level vote shares $\bfTheta = \{ \theta_{kp} \}$ in Wentworth and compare the resulting estimates.  One million iterations of each respective algorithm are run, driving Monte Carlo error to neglible levels such that the mean of the SMH algorithm's output is indistinguishable from the PRAE (per @prp-prae-smh).  We normalise the output such that vote shares for the parties are with respect to the formal vote, leaving informal vote shares unnormalised.
+We deploy both the SMH algorithm and the uniform sampling algorithm of @diaconisRandomSamplingContingency2025 to sample from the feasible set of SA1-level vote shares $\bfTheta = \{ \theta_{kp} \}$ in Wentworth and compare the resulting estimates.  One million iterations of each respective algorithm are run, driving Monte Carlo error to negligible levels such that the mean of the SMH algorithm's output is indistinguishable from the PRAE (per @prp-prae-smh).  We normalise the output such that vote shares for the parties are with respect to the formal vote, leaving informal vote shares unnormalised.
 
 ::: {.content-visible when-format="html"}
-@fig-wentworth-choropleth displays a choroplmeth map of Wentworth, with SA1s coloured by the mean of the sampled SA1-level vote shares $\theta_{kp}$ for each party $p$ under either the SMH or uniform algorithm.  To the left of the map is a tabular comparison of the estimated SA1-level vote shares for each party under the two algorithms, with credible intervals and a density plot.  The typical pattern is that (a) the SMH algorithm produces estimates of $\theta_{kp}$ that lie to the interior of the unit interval relative to the estimate produced by the uniform sampler, and with a distribution that is less dispersed, reflecting the greater probability mass placed on heterogeneous tables by the uniform distribution over $\mathcal{T}_j$ relative to the SMH distribution.   
+@fig-wentworth-choropleth displays a choropleth map of Wentworth, with SA1s coloured by the mean of the sampled SA1-level vote shares $\theta_{kp}$ for each party $p$ under either the SMH or uniform algorithm.  To the left of the map is a tabular comparison of the estimated SA1-level vote shares for each party under the two algorithms, with credible intervals and a density plot.  The typical pattern is that (a) the SMH algorithm produces estimates of $\theta_{kp}$ that lie to the interior of the unit interval relative to the estimate produced by the uniform sampler, and with a distribution that is less dispersed, reflecting the greater probability mass placed on heterogeneous tables by the uniform distribution over $\mathcal{T}_j$ relative to the SMH distribution.   
 
-As a consequence, the SMH algorithm produces estimates of SA1-level vote shares that are more homogeneous across SA1s than those produced by uniform sampling, which assigns greater weight to more heterogenous SA1-by-polling-place vote distributions and hence more heterogeneous SA1-level vote shares (@fig-smh-vs-uniform-means).  The difference in homogeneity is particularly pronounced for larger parties, and in more populous SA1s that route turnout to more polling places.  In these cases the more homogenous SA1-by-polling place vote distributions produced by the SMH algorithm generates homogeneity at the SA1 level, or an under-sampling of lop-sided distributions of voter support at the SA1 level relative to the uniform sampling algorithm.
+
 :::
 
 ```{r}
@@ -2593,11 +2592,11 @@ st_read(here("data/2025/wentworth/sa1_wentworth_shp.json"), quiet = TRUE) |>
 
 ::::
 
-A graphical comparison of the two sets of $\theta_{kp}$ estimates (means of the respective Monte Carlo samples) appears in @fig-smh-vs-uniform-means.  The SMH algorithm produces estimates of SA1-level vote shares $\theta_{kp}$ that are generally more homogeneous across SA1s than those produced by uniform sampling, which assigns greater weight to more heterogenous SA1-by-polling-place vote distributions and hence more heterogeneous SA1-level vote shares.  The difference in homogeneity is particularly pronounced for larger parties, and in more populous SA1s that route turnout to more polling places.  This is especially the case for estimates of Teal support, that range from around 30% to 45% for the PRAE, but from 20% to 60% for the uniform sampling algorithm.  In these cases the more homogenous SA1-by-polling place vote distributions produced by the SMH algorithm generates homogeneity at the SA1 level, or an under-sampling of lop-sided distributions of voter support at the SA1 level relative to the uniform sampling algorithm.  
+A graphical comparison of the two sets of $\theta_{kp}$ estimates (means of the respective Monte Carlo samples) appears in @fig-smh-vs-uniform-means.  The SMH algorithm produces estimates of SA1-level vote shares $\theta_{kp}$ that are generally more homogeneous across SA1s than those produced by uniform sampling, which assigns greater weight to more heterogeneous SA1-by-polling-place vote distributions and hence more heterogeneous SA1-level vote shares.  The difference in homogeneity is particularly pronounced for larger parties, and in more populous SA1s that route turnout to more polling places.  This is especially the case for estimates of Teal support, that range from around 30% to 45% for the PRAE, but from 20% to 60% for the uniform sampling algorithm.  In these cases the more homogeneous SA1-by-polling place vote distributions produced by the SMH algorithm generates homogeneity at the SA1 level, or an under-sampling of lop-sided distributions of voter support at the SA1 level relative to the uniform sampling algorithm.  
 
 ```{r}
 #| label: fig-smh-vs-uniform-means
-#| fig-cap: "Comparison of SA1-level vote share estimates ($\\theta_{kp}$) in Wentworth, generated by the proportional reverse allocation estimator (PRAE) --- corresponding to the expected values of the sequential multivariate hypergeometric sampling ([Algorithm @alg-sequential-multivariate-hypergeometric-sampling]), on the horizontal axis --- by uniform sampling from the set of feasible tables using the algorithm of @diaconisRandomSamplingContingency2025 (vertical axis), by party.  Each point corresponds to an SA1, with size proportional to the SA1's turnout.  The diagonal line corresponds to equality between the two sets of estimates.  The SMH algorithm produces estimates that are more homogeneous across SA1s than the uniform sampling algorithm, pulling estimates toward the division-wide mean and producing estimates that are more similar across SA1s than those produced by uniform sampling, which assigns greater weight to more heterogenous SA1-by-polling-place vote distributions and hence more heterogeneous SA1-level vote shares."
+#| fig-cap: "Comparison of SA1-level vote share estimates ($\\theta_{kp}$) in Wentworth, generated by the proportional reverse allocation estimator (PRAE) --- corresponding to the expected values of the sequential multivariate hypergeometric sampling ([Algorithm @alg-sequential-multivariate-hypergeometric-sampling]), on the horizontal axis --- by uniform sampling from the set of feasible tables using the algorithm of @diaconisRandomSamplingContingency2025 (vertical axis), by party.  Each point corresponds to an SA1, with size proportional to the SA1's turnout.  The diagonal line corresponds to equality between the two sets of estimates.  The SMH algorithm produces estimates that are more homogeneous across SA1s than the uniform sampling algorithm, pulling estimates toward the division-wide mean and producing estimates that are more similar across SA1s than those produced by uniform sampling, which assigns greater weight to more heterogeneous SA1-by-polling-place vote distributions and hence more heterogeneous SA1-level vote shares."
 
 limits <- tmp |>
   summarise(
@@ -2641,7 +2640,7 @@ ggplot(
 ```
 
 
-The SMH algorithm almost always produces credible intervals on the SA1-level estimates $\theta_{kp}$ that are narrower than those produced by uniform sampling (@fig-smh-vs-uniform-credible-intervals).  The difference in credible interval widths is particularly pronounced for larger parties, and in larger SA1s that route turnout to more polling places.   In these cases the more homogenous SA1-by-polling place vote distributions produced by the SMH algorithm result in under-sampling more lop-sided distributions of voter support at the SA1 level.
+The SMH algorithm almost always produces credible intervals on the SA1-level estimates $\theta_{kp}$ that are narrower than those produced by uniform sampling (@fig-smh-vs-uniform-credible-intervals).  The difference in credible interval widths is particularly pronounced for larger parties, and in larger SA1s that route turnout to more polling places.   
 
 
 ```{r}
@@ -2684,7 +2683,7 @@ ggplot(
   )
 ```
 
-The key point here is to observe just how uninformative the available data is with respect to the SA1-level vote shares.   We already established that the data do bound the SA1-level vote shares to ranges any tighter than the entire unit interval (@sec-bounds).   Simulation based exploration of the feasible set of SA1-level reveals that the data do suggest that some values of $\theta_{kp}$ are more likely than others, with distributions that are _not_ uniform over the Fréchet bounds, but are nonetheless quite wide.  @tbl-smh-vs-uniform-top-bottom compares the estimates of $\theta_{kp}$ for the three SA1s with the highest and lowest estimated vote shares for each of the three largest parties in Wentworth, under both the SMH and uniform sampling algorithms.  The table reports the mean and 95% credible intervals for the SA1-level vote share estimates for each of the two algorithms, along with the SA1's turnout.  
+The key point here is how little the available data constrain SA1-level vote shares.   We have already established that the data do not bound the SA1-level vote shares of the major parties to ranges much tighter than the entire unit interval (@sec-bounds).   The two samplers induce distributions for $\theta_{kp}$ that are far from uniform over the Fréchet bounds, but that concentration comes from the probability measure each sampler places on the feasible tables and not from the data (@sec-sampler-assumptions), and even so the distributions are quite wide.  @tbl-smh-vs-uniform-top-bottom compares the estimates of $\theta_{kp}$ for the three SA1s with the highest and lowest estimated vote shares for each of the three largest parties in Wentworth, under both the SMH and uniform sampling algorithms.  The table reports the mean and 95% credible intervals for the SA1-level vote share estimates for each of the two algorithms, along with the SA1's turnout.  
 
 
 ```{r}
@@ -2769,33 +2768,42 @@ if (knitr::is_latex_output()) {
   pack_rows("Lowest 3",  16, 18, label_row_css = "text-align:left;")
 ```
 
-Under the uniform sampling algorithm --- preferred here, since it makes weaker assumptions than the SMH algorithm's conditional independence assumption (@def-conditional-independence-backward) --- we observe a 95% credible interval spanning 40 percentage points or more around point estimates of Teal support in SA1s with high levels of estimated Teal support.   Among the Liberal Party's best SA1s (not unexpectedly, corresponding to some of worst performing SA1s for the Teal candidate), 95% credible intervals span 25 to 30 percentage points.   The ALP's best performing SA1 spans just 76 voters in Wooloomooloo --- and is also the Liberal Party's worst performing SA1 --- but the point estimate of 24.3% is accompanied with 95% credible interval spanning 50 percentage points (5.3% to 53.4%); Liberal Party support in this SA1 has a point estimate of 20.2% and a 95% credible interval spanning 40 percentage points (4.5% to 45.8%). 
+Under the uniform sampling algorithm --- which, unlike the SMH algorithm, does not impose common vote shares on the SA1s contributing to a polling place (@def-conditional-independence-backward) --- we observe a 95% credible interval spanning 40 percentage points or more around point estimates of Teal support in SA1s with high levels of estimated Teal support.   Among the Liberal Party's best SA1s (not unexpectedly, corresponding to some of worst performing SA1s for the Teal candidate), 95% credible intervals span 25 to 30 percentage points.   The ALP's best performing SA1 spans just 76 voters in Woolloomooloo --- and is also the Liberal Party's worst performing SA1 --- but the point estimate of 24.3% is accompanied with 95% credible interval spanning 50 percentage points (5.3% to 53.4%); Liberal Party support in this SA1 has a point estimate of 20.2% and a 95% credible interval spanning 40 percentage points (4.5% to 45.8%). 
 
-These wide credible intervals reflect the fact that the data are consistent with a very wide range of SA1-level vote shares, and that the data do not provide strong evidence in favour of any particular values of $\theta_{kp}$ over others.  The SMH algorithm's estimates are more precise, but this precision is illusory, reflecting the algorithm's stronger assumptions rather than information in the data.   
+These wide credible intervals reflect the fact that the data are consistent with a very wide range of SA1-level vote shares.  The SMH algorithm's intervals are narrower, but that precision derives from the assumption of common vote shares within polling places, not from information in the data.  Nor are the uniform sampler's intervals what the data alone imply: they too rest on a choice of measure (@sec-sampler-assumptions), and we use them in what follows as a reference, not as a statement of ignorance.   
 
-# Consequences of uncertainty in SA1-level estimates {#sec-consequences-uncertainty}
+## Consequences of uncertainty: ranking and grouping SA1s {#sec-consequences-uncertainty}
 
-Critically, these wide credible intervals should give pause to analysts using point estimates as in "downstream" analyses.   The uncertainty accompanying these estimates is large and could easily disrupt apparent conclusions about the relationship of SA1-level support with socio-demographic characteristics.  Recommendations about campaign resource allocation on the basis of these uncertain SA1-level estimates are also threatened by the uncertainty in these estimates.  
+Critically, these wide credible intervals should give pause to analysts using point estimates in "downstream" analyses.   The uncertainty accompanying these estimates is large, and carries over to anything computed from them; we return to the relationship between SA1-level support and socio-demographic characteristics in @sec-hm-results.  Recommendations about campaign resource allocation on the basis of these uncertain SA1-level estimates are also threatened by the uncertainty in these estimates.  
 
 <!-- census aggregates start life in analysis/harmonisation/census_marginals.qmd -->
 
 <!-- We demonstrate the practical consequences of this uncertainty in two different ways.   First, we show how uncertainty in the SA1-level estimates impacts conclusions about the estimated relationships between SA1-level support for the Teal candidate and three features of SA1s: percentage of the adult citizen population that (a) identifies as Jewish, (b) reports having no religion^[This category combined the responses "Secular Beliefs and Other Spiritual Beliefs" and "No Religious Affiliation" on the Census religious affiliation question.] and (c) report working in a professional occupation, each as reported by the 2021 Census.   Second, we also show that rank ordering SA1s or assigning SA1s to deciles by party support --- a fairly typical application of the SA1-level estimates by candidates and campaigns --- inherits the uncertainty in the SA1-level estimates. --> 
 
-## Rank ordering and assignments of SA1s
-
 We demonstrate the practical consequences of this uncertainty by showing how it impacts the reliability of rank ordering SA1s by their level of support for a given party, a fairly typical application of the SA1-level estimates by candidates and campaigns.  
 
 With each iteration of the uniform sampling algorithm, we rank order the $\theta_{kp}$ for each party $p$ across SA1s, and assign SA1s to ranks, by party.  Uncertainty in $\theta_{kp}$ means that order statistics are also subject to uncertainty; across many Monte Carlo iterations we compute the probability as the relative frequency with which a given SA1 is assigned to particular rank.
 
-In @fig-ranks we select a SA1 with a high, medium and low level of estimated vote share for each of the ALP, Green, Liberal Party and Teal candidates.  We graphically summarise the probability mass function over the rank of that SA1 with respect to the corresponding party's level of support across all SA1s.   Imprecision in the estimates of SA1-level vote share induces uncertainty when attempting to rank order SA1.   This is especially the case for Teal support, which is more geographically diffuse than support than for other parties.  Indeed, the SA1 with the "medium level" of Teal support has an almost identical probability of being a low-ranked or highly-ranked SA1, a consequence of the relatively diffuse support for the Teal incumbent and the underlying imprecision in estimating SA1-levels of support.  
+In @fig-ranks we select an SA1 with a high, medium and low level of estimated vote share for each of the ALP, Green, Liberal Party and Teal candidates.  We graphically summarise the probability mass function over the rank of that SA1 with respect to the corresponding party's level of support across all SA1s.   Imprecision in the estimates of SA1-level vote share induces uncertainty when attempting to rank order SA1s.   This is especially the case for Teal support, which is more geographically diffuse than support for other parties.  Indeed, the SA1 with the "medium level" of Teal support has an almost identical probability of being a low-ranked or highly-ranked SA1, a consequence of the relatively diffuse support for the Teal incumbent and the underlying imprecision in estimating SA1-levels of support.  
 
 The wide highest probability intervals on the rank of SA1s --- especially for Teal support --- suggest that rank ordering SA1s by point estimates of $\theta_{kp}$ is a very unreliable exercise, and that any conclusions drawn from such rank orderings are likely to be highly sensitive to the underlying uncertainty in the SA1-level estimates.   In @fig-ranks we display both 50% and 95% bounds, the former more typical of what might be implemented in a campaign setting, answering the question "is it more likely than not that this SA1 is _where_ in the distribution of support" across the electorate's SA1s.  But even these 50% highest probability intervals are wide, again, especially for the "middle" SA1s and especially with respect to Teal support.  
 
-Visual inspection of the width of these intervals is that assigning SA1s to terciles might be more reliably supported. 
+```{r}
+#| label: terciles-summary
+load(file = here("data/2025/wentworth/mc_ranks.RData"))
+## most probable tercile for each SA1 and party
+terc_best <- ranks_terciles |>
+  filter(party %in% c("ALP", "GRN", "LP", "Teal")) |>
+  slice_max(p_tercile, n = 1, with_ties = FALSE, by = c(SA1, party))
+terc_pct <- function(p) sprintf("%.0f", 100 * mean(terc_best$p_tercile[terc_best$party == p] > 0.5))
+terc_mid <- with(filter(terc_best, tercile == 2), range(tapply(p_tercile > 0.5, party, mean)))
+```
+
+Coarser groupings are more reliable than ranks, but only somewhat.  @fig-terciles plots, for each SA1, the probability of assignment to each tercile of a party's support.  An SA1's most probable tercile has probability greater than one half in `r terc_pct("LP")`% of SA1s for the Liberal candidate, `r terc_pct("ALP")`% for Labor and `r terc_pct("GRN")`% for the Greens, but in only `r terc_pct("Teal")`% of SA1s for the Teal incumbent.  Assignments to the middle tercile are the least secure: among SA1s whose most probable tercile is the middle one, that probability exceeds one half in between `r sprintf("%.0f", 100 * terc_mid[1])`% and `r sprintf("%.0f", 100 * terc_mid[2])`% of cases, depending on the party. 
 
 ```{r}
 #| label: fig-ranks
-#| fig-cap: "How reliably can an SA1s be rank ordered?  For each of four parties we select a SA1 with a high, medium and low level of estimated vote share.   We graphically summarise the probability mass function (generated with the output of the Monte Carlo simulations using the uniform sampling algorithm) over the rank of that SA1 with respect to the corresponding party's level of support across all SA1s.   Imprecision in the estimates of SA1-level vote share induces uncertainty when attempting to rank order SA1.   This is especially the case for Teal support, which is more geographically diffuse than support than for other parties (n.b., the almost uniform distribution over the rank of a \"medium\" Teal SA1, middle panel, bottom row).   Yellow tick marks bound a 50% highest probability interval on the rank of the SA1, while red tick marks bound a 95% highest probability interval."
+#| fig-cap: "How reliably can SA1s be rank ordered?  For each of four parties we select an SA1 with a high, medium and low level of estimated vote share.   We graphically summarise the probability mass function (generated with the output of the Monte Carlo simulations using the uniform sampling algorithm) over the rank of that SA1 with respect to the corresponding party's level of support across all SA1s.   Imprecision in the estimates of SA1-level vote share induces uncertainty when attempting to rank order SA1.   This is especially the case for Teal support, which is more geographically diffuse than support than for other parties (n.b., the almost uniform distribution over the rank of a \"medium\" Teal SA1, middle panel, bottom row).   Yellow tick marks bound a 50% highest probability interval on the rank of the SA1, while red tick marks bound a 95% highest probability interval."
 
 
 load(file = here("data/2025/wentworth/mc_ranks.RData"))
@@ -2922,7 +2930,7 @@ ggplot(plot_data, aes(x = r, y = p_sa1)) +
 
 ```{r}
 #| label: fig-terciles
-#| fig-cap: "How reliably can an SA1s be allocated to terciles?  For each SA1 and for the four displayed parties, we plot the probability of an SA1 being allocated to each tercile of support (the relative frequency of that tercile allocation over the Monte Carlo simulations using the uniform sampling algorithm, vertical axis) against the point estimate of $\\theta_{kp}$ (the mean of Monte Carlo draws, horizontal axis).  The dashed line corresponds to the 33% probability that would be expected under a uniform distribution over tercile assignment.  The more diffuse support for the Teal incumbent results in less reliable allocation to the middle tercile than for other parties.   This analysis suggests a reliable two-fold split of SA1s is serviceable for Teal support, while assigning SA1s to terciles seems viable for the other parties."
+#| fig-cap: "How reliably can SA1s be allocated to terciles?  For each SA1 and for the four displayed parties, we plot the probability of an SA1 being allocated to each tercile of support (the relative frequency of that tercile allocation over the Monte Carlo simulations using the uniform sampling algorithm, vertical axis) against the point estimate of $\\theta_{kp}$ (the mean of Monte Carlo draws, horizontal axis).  The dashed line corresponds to the 33% probability that would be expected under a uniform distribution over tercile assignment.  The more diffuse support for the Teal incumbent results in less reliable allocation to the middle tercile than for other parties.   Assignment to the top and bottom terciles is moderately reliable for the Liberal, Labor and Greens candidates and less so for the Teal incumbent; assignment to the middle tercile is unreliable for every party."
 
 load(file = here("data/2025/wentworth/mc_ranks.RData"))
 load(here("data/2025/wentworth/theta_k_burnside.RData"))
@@ -2982,27 +2990,37 @@ ranks_terciles |>
   )
 ```
 
-# Introducing SA1-level covariates
+# A hierarchical model for SA1-level vote shares {#sec-hierarchical}
 
-Thus far, the analysis has relied only on (a) vote tallies from polling places annd (b) the allocation matrix $\tilde{\bfA}$ to estimate SA1-level vote shares $\theta_{kp}$.  However, we also have access to a rich set of SA1-level covariates from the 2021 Census.  We choose covariates that are likely to to be correlated with the vote shares in the context of Wentworth.   To the extent that these covariates are correlated with the SA1-level vote shares, they can be used to improve the precision of our estimates of $\theta_{kp}$, and --- at the same time --- to help us understand ethe relationship between SA1-level support for a given party and socio-demographic characteristics of SA1s.   If a covariate is strongly correlated with SA1-level support for a given party, then the covariate can be used to "borrow strength" across SA1s, improving the precision of our estimates of $\theta_{kp}$ by effectively pooling information across SA1s with similar values of the covariate.  Even if a covariate is not strongly correlated with SA1-level support for a given party, it can still be used to explore the relationship between SA1-level support and socio-demographic characteristics of SA1s, albeit without improving the precision of our estimates of $\theta_{kp}$.
+Thus far, the analysis has relied only on (a) vote tallies from polling places and (b) the allocation matrix $\tilde{\bfA}$.  We also have access to a rich set of SA1-level covariates from the 2021 Census.  To the extent that covariates are correlated with SA1-level vote shares, they let us "borrow strength" across SA1s, pooling information across SA1s with similar characteristics to improve the precision of estimates of $\theta_{kp}$; at the same time, they describe the relationship between support for a party and the socio-demographic characteristics of SA1s.
+
+This section develops a hierarchical model with four features: (a) SA1-level covariates supplying information about SA1-level vote shares; (b) variation within SA1s in the vote shares of the groups of voters each SA1 sends to different polling places; (c) offsets for types of polling place, recognising that irrespective of originating SA1, postal, pre-poll and absent votes differ systematically from votes cast in person on election day; and (d) effects specific to each polling place, recognising that the voters a polling place attracts differ from their neighbours in ways that types of polling place do not capture.  The polling place results enter as hard constraints: every configuration of votes entertained by the model reproduces the observed vote counts at every polling place.  The model extends the hierarchical models developed for $R \times C$ ecological inference (@sec-ei-hierarchical) by adding a level for SA1s and their covariates.
+
+## SA1-level covariates {#sec-covariates}
+
+We choose covariates that are likely to be correlated with vote shares in the context of Wentworth.
 
 The covariates we select for inclusion are socio-demographic indicators that plausibly span the political cleavages of Wentworth: i.e.,
 
-- the percentage of the adult, citizen population that identifies as Jewish, likely to be associated with support for the Liberal Party candidate.   Wentworth has the highest proportion of Jewish residents of any electoral division in Australia (13.5%).  67 SA1s spanning 16.7% of Wentworth's turnout have a Jewish share of the adult, citizen population of 25% or more, largely in the North Bondi and Dover Heights neighbourhoods.    Moreover, only 175 SA1s across Australia have Jewish population shares exceeding 25%: almost 40% of these are in Wentworth, another indication of the unusually large proportion of Jewish residents in Wentworth.  Issues of special relevance for the electorate's Jewish community were especially salient in the 2025 election. After the October 7 2023 attacks on Israel --- and Israel's subsequent military campaign in Gaza --- synagoges, Jewish schools and Jewish owned businesses in Wentworth were repeatedly subject to vandalism.  The Teal incumbent Allegra Spender was subject to intense scrutiny on the question of support for the Jewish community in Wentworth.  An anonymous campaign --- later found to be illegal^[[_Electoral Commissioner v Davis_ [2026] FCA 652.](https://www.judgments.fedcourt.gov.au/judgments/Judgments/fca/single/2026/2026fca0652)] --- alleged Spender was "weak" on antisemitism.^[Martino, Matt. "Pamplets attacking Allegra Spender for being weak on antisemitism investigated". [_ABC News_](https://www.abc.net.au/news/2025-04-22/spender-wentworth-pamphlets-antisemitism-hidden-campaign/105198582), 22 April 2025.]   
+- the percentage of the adult, citizen population that identifies as Jewish, likely to be associated with support for the Liberal Party candidate.   Wentworth has the highest proportion of Jewish residents of any electoral division in Australia (13.5%).  67 SA1s spanning 16.7% of Wentworth's turnout have a Jewish share of the adult, citizen population of 25% or more, largely in the North Bondi and Dover Heights neighbourhoods.    Moreover, only 175 SA1s across Australia have Jewish population shares exceeding 25%: almost 40% of these are in Wentworth, another indication of the unusually large proportion of Jewish residents in Wentworth.  Issues of special relevance for the electorate's Jewish community were especially salient in the 2025 election. After the October 7 2023 attacks on Israel --- and Israel's subsequent military campaign in Gaza --- synagogues, Jewish schools and Jewish owned businesses in Wentworth were repeatedly subject to vandalism.  The Teal incumbent Allegra Spender was subject to intense scrutiny on the question of support for the Jewish community in Wentworth.  An anonymous campaign --- later found to be illegal^[[_Electoral Commissioner v Davis_ [2026] FCA 652.](https://www.judgments.fedcourt.gov.au/judgments/Judgments/fca/single/2026/2026fca0652)] --- alleged Spender was "weak" on antisemitism.^[Martino, Matt. "Pamphlets attacking Allegra Spender for being weak on antisemitism investigated". [_ABC News_](https://www.abc.net.au/news/2025-04-22/spender-wentworth-pamphlets-antisemitism-hidden-campaign/105198582), 22 April 2025.]   
 
-- percentage reports working in a professional occupation^[The Australian Bureau of Statistics used the Australian and New Zeland Standard Classification of Occupations (2013, Version 1.3) in the 2021 Census, [which states](https://www.abs.gov.au/statistics/classifications/anzsco-australian-and-new-zealand-standard-classification-occupations/2021/browse-classification/2) that "Professionals perform analytical, conceptual and creative tasks through the application of theoretical knowledge and experience in the fields of the arts, media, business, design, engineering, the physical and life sciences, transport, education, health, information and communication technology, the law, social sciences and social welfare."   Typically an bachelors degree or higher qualification is required for the jobs and roles in these occupational categories.]; this taps a traditional left-right ALP-Liberal Party cleavage elsewhere in Australia, but taps a Teal-Liberal Party distinction in Wentworth.  Wentworth has a very high proportion of professionals, with the 5th to 95th percentiles on this indicator ranging from 20.7% to 40.1%, much higher than elsewhere in Australia.   
+- percentage reports working in a professional occupation^[The Australian Bureau of Statistics used the Australian and New Zealand Standard Classification of Occupations (2013, Version 1.3) in the 2021 Census, [which states](https://www.abs.gov.au/statistics/classifications/anzsco-australian-and-new-zealand-standard-classification-occupations/2021/browse-classification/2) that "Professionals perform analytical, conceptual and creative tasks through the application of theoretical knowledge and experience in the fields of the arts, media, business, design, engineering, the physical and life sciences, transport, education, health, information and communication technology, the law, social sciences and social welfare."   Typically a bachelor's degree or higher qualification is required for the jobs and roles in these occupational categories.]; this taps a traditional left-right ALP-Liberal Party cleavage elsewhere in Australia, but taps a Teal-Liberal Party distinction in Wentworth.  Wentworth has a very high proportion of professionals, with the 5th to 95th percentiles on this indicator ranging from 20.7% to 40.1%, much higher than elsewhere in Australia.   
 
 - median age, with younger voters more likely to support the Teal and Green candidates, and older voters more likely to support the Liberal Party or One Nation.
 
-- percentage reporting being indigenous (Australian Aboriginal or Torres Strait Islander or both); the neighbourhood of Wooloomooloo added to Wentworth ahead of the 2025 election takes in some SA1s with relatively large indigenous shares of the adult, citizen population; these neighbourhoods are also among the poorest in Wentworth, and are likely to be supportive of the ALP candidate.
+- percentage reporting being indigenous (Australian Aboriginal or Torres Strait Islander or both); the neighbourhood of Woolloomooloo added to Wentworth ahead of the 2025 election takes in some SA1s with relatively large indigenous shares of the adult, citizen population; these neighbourhoods are also among the poorest in Wentworth, and are likely to be supportive of the ALP candidate.
 
 We considered and set aside two further indicators.  The percentage reporting having no religion exceeds 70% in neighbourhoods close to the Sydney CBD (Darlinghurst, Surry Hills, Paddington) and is associated with support for Teal, Green and ALP candidates, but is highly correlated with the Jewish share of the adult citizen population (weighted by SA1 population, $r$ = -.79), such that the two are difficult to distinguish.  The percentage speaking a language other than English at home is often associated with higher levels of voting for the ALP elsewhere in Australia.  Neither indicator improved out-of-sample predictions of SA1-level vote shares in preliminary analyses.
 
-## Hierarchical model for between-SA1 and within-SA1 variation in vote shares {#sec-hierarchical}
+## Antecedents in ecological inference {#sec-ei-hierarchical}
 
-We now specify a hierarchical model with four features: (a) SA1-level covariates supplying information about SA1-level vote shares; (b) variation within SA1s in the vote shares of the groups of voters each SA1 sends to different polling places; (c) offsets for types of polling place, recognising that irrespective of originating SA1, postal, pre-poll and absent votes differ systematically from votes cast in person on election day; and (d) effects specific to each polling place, recognising that the voters a polling place attracts differ from their neighbours in ways that types of polling place do not capture.  The polling place results enter as hard constraints: every configuration of votes entertained by the model reproduces the observed vote counts at every polling place.  The model extends the hierarchical models developed for $R \times C$ ecological inference (@sec-ei-hierarchical) by adding a level for SA1s and their covariates.
+The model descends from the hierarchical modelling tradition that EI has pursued since @king1997.  King's insight was to combine the deterministic information in the bounds with a statistical model for how the unknowns vary over precincts, a truncated bivariate normal density for $(\beta_i^b, \beta_i^w)$ on the unit square, "borrowing strength" across precincts to locate each precinct's unknowns within its bounds.  @king1999 recast this as an explicitly Bayesian hierarchical model estimated by MCMC, with a binomial model for the observed vote counts and beta densities for the precinct-specific rates; @rosenBayesianFrequentistInference2001 extended it to $R \times C$ tables with a multinomial-Dirichlet hierarchy in which precinct-level covariates enter the Dirichlet parameters.  @king2004 collect much of the work of this period.
 
-### Model
+Two subsequent developments bear directly on our specification.  @wakefield2004 pointed out that the binomial and multinomial first stages of these models are approximations: the observed column margin is a _convolution_ of group-specific binomials (or multinomials), not a single binomial with a probability averaged over groups.  Wakefield replaced the conjugate second stage with normal distributions for the logits of the group-specific rates, and stressed how little information the margins contain about the interior of the table, and thus how sensitive inferences are to priors and model assumptions.  @imai2008 framed EI as an incomplete-data problem, with the interior of each table as missing data, a formulation that separates what is lost to aggregation from what is assumed in the model and invites data-augmentation algorithms [@tanner1987].  @greinerEcologicalInferenceBounds2009 combined these ideas for the $R \times C$ case: independent multinomials for the rows of each table's unobserved interior, multivariate normal densities for the additive log-ratios of each row's probabilities, and MCMC over the unobserved counts subject to the observed margins.
+
+Our model takes its first two stages from this line of work: latent tables of counts that satisfy each polling place's row and column margins exactly, multinomial sampling of each row given cell-specific probabilities $\bftheta_{jk}$, and multivariate normal densities for the log-odds of those probabilities.  It departs from its progenitors in the stage above.  The cell-specific log-odds are centred on an SA1-specific vector of log-odds shared by every polling place the SA1's voters attend, shifted by an offset for the type of polling place and by an effect specific to the polling place; the SA1-specific log-odds are in turn modelled as a function of SA1-level Census covariates.  The model is thus a hierarchical $R \times C$ ecological inference model in which the rows are small areas with their own regression structure, with the crossing of SA1s and polling places supplying the replication that conventional EI obtains from large numbers of precincts.  The caution urged by @wakefield2004 and @choManski2008 applies with at least equal force: with so many unknowns and so few constraints, what we learn about any single SA1 comes largely from the model's pooling across SA1s rather than from the polling place results themselves.
+
+## Model
 
 As in @sec-mc-sampling, let $Z_{jkp}$ be the unobserved number of votes for party $p$ cast at polling place $j$ by voters from SA1 $k$, let $\bfZ_{jk} = (Z_{jk1}, \ldots, Z_{jkP})'$, and let $\bfZ_j$ be the $|\mathcal{K}_j| \times P$ table with rows $\bfZ_{jk}$, $k \in \mathcal{K}_j$.  The model has three levels.
 
@@ -3032,7 +3050,7 @@ where $\mathbf{b}(\bfx_k)$ is a vector of $Q$ basis functions of the covariates 
 
 _Priors._  We use flat priors for $\boldsymbol{\Gamma}$ and the offsets $\boldsymbol{\delta}_v$, and inverse-Wishart priors for $\bfSigma$, $\boldsymbol{\Omega}$ and $\mathbf{T}$, each with $P+1$ degrees of freedom (the smallest integer value yielding a finite prior mean), with prior mean $0.5^2 \cdot \bfI$ for $\bfSigma$ and $\boldsymbol{\Omega}$ and $0.3^2 \cdot \bfI$ for $\mathbf{T}$.
 
-### Quantities of interest
+## Quantities of interest
 
 The model distinguishes two SA1-level quantities.  The first is the _realised_ vote share, the share of the votes actually cast by the SA1's voters over all the polling places they attended,
 $$
@@ -3040,19 +3058,15 @@ $$
 $$
 the same function of the unobserved tables as in @eq-sampling-identity and the quantity bounded in @sec-bounds.  The second is $\text{softmax}\left((\boldsymbol{\eta}_k', 0)'\right)$, the vote shares of voters from SA1 $k$ at an election-day polling place with no polling place effect ($\boldsymbol{\beta}_j = \mathbf{0}$) and no cell-level deviation ($\boldsymbol{\xi}_{jk} = \mathbf{0}$).  The two differ to the extent that the SA1's voters use other types of polling place, and by the polling place effects $\boldsymbol{\beta}_j$ and the cell-level variation $\boldsymbol{\xi}_{jk}$.  We report the realised shares: they are the object of the estimators considered above, and they sum (weighted by turnout) to the division-wide result.
 
-### Relation to sampling from the feasible set
+## Relation to sampling from the feasible set {#sec-hm-vs-sampling}
 
-@eq-hm-tables makes explicit what the model adds to the Monte Carlo exploration of the feasible set.  The samplers considered in @sec-mc-sampling each induce a probability measure over the same sets of feasible tables $\mathcal{T}_j$, and each corresponds to a particular assumption about the cell probabilities $\bftheta_{jk}$:
+@eq-hm-tables makes explicit what the model adds to the Monte Carlo exploration of the feasible set.  Each of the samplers considered in @sec-mc-sampling corresponds to an assumption about the cell probabilities $\bftheta_{jk}$ (@sec-sampler-assumptions), and each is a special case of @eq-hm-tables.  If $\bftheta_{jk} = \bftheta_j$ for all $k \in \mathcal{K}_j$, then @eq-hm-tables is the multivariate hypergeometric distribution.  If the $\bftheta_{jk}$ are independent draws from the uniform distribution on $\Delta^{P-1}$, then each row $\bfZ_{jk}$ is marginally uniformly distributed over its possible values, and @eq-hm-tables, averaged over the $\bftheta_{jk}$, is the uniform distribution on $\mathcal{T}_j$.
 
-- If $\bftheta_{jk} = \bftheta_j$ for all $k \in \mathcal{K}_j$, the assumption underlying the PRAE (@def-conditional-independence-backward), then @eq-hm-tables is the multivariate hypergeometric distribution.
-
-- If the $\bftheta_{jk}$ are independent draws from the uniform distribution on $\Delta^{P-1}$, then each row $\bfZ_{jk}$ is marginally uniformly distributed over its possible values, and @eq-hm-tables, averaged over the $\bftheta_{jk}$, is the uniform distribution on $\mathcal{T}_j$.
-
-The first assumption rules out any variation in vote shares across the SA1s contributing to a polling place; the second treats the vote shares of every SA1-by-polling-place cell as unrelated to one another, even for cells sharing an SA1.  The hierarchical model lies between these extremes.  Levels 2 and 3 link the cells belonging to the same SA1, link the cells at the same polling place, link SA1s with similar covariates, and let the data inform how strong those links are, via $\boldsymbol{\Omega}$, $\mathbf{T}$ and $\bfSigma$.
+The hierarchical model lies between these extremes.  Levels 2 and 3 link the cells belonging to the same SA1, link the cells at the same polling place, link SA1s with similar covariates, and let the data inform how strong those links are, via $\boldsymbol{\Omega}$, $\mathbf{T}$ and $\bfSigma$.
 
 This comparison also makes clear that the model need not produce narrower intervals than uniform sampling.  Under the uniform distribution the tables for different polling places are independent, so that an SA1's realised vote share is an average of unrelated quantities, one for each polling place its voters attend, and errors tend to cancel.  The hierarchical model instead gives an SA1's voters a common component $\boldsymbol{\eta}_k$ at every polling place they attend.  When the covariates account for most of the variation across SA1s ($\bfSigma$ small) the model concentrates each SA1's vote shares around the value predicted by its covariates; when they do not ($\bfSigma$ large) the model implies more uncertainty about an SA1's vote shares than uniform sampling, not less.  Which case obtains is an empirical matter (@sec-hm-results).
 
-### Sources of information, and their limits
+## Sources of information, and their limits
 
 Information about $\boldsymbol{\Gamma}$ comes from variation across polling places in the demographic composition of the SA1s they draw on, as in ecological regression.  The offsets $\boldsymbol{\delta}_v$ are informed by differences between types of polling place in vote shares, net of differences in the SA1s they draw on.  We note that postal votes and absent votes are each tallied as a single division-wide "polling place", so that each of these two offsets rests on a single table, and cannot be separated from that table's cell-level variation except through the assumption that $\boldsymbol{\eta}_k$ is common to all the polling places an SA1's voters attend.
 
@@ -3060,9 +3074,9 @@ The polling place effects $\boldsymbol{\beta}_j$ are informed by the departure o
 
 The polling place results are much less informative about the covariance matrices $\bfSigma$ and $\boldsymbol{\Omega}$.  These are variances of quantities that are never observed and that are constrained by the data only through sums over many SA1s, and we should expect the priors on $\bfSigma$ and $\boldsymbol{\Omega}$ to influence the widths of the resulting intervals for SA1-level vote shares.  This is the counterpart of the sensitivity to prior specification that @wakefield2004 documents for $2 \times 2$ ecological inference.
 
-### Computation
+## Computation
 
-We sample from the joint posterior density of the tables $\bfZ_j$, the log-odds $\boldsymbol{\eta}_{jk}$ and $\boldsymbol{\eta}_k$, and the parameters $\boldsymbol{\Gamma}$, $\boldsymbol{\delta}$, $\boldsymbol{\beta}$, $\bfSigma$, $\boldsymbol{\Omega}$ and $\mathbf{T}$ with a Gibbs sampler, treating the unobserved tables as missing data in the manner of @tanner1987 and @greinerEcologicalInferenceBounds2009.  Each iteration updates, in turn:
+We sample from the joint posterior density of the tables $\bfZ_j$, the log-odds $\boldsymbol{\eta}_{jk}$ and $\boldsymbol{\eta}_k$, and the parameters $\boldsymbol{\Gamma}$, $\boldsymbol{\delta}$, $\boldsymbol{\beta}$, $\bfSigma$, $\boldsymbol{\Omega}$ and $\mathbf{T}$ with a Gibbs sampler, treating the unobserved tables as missing data in the manner of @tanner1987 and @greinerEcologicalInferenceBounds2009.  The full conditional distributions and acceptance probabilities are given in [Appendix @sec-gibbs].  Each iteration updates, in turn:
 
 1. _the tables._  For each polling place we repeatedly select two rows and two columns of $\bfZ_j$ and redraw the corresponding $2 \times 2$ sub-table conditional on its own margins and the current $\bftheta_{jk}$.  That conditional distribution is Fisher's noncentral hypergeometric distribution, from which we sample exactly.  Every table visited lies in $\mathcal{T}_j$.
 
@@ -3074,9 +3088,9 @@ We sample from the joint posterior density of the tables $\bfZ_j$, the log-odds 
 
 The supplementary updates in steps 3 and 4 alternate between centred and non-centred parameterisations of the hierarchy [@yu2011].  They are needed because the data are only weakly informative about the variance components, in which case updating $\bfSigma$ and $\boldsymbol{\Omega}$ only from their conjugate conditional distributions produces a chain that mixes very slowly.  In simulations in which data are generated from the model with known parameters and the allocation matrix for Wentworth, 95% credible intervals for realised SA1-level vote shares cover the true values between 91% and 99% of the time; the polling place covariance matrix $\mathbf{T}$ is recovered well, $\boldsymbol{\Omega}$ reasonably well, and $\bfSigma$ only roughly, consistent with the remarks above about what the data can and cannot inform.
 
-The table update in step 1 acts on the same two-row, two-column sub-tables as the swap chain of @diaconis1998, but differs from it in a way that matters given the remarks in [Appendix @sec-sampling]: the swap chain adds or subtracts one from each entry of the sub-table, whereas we redraw the sub-table from its full conditional distribution, so that a single update can move many votes and can make a zero entry positive.  Nor is the Burnside process of [Appendix @sec-sampling] a substitute here, its efficiency notwithstanding.  It is constructed to have the uniform distribution on $\mathcal{T}_j$ as its stationary distribution, while step 1 requires draws from @eq-hm-tables, which given the $\bftheta_{jk}$ is concentrated on a small part of $\mathcal{T}_j$ to which the uniform distribution assigns negligible probability; proposals from the Burnside process would almost never be accepted.
+The table update in step 1 acts on the same two-row, two-column sub-tables as the swap chain of @diaconis1998, but differs from it in a way that matters given the remarks in [Appendix @sec-sampling]: the swap chain adds or subtracts one from each entry of the sub-table, whereas we redraw the sub-table from its full conditional distribution, so that a single update can move many votes.  Nor is the Burnside process of [Appendix @sec-sampling] a substitute here, its efficiency notwithstanding.  It is constructed to have the uniform distribution on $\mathcal{T}_j$ as its stationary distribution, while step 1 requires draws from @eq-hm-tables, which given the $\bftheta_{jk}$ is concentrated on a small part of $\mathcal{T}_j$ to which the uniform distribution assigns negligible probability; proposals from the Burnside process would almost never be accepted.
 
-### Results for Wentworth {#sec-hm-results}
+# Model estimates for Wentworth {#sec-hm-results}
 
 ```{r}
 #| label: hm-load
@@ -3096,7 +3110,7 @@ hm_gamma <- function(tm, p) hm_fmt(filter(hm$gamma, term == tm, logodds == p))
 hm_width <- function(w, p) sprintf("%.0f", 100 * median(w[hm_sa1$party == p]))
 ```
 
-We fit the model to the 2025 results for Wentworth with the four standardised covariates entering linearly, and with the Teal incumbent as the baseline category for the log-odds.  We ran `r hm$n_chains` chains of `r format(hm$n_iter, big.mark = ",")` iterations each from dispersed starting values, discarding the first `r format(hm$n_warmup, big.mark = ",")` iterations of each chain and retaining every `r hm$thin`th iteration thereafter.
+We fit the model to the 2025 results for Wentworth with the four standardised covariates entering linearly, and with the Teal incumbent as the baseline category for the log-odds.  We ran `r hm$n_chains` chains of `r format(hm$n_iter, big.mark = ",")` iterations each.  The chains share starting values for the log-odds, coefficients, offsets and polling place effects, and differ in their starting values for $\bfSigma$ and $\boldsymbol{\Omega}$, whose standard deviations are set to 0.3, 1, 2 and 4 times their prior values of 0.5 ([Appendix @sec-gibbs]).  We discard the first `r format(hm$n_warmup, big.mark = ",")` iterations of each chain and retain every `r hm$thin`th iteration thereafter.
 
 _Covariates and types of polling place._  The coefficients on the covariates have the expected signs.  A one standard deviation increase in the Jewish share of an SA1's adult citizen population raises the log-odds of a Liberal vote relative to a Teal vote by `r hm_gamma("sa1_jewish", "LP")` and lowers the log-odds of a Labor vote relative to a Teal vote (the coefficient is `r hm_gamma("sa1_jewish", "ALP")`).  The share of professionals favours the Teal incumbent over every other party; relative to the Teal incumbent the coefficient is `r hm_gamma("sa1_professional", "LP")` for the Liberal candidate and `r hm_gamma("sa1_professional", "ALP")` for Labor.  Older SA1s are more Liberal (`r hm_gamma("Median_age_persons_G02", "LP")`).  The offsets for types of polling place are also substantial.  Relative to voters from the same SA1 voting at an election-day polling place, the log-odds of a Liberal vote versus a Teal vote are higher by `r hm_delta("postal", "LP")` among postal voters, while among absent voters the log-odds of a Labor vote versus a Teal vote are higher by `r hm_delta("absent", "ALP")` and those of a Greens vote by `r hm_delta("absent", "GRN")`.
 
@@ -3166,7 +3180,88 @@ ggplot(
   )
 ```
 
-_Caveats._  Three qualifications are in order.  First, the contrast between the two versions of the model in @tbl-hm-widths shows how strongly conclusions about precision depend on the specification of the levels of the hierarchy about which the data say least; narrower intervals are a consequence of modelling assumptions as well as of the information in the covariates, and the assumptions cannot be checked against SA1-level outcomes, which are never observed.  Second, the posterior distributions of $\bfSigma$ and $\boldsymbol{\Omega}$ are influenced by their priors, and the chains for these parameters mix slowly; the values of $\hat{R}$ in @tbl-hm-variance indicate that the summaries of these two matrices are less precisely computed than we would like, though the chains agree closely on the SA1-level vote shares (the median $\hat{R}$ across SA1s is no more than `r sprintf("%.2f", ceiling(100 * max(tapply(hm_sa1$rhat, hm_sa1$party, median, na.rm = TRUE))) / 100)` for each party).  Third, the model's fit to the polling place results leaves residuals that are geographically clustered, more so for the Teal incumbent than for the Liberal candidate, suggesting spatial structure in SA1-level vote shares beyond that carried by the four covariates.  Adding a smooth function of the coordinates of SA1 centroids to the covariates (without a penalty on its coefficients) reduced the variation attributed to polling place effects, but did not narrow the intervals for SA1-level vote shares for any party.
+```{r}
+#| label: hm-point-estimates
+## posterior means of realised shares alongside the PRAE (both as shares of the formal vote)
+hm_pt <- readRDS(here("analysis/sa1/mcem/gibbs_real_booth60k_summary.rds")) |>
+  left_join(
+    local({
+      load(here("data/2025/wentworth/plotData_smh.RData"))
+      select(plotData, SA1, party, prae)
+    }),
+    by = c("SA1", "party")
+  )
+hm_pt20 <- filter(hm_pt, n_k > 20)
+hm_pt_sd <- function(v, p) sprintf("%.1f", 100 * sd(hm_pt20[[v]][hm_pt20$party == p]))
+hm_pt_cor <- range(sapply(split(hm_pt20, hm_pt20$party), \(d) cor(d$mean, d$prae)))
+hm_pt_in <- range(sapply(split(hm_pt20, hm_pt20$party), \(d) mean(d$prae >= d$lo & d$prae <= d$hi)))
+```
+
+_Point estimates._  @fig-hm-map maps the posterior means of the realised SA1-level vote shares for the Teal and Liberal candidates alongside the PRAE, and @fig-hm-vs-prae plots one against the other for the four largest parties.  The two sets of estimates agree on the division-wide result, as they must, and they are positively correlated across SA1s (correlations between `r sprintf("%.2f", hm_pt_cor[1])` and `r sprintf("%.2f", hm_pt_cor[2])`, depending on the party).  But the model's estimates differ far more from one SA1 to the next.  The standard deviation across SA1s of the estimated Teal share is `r hm_pt_sd("mean", "Teal")` percentage points under the model against `r hm_pt_sd("prae", "Teal")` for the PRAE (and `r hm_pt_sd("b_mean", "Teal")` for the means from uniform sampling); for the Liberal candidate the corresponding figures are `r hm_pt_sd("mean", "LP")`, `r hm_pt_sd("prae", "LP")` and `r hm_pt_sd("b_mean", "LP")`.  The PRAE nonetheless lies inside the model's 95% credible interval for most SA1s (between `r sprintf("%.0f", 100 * hm_pt_in[1])`% and `r sprintf("%.0f", 100 * hm_pt_in[2])`%, depending on the party), a reminder of how wide those intervals are.  The greater dispersion of the model's estimates comes from the covariates and from the SA1-level component $\boldsymbol{\eta}_k$ shared across polling places; it shows that the homogeneity of the PRAE is a property of that estimator and not of the data, but it is not evidence that the model's estimate for any particular SA1 is closer to the truth, which is never observed.
+
+```{r}
+#| label: fig-hm-map
+#| fig-width: 6.5
+#| fig-height: 6.5
+#| fig-cap: "Choropleth maps of Wentworth SA1s shaded by estimated share of the formal vote for the Teal and Liberal candidates: the proportional reverse allocation estimator (PRAE) and the posterior mean of the realised share under the hierarchical model with polling place effects.  A common colour scale is used across the four panels."
+st_read(here("data/2025/wentworth/sa1_wentworth_shp.json"), quiet = TRUE) |>
+  select(SA1) |>
+  inner_join(
+    hm_pt |>
+      filter(party %in% c("Teal", "LP")) |>
+      select(SA1, party, PRAE = prae, `Hierarchical model` = mean) |>
+      pivot_longer(c(PRAE, `Hierarchical model`), names_to = "estimator", values_to = "share"),
+    by = "SA1"
+  ) |>
+  mutate(
+    party = factor(party, levels = c("Teal", "LP"), labels = c("Teal", "Liberal")),
+    estimator = factor(estimator, levels = c("PRAE", "Hierarchical model"))
+  ) |>
+  ggplot() +
+  geom_sf(aes(fill = share), colour = "grey60", linewidth = 0.05) +
+  facet_grid(party ~ estimator) +
+  scale_fill_viridis_c(labels = scales::label_percent(accuracy = 1), name = "Vote share") +
+  theme_void(base_size = 9) +
+  theme(legend.position = "bottom")
+```
+
+```{r}
+#| label: fig-hm-vs-prae
+#| fig-cap: "Posterior means of realised SA1-level shares of the formal vote under the hierarchical model with polling place effects (vertical axis) against the proportional reverse allocation estimator (PRAE, horizontal axis), by party.  Each point is an SA1, with size proportional to turnout; SA1s with turnout of 20 or fewer are excluded.  The diagonal line corresponds to equality between the two estimates."
+ggplot(
+  hm_pt20 |> mutate(party = factor(hm_parties[party], levels = hm_parties)),
+  aes(x = prae, y = mean, size = n_k)
+) +
+  geom_abline() +
+  geom_point(shape = 1, alpha = 0.35, show.legend = FALSE) +
+  # same range on both axes within each panel
+  geom_blank(
+    data = hm_pt20 |>
+      mutate(party = factor(hm_parties[party], levels = hm_parties)) |>
+      reframe(prae = range(c(prae, mean)), mean = prae, n_k = 1, .by = party)
+  ) +
+  facet_wrap(~party, scales = "free") +
+  scale_size(range = c(0.5, 3)) +
+  scale_x_continuous(labels = scales::label_percent(accuracy = 1)) +
+  scale_y_continuous(labels = scales::label_percent(accuracy = 1)) +
+  theme_minimal() +
+  theme(panel.grid.minor = element_blank()) +
+  labs(x = "Proportional reverse allocation estimator (PRAE)", y = "Hierarchical model, posterior mean")
+```
+
+_Caveats._  Three qualifications are in order.  First, the contrast between the two versions of the model in @tbl-hm-widths shows how strongly conclusions about precision depend on the specification of the levels of the hierarchy about which the data say least; narrower intervals are a consequence of modelling assumptions as well as of the information in the covariates, and the assumptions cannot be checked against SA1-level outcomes, which are never observed.  Second, the posterior distributions of $\bfSigma$ and $\boldsymbol{\Omega}$ are influenced by their priors, and the chains for these parameters mix slowly; the values of $\hat{R}$ in @tbl-hm-variance indicate that the summaries of these two matrices are less precisely computed than we would like, though the chains agree closely on the SA1-level vote shares (the median $\hat{R}$ across SA1s is no more than `r sprintf("%.2f", ceiling(100 * max(tapply(hm_sa1$rhat, hm_sa1$party, median, na.rm = TRUE))) / 100)` for each party).  Third, the model's fit to the polling place results leaves residuals that are geographically clustered, more so for the Teal incumbent than for the Liberal candidate, suggesting spatial structure in SA1-level vote shares beyond that carried by the four covariates.  Adding a smooth function of the coordinates of SA1 centroids to the covariates (without a penalty on its coefficients) reduced the variation attributed to polling place effects, but did not narrow the intervals for SA1-level vote shares for any party.  With a shrinkage prior on those coefficients, the median interval width for the Liberal candidate fell to 27 percentage points and the intervals for the other parties were essentially unchanged.
+
+# Conclusion {#sec-conclusion}
+
+Polling place results and the AEC's tabulation of turnout by SA1 and polling place do not determine SA1-level vote shares, nor do they come close.  For the two leading candidates in Wentworth, the bounds implied by the data span almost the entire unit interval in almost every SA1 (@sec-bounds).  Anything more precise than that --- a point estimate, an interval, a ranking --- is the product of a probability measure over the feasible tables or of a statistical model, and ought to be reported as such.  This holds for uniform sampling from the feasible set as much as for any other choice (@sec-sampler-assumptions).
+
+The estimator in near-universal use, the PRAE, is the mean of one such measure: the one obtained by assuming that the voters at a polling place vote alike whatever their SA1 of origin (@sec-naive, @prp-prae-smh).  That assumption is hard to credit for a division-wide postal tally or a large pre-poll voting centre.  And because each PRAE estimate is a weighted average of polling place results, dominated for most SA1s by a few large polling places shared with much of the division, the estimates are homogeneous by construction.  The opposite assumption, that an SA1's voters vote alike wherever they turn out, is not available as an alternative: it cannot reproduce the Wentworth results at all (@sec-ill-posed).
+
+The hierarchical model of @sec-hierarchical sits between these two assumptions.  It reproduces every polling place's results exactly, lets voters from the same SA1 differ across polling places, and uses Census covariates, offsets for types of polling place and polling place effects to say how.  What it delivers for Wentworth is mixed.  Its intervals are narrower than those from uniform sampling for the Teal and Liberal candidates, but not for Labor or the Greens, and only once polling place effects are included; without them the model's intervals are wider than uniform sampling for every party (@tbl-hm-widths).  Its point estimates vary much more across SA1s than the PRAE does (@fig-hm-vs-prae).  The variance components that govern the width of its intervals are weakly identified and sensitive to their priors, and there are no SA1-level outcomes against which any of this can be checked.
+
+Three recommendations for practice follow.  First, SA1-level estimates should be accompanied by intervals, and by a statement of the assumptions that generated them.  Second, rankings of SA1s built on such estimates are unreliable, and coarser groupings are only somewhat better: under uniform sampling an SA1's most probable tercile of Teal support has probability above one half in just `r terc_pct("Teal")`% of SA1s (@sec-consequences-uncertainty).  Third, regressions of PRAE estimates on the Census characteristics of SA1s should be read with caution, since the PRAE compresses the very variation such regressions seek to explain; a model in which the covariates enter directly, as here, is the more defensible route to the demographic correlates of the vote.
+
+The analysis has limits that suggest further work.  It covers one division at one election, and whether the pattern found here --- gains in precision for the leading candidates only --- holds elsewhere is an open question.  The model's residuals at polling places are geographically clustered, and a first attempt to accommodate spatial structure did not narrow its intervals.  We have not examined the ranking and grouping of SA1s under the model.  Fitting the model to many divisions at once, or to successive elections on common SA1 boundaries, would bring more information to bear on the variance components about which a single division says least.
 
 ```{=latex}
 % Letter the appendices (A, B, ...) and label them "Appendix A" in headings and the table of contents.
@@ -3178,7 +3273,7 @@ _Caveats._  Three qualifications are in order.  First, the contrast between the 
 # [Appendix A ]{.content-visible when-format="html"}Pre-processing and correcting errors in the AEC's SA1-to-polling place allocations {#sec-preprocessing .appendix}
 
 The allocation matrix $\tilde{\mathbf{A}}$ (derived from the AEC's SA1-to-polling place file) and the polling place vote counts 
-$\tilde{\mathbf{Y}}$ are produced by distinct data pipelines inside the AEC.  $\tilde{\mathbf{A}}$ is derived from electoral roll mark-off data compiled by polling officials; $\tilde{\mathbf{Y}}$ is compiled from ballot counts overseen by 
+$\bfV$ are produced by distinct data pipelines inside the AEC.  $\tilde{\mathbf{A}}$ is derived from electoral roll mark-off data compiled by polling officials; $\bfV$ is compiled from ballot counts overseen by 
 scrutineers and returning officers.  
 
 These distinct workflows and data sources introduce the possibility of mutual inconsistency.   As the AEC concedes, the SA1-to-polling place file "...is a statistical dataset that is not directly comparable to vote counts due to rounding occurring in the data preparation" ([AEC, "SA1 vote statistics"](https://www.aec.gov.au/election/fe25/downloads-statistics.htm)).  
@@ -3208,7 +3303,7 @@ delta <- rowSums(A_raw) - n_j_V
 bad_rows <- which(abs(delta) > 0)
 ```
 
-These issues are present in the SA1--to-polling place allocations provided by the AEC for Wentworth with respect to the House of Representatives election in 2025.  Polling place level results are published for `r nrow(A_raw)` polling places; summing over the SA1-to-polling place allocations in $\tilde{\mathbf{A}}$ yields polling place level turnout totals that differ from the corresponding polling place level totals implied by the vote counts in $Y$ for `r length(bad_rows)` out of `r nrow(A_raw)` polling places.  The maximum discrepancy is `r max(abs(delta))` votes, with an average absolute discrepancy of 
+These issues are present in the SA1-to-polling place allocations provided by the AEC for Wentworth with respect to the House of Representatives election in 2025.  Polling place level results are published for `r nrow(A_raw)` polling places; summing over the SA1-to-polling place allocations in $\tilde{\mathbf{A}}$ yields polling place level turnout totals that differ from the corresponding polling place level totals implied by the vote counts in $\bfV$ for `r length(bad_rows)` out of `r nrow(A_raw)` polling places.  The maximum discrepancy is `r max(abs(delta))` votes, with an average absolute discrepancy of 
 `r round(mean(abs(delta)),1)` 
 votes across all polling places; @tbl-bad-rows provides details.   
 
@@ -3307,11 +3402,11 @@ bad_rows_data |>
 ::::
 
 
-Overcounts of turnout relative to the election results are large in both both absolute and relative terms in "non-physical" polling places --- absentee voting, postal voting and declaration pre-polls --- and at some of the larger PPVCs.   Curiously, errors do not "cancel out" across the division: the SA1 file puts turnout at 113,640, 103 more than in the AEC's turnout tallies (the sum of formal and informal votes at each polling place).   In relative terms the division-wide discrepancy is small, less than 0.1% of turnout.   But the discrepancies do create issues when examining the structure and feasibility of finding _any_ solution to the forward equation @eq-forward, let alone characterizing and narrowing the set of solutions.   One "solution" might be to work with the _proportional_ allocation matrix defined in @def-allocation-probability, ignoring the mismatch between SA1-based turnout counts and polling place turnout counts, dividing each row of $\tilde{\mathbf{A}}$ by its (presumably incorrect) sum.   
+Overcounts of turnout relative to the election results are large in both absolute and relative terms in "non-physical" polling places --- absentee voting, postal voting and declaration pre-polls --- and at some of the larger PPVCs.   Curiously, errors do not "cancel out" across the division: the SA1 file puts turnout at 113,640, 103 more than in the AEC's turnout tallies (the sum of formal and informal votes at each polling place).   In relative terms the division-wide discrepancy is small, less than 0.1% of turnout.   But the discrepancies do create issues when examining the structure and feasibility of finding _any_ solution to the forward equation @eq-forward, let alone characterising and narrowing the set of solutions.   One "solution" might be to work with the _proportional_ allocation matrix defined in @def-allocation-probability, ignoring the mismatch between SA1-based turnout counts and polling place turnout counts, dividing each row of $\tilde{\mathbf{A}}$ by its (presumably incorrect) sum.   
 
 But that approach resulted in an allocation matrix that was not compatible with the matrix of polling place level vote counts or shares, meaning that either (a) published election results are incorrect or (b) the SA1-to-polling place allocations $\tilde{\mathbf{A}}$ published by the AEC are wrong.  We take the election results as the ground truth and note the AEC's own concession that the SA1-to-polling place file is likely to contain errors.
 
-We now describe our procedures for correcting the SA1-to-polling place allocations.   The goal is to make the smallest correction possible to the supplied SA1-to-polling place allocations $\tilde{\mathbf{A}}$ so as to produce a corrected allocation matrix $\mathbf{A}^*$ compatible with the polling place level vote counts $\tilde{\mathbf{Y}}$.
+We now describe our procedures for correcting the SA1-to-polling place allocations.   The goal is to make the smallest correction possible to the supplied SA1-to-polling place allocations $\tilde{\mathbf{A}}$ so as to produce a corrected allocation matrix $\mathbf{A}_{\text{adj}}$ compatible with the polling place level vote counts $\bfV$.
 As @tbl-bad-rows shows, there are a set of polling places where we observe no discrepancy between turnout counts implied by the SA1-to-polling place allocations and the actual polling place turnout counts.  Corrections are focused on the rows of $\tilde{\mathbf{A}}$ whose sum (turnout at the corresponding polling place) does not match actual turnout counts.
 
 <!-- ## Compatibility Diagnostic {#sec-diagnostic .appendix}
@@ -3335,7 +3430,7 @@ simultaneously:
 $$
 \text{find} \quad \boldsymbol{\Theta} \in \mathbb{R}^{K \times P}
 \quad \text{subject to} \quad
-\tilde{\mathbf{A}}\boldsymbol{\Theta} = \tilde{\mathbf{Y}}, \quad
+\tilde{\mathbf{A}}\boldsymbol{\Theta} = \bfV, \quad
 \boldsymbol{\Theta} \geq \mathbf{0}, \quad
 \boldsymbol{\Theta}\mathbf{1}_P = \mathbf{1}_K
 $$ {#eq-joint-feasibility}
@@ -3365,26 +3460,21 @@ identifies which polling places drive the incompatibility and by how much. -->
 
 ## Adjusting the Allocation Matrix {#sec-correction .appendix}
 
-Letting $\delta_j = \sum_k A_{jk} - n_j$ denote the signed discrepancy for
-polling place $j$, rows with $\delta_j \neq 0$ are infeasible and require adjustment.  Let $\mathcal{S}_j = \{k : A_{jk} > 0\}$ be the set of non-zero entries in
-row $j$, the non-zero SA1-to-PP allocations for polling place $j$.  For each such row we solve a small integer
-linear program -- using the [lpSolve]{.pkg} package for [R]{.pkg} [@lpSolve] --- that finds a vector of non-negative integer adjustments $\mathbf{d} \in \mathbb{Z}_{\geq 0}^{|\mathcal{S}_j|}$, one per non-zero cell in
-the row, satisfying:
+Letting $\delta_j = \sum_k \tilde{A}_{jk} - n_j$ denote the signed discrepancy for
+polling place $j$, rows with $\delta_j \neq 0$ are infeasible and require adjustment.  Let $\mathcal{S}_j = \{k : \tilde{A}_{jk} > 0\}$ be the set of non-zero entries in
+row $j$, the non-zero SA1-to-PP allocations for polling place $j$.  For each such row we use the integer programming routines in the [lpSolve]{.pkg} package for [R]{.pkg} [@lpSolve] to find a vector of non-negative integer adjustments $\mathbf{d} \in \mathbb{Z}_{\geq 0}^{|\mathcal{S}_j|}$, one per non-zero cell in the row, satisfying:
 
 $$
-\min_{\mathbf{d}} \; \sum_{k} d_k \quad \text{subject to} \quad
 \sum_{k} d_k = |\delta_j|, \quad
-0 \leq d_k \leq A_{jk} - 1 \; \forall k \in \mathcal{S}_j.
+0 \leq d_k \leq \tilde{A}_{jk} - 1 \; \forall k \in \mathcal{S}_j.
 $$
 
-The upper bound $A_{jk} - 1$ ensures that no existing positive entry
+The adjustments are subtracted from the entries of the row when $\delta_j > 0$.  The upper bound $\tilde{A}_{jk} - 1$ ensures that no existing positive entry
 is reduced to zero. When $\delta_j < 0$ (the row sum must increase), the upper
-bound constraint is dropped and entries are incremented instead.
+bound is dropped and entries are incremented instead.
 
-The objective minimises the L1 norm of the adjustments, spreading the required
-change as evenly as possible across the non-zero entries.  One row (polling place
-56) required a manual post-hoc correction after the LP produced an infeasible
-result due to structural zeros. The resulting adjusted matrix
+The total change to each row, $|\delta_j|$, is the smallest that restores the row sum, and zero entries are left at zero.  We impose no further criterion for choosing among the adjustments that satisfy these constraints, so the adjustment is not unique and need not be spread evenly over the entries of the row.  One row (polling place
+56) required a manual correction after the integer program proved infeasible, in which two entries were set to zero. The resulting adjusted matrix
 $\mathbf{A}_{\text{adj}}$ satisfies $\sum_k A_{\text{adj},jk} = n_j$ for all
 $j$, making its row sums exactly consistent with the turnout totals.
 
@@ -3399,134 +3489,101 @@ Astar <- A_raw
 # [Appendix B: ]{.content-visible when-format="html"}Fréchet bounds under additivity and simplex constraints {#sec-frechet-bounds .appendix}
 
 ::: {#def-frechet-bounds}
-**Fréchet bounds under @eq-additivity.** The _Fréchet bounds_ on SA1-level vote shares $\theta_{kp}$
-are the tightest interval $[L_{kp},\, U_{kp}]$ consistent with the
-additivity constraint @eq-additivity.  For each polling place
-$j$ at which SA1 $k$ is active ($A_{jk} > 0$), the contribution of
-SA1 $k$ to party $p$'s vote share at $j$ must satisfy
-$A_{jk}\,\theta_{jkp} \leq Y_{jp}$ and
-$A_{jk}\,\theta_{jkp} \geq Y_{jp} - (1 - A_{jk})$,
-yielding a per-polling-place feasible interval for $\theta_{jkp}$.
-Taking the intersection across all active polling places:
+**Fréchet bounds under additivity.** The _Fréchet bounds_ on the SA1-level vote share $\theta_{kp}$
+are the smallest and largest values of the routing-weighted average in @eq-additivity,
 $$
-\begin{aligned}
-    L_{kp} &= \max_{j:\, A_{jk} > 0}\;
-    \max\!\left(0,\;\frac{Y_{jp} - (1 - A_{jk})}{A_{jk}}\right) \\[4pt]
-    U_{kp} &= \min_{j:\, A_{jk} > 0}\;
-    \min\!\left(1,\;\frac{Y_{jp}}{A_{jk}}\right)
-\end{aligned}
-$$ 
-
-:::
-
-
-The party-by-party bounds of @def-frechet-bounds treat
-each party $p$ independently, ignoring the cross-party constraint
-$\sum_p \theta_{kp} = 1$.  We now derive tighter bounds that
-incorporate the simplex constraint jointly across parties, while
-retaining the additivity constraint @eq-additivity: 
-
-::: {#def-frechet-simplex}
-**Simplex-constrained Fréchet bounds under additivity.** The _simplex-constrained Fréchet bounds_ on $\theta_{kp}$ under 
-the additivity constraint are:
-$$
-L^*_{kp} = \min_{\{\theta_{jkp}\}} \; \sum_j B_{kj}\,\theta_{jkp}
-$$ {#eq-frechet-simplex-lower}
-and
-$$
-U^*_{kp} = \max_{\{\theta_{jkp}\}} \; \sum_j B_{kj}\,\theta_{jkp}
-$$ {#eq-frechet-simplex-upper}
-subject to the additivity and simplex constraints:
+L_{kp} = \min_{\{\theta_{jkp}\}} \; \sum_j B_{kj}\,\theta_{jkp},
+\qquad
+U_{kp} = \max_{\{\theta_{jkp}\}} \; \sum_j B_{kj}\,\theta_{jkp},
+$$ {#eq-frechet-bounds}
+over all cell-level vote shares that satisfy the additivity and simplex constraints
 $$
 \sum_k A_{jk}\,\theta_{jkp}  = Y_{jp} \; \forall\, j,\, p
 $$  {#eq-additivity-j}
 and
 $$
-  \sum_p \theta_{jkp} = 1, \quad \theta_{jkp} \geq 0 \; \forall\, j,\, k \text{ with } \tilde{A}_{jk} > 0
+  \sum_p \theta_{jkp} = 1, \quad \theta_{jkp} \geq 0 \; \forall\, j,\, k \text{ with } \tilde{A}_{jk} > 0.
 $$ {#eq-simplex-jk}
-By construction $[L^*_{kp}, U^*_{kp}] \subseteq [L_{kp}, U_{kp}]$:
-the simplex constraint can only tighten the bounds relative to the
-party-by-party case.
 :::
 
-_Decomposition by polling place_. The optimisation problems @eq-frechet-simplex-lower and @eq-frechet-simplex-upper
-involve $\sum_j |\mathcal{K}_j| \times P$ variables, where
-$\mathcal{K}_j = \{k : \tilde{A}_{jk} > 0\}$ is the set of SA1s
-active at polling place $j$.  These can be decomposed across polling places.
+Nothing in these constraints links $\theta_{jkp}$ to $\theta_{j'kp}$ for
+$j \neq j'$, nor to $\theta_{jk'p}$ for $k \neq k'$.  The bounds have a
+closed form.
 
 ::: {#prp-decomposition}
-**Decomposition of simplex-constrained bounds across polling places.**
-Under the additivity constraint @eq-additivity-j, the joint
-feasible set for $\{\theta_{jkp}\}$ is the Cartesian product
-$\mathcal{F} = \prod_j \mathcal{F}_j$ where 
+**Closed form of the Fréchet bounds.**
+The bounds of @def-frechet-bounds are routing-weighted averages of
+limits computed separately at each polling place:
 $$
 \begin{aligned}
-\mathcal{F}_j = \Bigl\{ \{\theta_{jkp}\}_{k \in \mathcal{K}_j} :\;
-    & \textstyle\sum_{k \in \mathcal{K}_j} A_{jk}\,\theta_{jkp} = Y_{jp}\; \forall\,p, \\
-    & \textstyle\sum_p \theta_{jkp} = 1,\; \theta_{jkp} \geq 0\;
-    \forall\, k \in \mathcal{K}_j \Bigr\}
-\end{aligned}
-$$
-is the local feasible set at polling place $j$, involving only
-variables $\{\theta_{jkp}\}_{k \in \mathcal{K}_j}$.  The simplex-constrained
-bounds therefore decompose as:
-$$
-\begin{aligned}
-    L^*_{kp} &= \sum_j B_{kj}\, L_{jkp},
+    L_{kp} &= \sum_{j:\, A_{jk} > 0} B_{kj}\, L_{jkp},
     \qquad
-    L_{jkp} = \min_{\{\theta_{jk'p'}\} \in \mathcal{F}_j} \theta_{jkp} \\[4pt]
-    U^*_{kp} &= \sum_j B_{kj}\, U_{jkp},
+    L_{jkp} = \max\!\left(0,\;\frac{Y_{jp} - (1 - A_{jk})}{A_{jk}}\right) \\[4pt]
+    U_{kp} &= \sum_{j:\, A_{jk} > 0} B_{kj}\, U_{jkp},
     \qquad
-    U_{jkp} = \max_{\{\theta_{jk'p'}\} \in \mathcal{F}_j} \theta_{jkp}
+    U_{jkp} = \min\!\left(1,\;\frac{Y_{jp}}{A_{jk}}\right)
 \end{aligned}
-$$
+$$ {#eq-frechet-closed-form}
 
 :::
 
 ::: {.proof}
-The objective $\sum_j B_{kj}\,\theta_{jkp}$ is separable in the
-polling place index --- each term $B_{kj}\,\theta_{jkp}$ depends only
-on variables at polling place $j$.  The feasible set $\mathcal{F}$ is
-a Cartesian product because the constraints at different polling places
+_Decomposition by polling place._  The objective $\sum_j B_{kj}\,\theta_{jkp}$ is separable in the
+polling place index: each term $B_{kj}\,\theta_{jkp}$ depends only
+on variables at polling place $j$.  The feasible set is
+a Cartesian product over polling places because the constraints at different polling places
 involve disjoint sets of variables: $\theta_{jkp}$ appears only in the
-constraint at polling place $j$, and no constraint links
-$\theta_{jkp}$ and $\theta_{j'kp}$ for $j \neq j'$.  Any combination
-of locally feasible solutions $\theta_{jkp} \in \mathcal{F}_j$ is
-therefore jointly feasible.
+constraints at polling place $j$.  Any combination
+of solutions that are feasible at each polling place is
+therefore jointly feasible.  Since $B_{kj} \geq 0$, the minimum of the
+objective is attained by setting each $\theta_{jkp}$ to its smallest
+feasible value $L_{jkp}$ at polling place $j$, simultaneously for all
+$j$; the argument for the maximum is symmetric.
 
-The decomposition of the minimum then follows directly: for any jointly
-feasible solution,
-$$
-    \sum_j B_{kj}\,\theta_{jkp} \geq
-    \sum_j B_{kj}\, L_{jkp}
-$$
-since $B_{kj} \geq 0$ and $\theta_{jkp} \geq L_{jkp}$ for each $j$.
-The lower bound $\sum_j B_{kj}\, L_{jkp}$ is achieved by setting
-$\theta_{jkp} = L_{jkp}$ simultaneously for all $j$ --- this is jointly
-feasible because the local minimisers $\{L_{jkp}\}$ lie in independent
-local feasible sets $\mathcal{F}_j$.  The argument for the upper bound
-is symmetric.
+_Limits at a single polling place._  Fix $j$ and write
+$m_{kp} = A_{jk}\,\theta_{jkp}$ for the share of the votes at polling
+place $j$ that were cast by voters from SA1 $k$ for party $p$.
+@eq-additivity-j and @eq-simplex-jk state that $\{m_{kp}\}$ is a
+non-negative two-way table with row totals $A_{jk}$ and column totals
+$Y_{jp}$, each set of totals summing to one.  No cell can exceed its
+row or column total, so $m_{kp} \leq \min(A_{jk}, Y_{jp})$.  This value
+is attained: placing it in cell $(k,p)$ leaves row and column totals
+that again have equal sums, with nothing left over in at least one of
+row $k$ and column $p$, so that allocating the remainder in proportion
+to the product of the remaining row and column totals completes the
+table without adding to cell $(k,p)$.  For the lower limit, merge the
+parties other than $p$ into a single column with total $1 - Y_{jp}$.
+The share of row $k$ falling in that column is $A_{jk} - m_{kp}$, and
+by the same argument its largest feasible value is
+$\min(A_{jk}, 1 - Y_{jp})$, so that the smallest feasible value of
+$m_{kp}$ is $\max(0, A_{jk} + Y_{jp} - 1)$.  Dividing by $A_{jk}$ gives
+$U_{jkp}$ and $L_{jkp}$.
 :::
 
-```{r}
-load(here("data/t_wentworth_mat_adjusted.RData"))
-Kj = mean(apply(A_raw>0,1,sum))
-```
+Three remarks follow.
 
-_Computational implementation_  @prp-decomposition reduces the computation of
-$L^*_{kp}$ and $U^*_{kp}$ for all $K \times P$ SA1--party cells to
-$J$ = `r J` small local linear programs, one per polling place.  Each
-local program at polling place $j$ has $|\mathcal{K}_j| \times P$
-variables and $P + |\mathcal{K}_j|$ equality constraints
-(additivity and simplex), and is solved $2 \times |\mathcal{K}_j|
-\times P$ times to bound each active SA1--party cell.  The local
-programs are independent and are solved in parallel.  For Wentworth,
-with a mean of approximately $\overline{|\mathcal{K}_j|} \approx$ `r round(Kj)` active SA1s per polling place, each local program involves on the order of $\overline{|\mathcal{K}_j|} \times P \approx$ `r round(Kj*P)` variables.
+- The limits $L_{jkp}$ and $U_{jkp}$ are the classical Fréchet limits for
+a single cell of a two-way table, and involve party $p$ alone.  The
+requirement that an SA1's vote shares sum to one across parties
+restricts which cells can reach their limits together, but not the
+range of any one cell, so imposing it jointly across parties does not
+narrow the bounds.
+
+- No optimisation is required: @eq-frechet-closed-form is evaluated
+directly for all $K \times P$ SA1--party cells.  As a check, we also
+solved @eq-frechet-bounds as a set of linear programs, one per polling
+place; for Wentworth the two sets of bounds agree to machine precision.
+
+- Intersecting the per-polling-place intervals instead, taking
+$\max_j L_{jkp}$ and $\min_j U_{jkp}$, gives the bounds that apply when
+an SA1's vote shares are the same at every polling place
+(@def-conditional-independence-forward).  That assumption is not made
+here; the intersection is narrower, and can be empty.
 
 _Uninformativeness for major parties._
 
-The bounds @eq-frechet-simplex-lower and @eq-frechet-simplex-upper are
-informative only when the observed polling place share $y_{jp}$ is
+The bounds in @eq-frechet-closed-form are
+informative only when the observed polling place share $Y_{jp}$ is
 large enough --- or small enough --- relative to the allocation share
 $A_{jk}$ to impose a binding constraint on $\theta_{jkp}$.
 Specifically:
@@ -3557,30 +3614,30 @@ uninformative about any individual SA1's LP or Teal vote share.
 The same obtains, to a lesser degree, for the ALP.
 
 The uninformativeness of the Fréchet bounds is a direct empirical
-consequence of the fundamental underdetermination of the inverse
-allocation problem characterised in @sec-ill-posed.
-With $K = 433$ SA1s and $J = 63$ polling places, the null space
-of the allocation operator has dimension $(K-J)(P-1) = 2{,}220$,
-meaning that the polling place data --- even without the additional
-constraint of cross-polling-place homogeneity --- constrain only a
-small fraction of the SA1-level parameter space.  The Fréchet bounds
-are the pointwise projection of this high-dimensional underdetermination
-onto the marginal coordinates $\theta_{kp}$: they reveal that, for the
-parties of greatest substantive interest, the projection is the entire
+consequence of the underdetermination characterised in @sec-ill-posed.
+The accounting identity leaves the cell-level vote shares with
+$(a - J)(P-1)$ = `r format((sum(A_raw > 0) - J) * (P - 1), big.mark = ",")` free dimensions,
+where $a$ is the number of SA1-by-polling-place cells with non-zero turnout.
+Even under the far more restrictive forward model (@eq-forward), in which an
+SA1's vote shares are the same at every polling place, the set of solutions
+(when it is not empty) has dimension $(K-J)(P-1)$ = `r format((K - J) * (P - 1), big.mark = ",")`.
+The Fréchet bounds are the projection of the first of these sets
+onto each coordinate $\theta_{kp}$: they reveal that, for the
+parties of greatest substantive interest, the projection is close to the entire
 unit interval.
 
 # [Appendix C: ]{.content-visible when-format="html"}Diaconis-Howes algorithm for sampling uniformly from the set of feasible tables {#sec-sampling .appendix}
 
 In the language of group theory, the symmetric group $S_{n_j}$ acts on the $n_j$ voters at polling place $j$ by permuting their labels.  A feasible table requires the product of two subgroups acting on $S_{n_j}$: the subgroup $R$ of permutations that respect the row sums (permuting voters within SA1s, keeping each voter in their originating SA1), and the subgroup $C$ of permutations that respect the column sums (permuting voters within parties). The group $G = R \times C$ acts on $S_{n_j}$ by relabelling voters within SA1s and within parties simultaneously.  The collection of all permutations encoding the same table (cell counts) is called the _orbit_ of that table under the group action.  Each unique table corresponds to one of the orbits of the group action $R \backslash S_{n_j}/C$.   The task of sampling uniformly from the set of feasible tables is equivalent to sampling uniformly from the set of orbits of $G$ acting on $S_{n_j}$.
 
-@diaconisRandomSamplingContingency2025 make use of a long-standing result in group theory, _Burnside's lemma_, that counts the number of distinct orbits of a group action.^[The lemma is named for mathematician William Burnside who stated the lemma in 1897 but was known to Froebnius in 1887 and Cauchy in 1845.]  Applied to the present setting, Burnside's lemma states that the number of feasible tables --- the number of orbits of $G = R \times C$ acting on $S_{n_j}$ --- equals the average number of permutations left unchanged by each group element $g \in G$ acting on $S_{n_j}$:
+@diaconisRandomSamplingContingency2025 make use of a long-standing result in group theory, _Burnside's lemma_, that counts the number of distinct orbits of a group action.^[The lemma is named for mathematician William Burnside who stated the lemma in 1897, but it was known to Frobenius in 1887 and Cauchy in 1845.]  Applied to the present setting, Burnside's lemma states that the number of feasible tables --- the number of orbits of $G = R \times C$ acting on $S_{n_j}$ --- equals the average number of permutations left unchanged by each group element $g \in G$ acting on $S_{n_j}$:
 
 $$
 |\mathcal{T}_j| = \frac{1}{|G|} \sum_{g \in G} \left|\left\{ \sigma \in S_{n_j} : g \cdot \sigma = \sigma \right\}\right|
 $$ {#eq-burnside}
 where each permutation $\sigma \in S_{n_j}$ such that $g \cdot \sigma = \sigma$ is called a _fixed point_ of $g$.
 
-Although this looks like a counting formula, it also suggests a way to construct the sampling scheme we seek. That is, (1) sample $g$ from $G$ with probability proportional to $|\{ \sigma \in S_{n_j} : g \cdot \sigma = \sigma \}|$ and (2) sample a new table uniformly from the set of tables fixed by $g$.   Note that step 1 is not sampling a table per se, but an orbit, an element of the group $G$.   Step 2 samples a table encoding the orbit $g$.
+Although this looks like a counting formula, it also suggests a way to construct the sampling scheme we seek.  Consider the set of pairs $(g, \sigma)$ with $g \cdot \sigma = \sigma$.  If a pair is drawn uniformly from this set, then $\sigma$ is equally likely to lie in each orbit; that is the content of @eq-burnside.  The _Burnside process_ is a Markov chain with this uniform distribution over pairs as its stationary distribution.  It alternates two steps: (1) given the current $\sigma$, draw $g$ uniformly from the elements of $G$ that leave $\sigma$ unchanged (the _stabiliser_ of $\sigma$); (2) given $g$, draw a new $\sigma$ uniformly from the fixed points of $g$.  Only the table encoded by $\sigma$ need be tracked, and the "lumped" version of the process carries out both steps on tables directly.
 
 The algorithm rests on the _cycle decomposition_ of $G = R \times C$.  The _cycle decomposition theorem_ (CDT)  --- a fundamental result of group theory with origins in Cauchy's [-@cauchy1815] work on permutations --- is that any permutation $g \in G$ can be written as a product of disjoint cycles: sequences of voters that $g$ maps to one another in a closed loop.  For instance, a cycle of length $l$ maps voter $i_1 \to i_2 \to \cdots \to i_l \to i_1$.  The cycle decomposition of $g$ partitions the $n_j$ voters into cycles of various lengths, and the _cycle type_ of $g$ is the multiset of those lengths.  A further important result of the CDT is that cycles operate independently.  The cycle decomposition of $g$ completely determines the distribution of new tables reachable from the current table under $g$ --- permutations with the same cycle type induce identical transition distributions. 
 
@@ -3592,31 +3649,11 @@ The two steps of the algorithm are:
 
 The new table $\mathbf{Z}_j^*$ is always a valid feasible table: its row and column sums equal those of $\mathbf{Z}_j$ by construction, since the cycle lengths summed within each cell recover the original cell counts, and the SMH sampling preserves the accumulated row and column totals at each cycle length.  
 
-A key feature of this algorithm is that the stick-breaking procedure does not draw $g$ uniformly from $G$ but rather with probability _inversely_ proportional to its fixed point 
-count $|\{\sigma \in S_{n_j} : g \cdot \sigma = \sigma\}|$, as implied by Burnside's lemma.
-The cycle decomposition theorem makes this weighting exact and 
-tractable through the following identity.  Let $a_l$ denote the number of 
-cycles of length $l$ in the cycle decomposition of $g$.  Then the fixed point count then factors completely by cycle length:
-$$
-    |\{\sigma \in S_{n_j} : g \cdot \sigma = \sigma\}| 
-    = \prod_l l^{a_l} \cdot a_l!
-$$ {#eq-fixed-point-count}
+Stage 1 is the first step of the Burnside process.  The elements of $G$ that leave unchanged a permutation $\sigma$ encoding the table $\mathbf{Z}_j$ are those that permute among themselves the $Z_{jkp}$ voters in each cell, so that the stabiliser of $\sigma$ is a product of symmetric groups $S_{Z_{jkp}}$, one for each cell, and a uniform draw from it is an independent, uniformly random permutation of the voters in each cell.  Only the cycle lengths of those permutations matter for what follows, and the stick-breaking procedure generates them directly: the cycle containing a given element of a uniformly random permutation of $m$ objects has length uniformly distributed on $\{1, \ldots, m\}$, and the remaining objects are again uniformly permuted.  A cycle type with $a_l$ cycles of length $l$ arises with probability $1/\prod_l l^{a_l} a_l!$. 
 
-with no interaction between different cycle lengths.  The 
-stick-breaking procedure generates cycle types with probability proportional 
-to $1 / \prod_l l^{a_l} a_l!$ --- the inverse of 
-@eq-fixed-point-count --- because the probability that a uniform 
-random permutation of $S_m$ produces a given cycle type with counts 
-$(a_1, a_2, \ldots)$ is $m! / \prod_l l^{a_l} a_l! \cdot 1/m! = 1/\prod_l 
-l^{a_l} a_l!$.  The product of the sampling probability and the fixed point 
-count is therefore identically equal to one --- the cancellation is exact, 
-cell by cell --- and the independence of cells under the product group 
-structure of $G = R \times C$ means the joint weighting across all cells is 
-also exact. 
+Stage 2 is the second step of the Burnside process: sampling a table from the SMH distribution (also known as the Fisher--Yates distribution) for each cycle length appearing in $g$ amounts to drawing uniformly from the fixed points of $g$.    Accordingly, the resulting chain is exactly the (lumped) Burnside process, and so has a uniform stationary distribution over $\mathcal{T}_j$.
 
-Step 2 --- sampling a new table from the Fisher-Yates distribution for each active cycle length in $g$ --- is sampling a uniformly random fixed point of $g$.    Accordingly, the resulting chain is exactly the (lumped) Burnside process, and so has a uniform stationary distribution over $\mathcal{T}_j$.
-
-Two properties of the lumped Burnside process are worth emphasising for the present application.  First, the chain can move from any feasible table to any other in a single step, including tables with very different sparsity structure.  A table with zeros in many cells --- such as a vertex solution of the transportation polytope --- is not a trap: the sequential multivariate hypergeometric (SMH) sampling in Stage 2 can produce positive entries in any cell regardless of whether that cell was zero in the current table, because the cycle decomposition in Stage 1 generates row and column totals for each cycle length independently of the current cell values.  This contrasts with the @diaconis1998 swap chain, which uses only $2 \times 2$ moves and cannot escape a table with zeros in cells that would need to increase before a valid swap is possible.  Second, the per-step computational cost is modest: Stage 1 requires only $O(\log Z_{jkp})$ random draws per nonzero cell on average --- since a random permutation of $m$ objects has $O(\log m)$ cycles in expectation --- and Stage 2 requires one pass of SMH sampling per active cycle length, each of which is a small independent sub-problem.
+Two properties of the lumped Burnside process are worth emphasising for the present application.  First, the chain can move from any feasible table to any other in a single step, including tables with very different sparsity structure.  A table with zeros in many cells --- such as a vertex solution of the transportation polytope --- is not a trap: the sequential multivariate hypergeometric (SMH) sampling in Stage 2 can produce positive entries in any cell regardless of whether that cell was zero in the current table, because the cycle decomposition in Stage 1 generates row and column totals for each cycle length independently of the current cell values.  This contrasts with the swap chain of @diaconis1998, which changes four entries of the table by one at each step.  That chain can also reach every feasible table, but only through many small steps, and at a table with many zeros most proposed moves would make an entry negative and are rejected.  Second, the per-step computational cost is modest: Stage 1 requires only $O(\log Z_{jkp})$ random draws per nonzero cell on average --- since a random permutation of $m$ objects has $O(\log m)$ cycles in expectation --- and Stage 2 requires one pass of SMH sampling per active cycle length, each of which is a small independent sub-problem.
 
 # [Appendix D: ]{.content-visible when-format="html"}Iterative proportional fitting and the expected table given the margins {#sec-ipf .appendix}
 
@@ -3659,6 +3696,116 @@ originates with @deming1940.
 $\mathbf{M}^\ast$ is a large-sample approximation to the conditional expectation $\mathbb{E}[\,\bfZ_{j} \mid \bfTheta_{j},\, \bfV_{j}\,]$ of the table under @eq-hm-tables, not the conditional expectation itself.  The two can differ appreciably when counts are small.  Consider a polling place drawing three voters from one SA1 and two from another, with probabilities of supporting a given party of 0.8 and 0.3 respectively, and three votes observed for that party.  The seed already reproduces the margins, so IPF returns it unchanged, with an expected 2.4 of the three votes coming from the first SA1; the exact conditional expectation is 2.58.  Small counts are the rule here: the median non-zero $\tilde{A}_{jk}$ in Wentworth is `r median(A_raw[A_raw > 0])`.
 
 More importantly, _any_ single fitted table, exact or approximate, discards the variation of $\bfZ_j$ around its conditional expectation.  That variation is one of the three sources of variation in the hierarchical model, alongside $\bfSigma$ and $\boldsymbol{\Omega}$, and the covariance matrices cannot be estimated reliably once it is suppressed: in simulations, estimates of $\bfSigma$ obtained this way were insensitive to the value of $\bfSigma$ used to generate the data, and the resulting intervals for SA1-level vote shares covered the truth far less often than their nominal rate.  We therefore sample the tables (@sec-hierarchical), and regard fitted tables of the kind in @prp-ipf as useful for obtaining point estimates and starting values only.
+
+# [Appendix E: ]{.content-visible when-format="html"}Full conditional distributions for the Gibbs sampler {#sec-gibbs .appendix}
+
+This appendix states the update used at each step of the Gibbs sampler of @sec-hierarchical: the full conditional distribution where we sample from it directly, and otherwise the target density and the acceptance probability.
+
+_Notation._  Let $d = P - 1$.  Let $N$ be the number of SA1-by-polling-place cells with non-zero turnout, $m_k = |\mathcal{J}_k|$ the number of polling places used by voters from SA1 $k$, and $m_j = |\mathcal{K}_j|$ the number of SA1s contributing to polling place $j$.  Let $N_v$ be the number of cells at polling places of type $v$, and let $\mathcal{J}_\beta$ be the set of polling places with a free polling place effect (the election-day polling places and PPVCs), with $J_\beta = |\mathcal{J}_\beta|$; $\boldsymbol{\beta}_j = \mathbf{0}$ for $j \notin \mathcal{J}_\beta$.  Let $\boldsymbol{\mu}_k = \boldsymbol{\Gamma}'\mathbf{b}(\bfx_k)$, let $\mathbf{W}$ be the $K \times Q$ matrix with rows $\mathbf{b}(\bfx_k)'$ and let $\mathbf{H}$ be the $K \times d$ matrix with rows $\boldsymbol{\eta}_k'$.  The contribution of cell $(j,k)$ to the log-likelihood, as a function of its log-odds, is
+$$
+\ell_{jk}(\boldsymbol{\eta}) = \sum_{p=1}^{d} Z_{jkp}\,\eta_p - \tilde{A}_{jk} \log\Bigl(1 + \sum_{p=1}^{d} e^{\eta_p}\Bigr).
+$$ {#eq-gibbs-loglik}
+We write $\text{IW}(\nu, \mathbf{S})$ for the inverse-Wishart distribution with density proportional to $|\mathbf{C}|^{-(\nu + d + 1)/2} \exp\{-\tfrac{1}{2}\text{tr}(\mathbf{S}\mathbf{C}^{-1})\}$.  The priors of @sec-hierarchical are $\bfSigma \sim \text{IW}(\nu_0, \mathbf{S}_\Sigma)$, $\boldsymbol{\Omega} \sim \text{IW}(\nu_0, \mathbf{S}_\Omega)$ and $\mathbf{T} \sim \text{IW}(\nu_0, \mathbf{S}_T)$ with $\nu_0 = P + 1$, $\mathbf{S}_\Sigma = \mathbf{S}_\Omega = 0.5^2\,\bfI$ and $\mathbf{S}_T = 0.3^2\,\bfI$.
+
+## The tables, log-odds and SA1 effects {.appendix}
+
+_Step 1: tables._  Given the cell probabilities, the tables for different polling places are independent, each with the probability mass function in @eq-hm-tables.  For polling place $j$ we choose two distinct rows $k, k'$ and two distinct columns $p, p'$ uniformly at random and consider the tables obtained by adding an integer $t$ to $Z_{jkp}$ and $Z_{jk'p'}$ and subtracting it from $Z_{jkp'}$ and $Z_{jk'p}$, which leaves every row and column total unchanged.  The admissible values are $-\min(Z_{jkp}, Z_{jk'p'}) \leq t \leq \min(Z_{jkp'}, Z_{jk'p})$, and by @eq-hm-tables their conditional probabilities are
+$$
+\Pr(t) \propto \frac{\psi^{t}}{(Z_{jkp} + t)!\,(Z_{jkp'} - t)!\,(Z_{jk'p} - t)!\,(Z_{jk'p'} + t)!},
+\qquad
+\psi = \frac{\theta_{jkp}\,\theta_{jk'p'}}{\theta_{jkp'}\,\theta_{jk'p}},
+$$ {#eq-gibbs-table}
+which is Fisher's noncentral hypergeometric distribution with odds ratio $\psi$.  We evaluate these probabilities over the whole admissible range and draw $t$ by inversion.  Each iteration of the sampler makes $3\, m_j P$ such updates at polling place $j$.
+
+_Step 2: cell-level log-odds._  Given the tables, $\boldsymbol{\eta}_k$ and the parameters, the $\boldsymbol{\eta}_{jk}$ are independent across cells with densities
+$$
+p(\boldsymbol{\eta}_{jk} \mid \cdot) \propto \exp\{\ell_{jk}(\boldsymbol{\eta}_{jk})\}\; N\bigl(\boldsymbol{\eta}_{jk} \mid \boldsymbol{\eta}_k + \boldsymbol{\delta}_{v(j)} + \boldsymbol{\beta}_j,\; \boldsymbol{\Omega}\bigr).
+$$ {#eq-gibbs-etajk}
+This is not a standard density.  We make one elliptical slice sampling update [@murray2010] of each cell, with the normal density in @eq-gibbs-etajk as the prior and $\ell_{jk}$ as the log-likelihood: draw $\boldsymbol{\nu} \sim N(\mathbf{0}, \boldsymbol{\Omega})$, $u \sim U(0,1)$ and an angle $\phi \sim U(0, 2\pi)$, and propose
+$$
+\boldsymbol{\eta}^\ast = \mathbf{m} + (\boldsymbol{\eta}_{jk} - \mathbf{m})\cos\phi + \boldsymbol{\nu}\sin\phi,
+\qquad \mathbf{m} = \boldsymbol{\eta}_k + \boldsymbol{\delta}_{v(j)} + \boldsymbol{\beta}_j,
+$$
+accepting $\boldsymbol{\eta}^\ast$ if $\ell_{jk}(\boldsymbol{\eta}^\ast) > \ell_{jk}(\boldsymbol{\eta}_{jk}) + \log u$; otherwise the bracket $[\phi - 2\pi, \phi]$ is shrunk towards zero and $\phi$ is redrawn from it, until a point is accepted.  The update has no tuning parameters and leaves @eq-gibbs-etajk invariant.
+
+_Step 3a: SA1-level log-odds, given the cells._  Given the $\boldsymbol{\eta}_{jk}$, the tables carry no further information about $\boldsymbol{\eta}_k$, and the full conditional distribution is multivariate normal:
+$$
+\boldsymbol{\eta}_k \mid \cdot \sim N\bigl(\mathbf{C}_k \mathbf{c}_k,\; \mathbf{C}_k\bigr),
+\qquad
+\mathbf{C}_k = \bigl(\bfSigma^{-1} + m_k \boldsymbol{\Omega}^{-1}\bigr)^{-1},
+\qquad
+\mathbf{c}_k = \bfSigma^{-1}\boldsymbol{\mu}_k + \boldsymbol{\Omega}^{-1} \sum_{j \in \mathcal{J}_k} \bigl(\boldsymbol{\eta}_{jk} - \boldsymbol{\delta}_{v(j)} - \boldsymbol{\beta}_j\bigr).
+$$ {#eq-gibbs-etak}
+
+_Step 3b: SA1-level log-odds, moving an SA1 and its cells together._  Step 3a moves $\boldsymbol{\eta}_k$ only as far as its cells allow.  Write $\mathbf{w}_{jk} = \boldsymbol{\eta}_{jk} - \boldsymbol{\eta}_k$.  The change of variables from $(\boldsymbol{\eta}_k, \{\boldsymbol{\eta}_{jk}\})$ to $(\boldsymbol{\eta}_k, \{\mathbf{w}_{jk}\})$ has unit Jacobian, and with the $\mathbf{w}_{jk}$ held fixed
+$$
+p(\boldsymbol{\eta}_k \mid \{\mathbf{w}_{jk}\}, \cdot) \propto N(\boldsymbol{\eta}_k \mid \boldsymbol{\mu}_k, \bfSigma)\; \exp\Bigl\{\sum_{j \in \mathcal{J}_k} \ell_{jk}(\boldsymbol{\eta}_k + \mathbf{w}_{jk})\Bigr\}.
+$$ {#eq-gibbs-etak-nc}
+We make one elliptical slice sampling update of each $\boldsymbol{\eta}_k$ with this target, as in step 2 but with prior $N(\boldsymbol{\mu}_k, \bfSigma)$ and the sum in @eq-gibbs-etak-nc as the log-likelihood, and then set $\boldsymbol{\eta}_{jk} = \boldsymbol{\eta}_k + \mathbf{w}_{jk}$.
+
+## The parameters {.appendix}
+
+The parameters are updated in the order in which they appear below.
+
+_Regression coefficients._  With a flat prior, the full conditional distribution of $\boldsymbol{\Gamma}$ is matrix normal,
+$$
+\boldsymbol{\Gamma} \mid \cdot \sim \text{MN}\bigl((\mathbf{W}'\mathbf{W})^{-1}\mathbf{W}'\mathbf{H},\; (\mathbf{W}'\mathbf{W})^{-1},\; \bfSigma\bigr),
+$$
+that is, $\text{vec}(\boldsymbol{\Gamma})$ is normal with covariance matrix $\bfSigma \otimes (\mathbf{W}'\mathbf{W})^{-1}$.
+
+_Covariance matrices._  Each of the three covariance matrices has an inverse-Wishart full conditional distribution:
+$$
+\begin{aligned}
+\bfSigma \mid \cdot &\sim \text{IW}\Bigl(\nu_0 + K,\; \mathbf{S}_\Sigma + \sum_k \mathbf{r}_k\mathbf{r}_k'\Bigr), & \mathbf{r}_k &= \boldsymbol{\eta}_k - \boldsymbol{\mu}_k, \\
+\mathbf{T} \mid \cdot &\sim \text{IW}\Bigl(\nu_0 + J_\beta,\; \mathbf{S}_T + \sum_{j \in \mathcal{J}_\beta} \boldsymbol{\beta}_j\boldsymbol{\beta}_j'\Bigr), \\
+\boldsymbol{\Omega} \mid \cdot &\sim \text{IW}\Bigl(\nu_0 + N,\; \mathbf{S}_\Omega + \sum_{j,k} \boldsymbol{\xi}_{jk}\boldsymbol{\xi}_{jk}'\Bigr), & \boldsymbol{\xi}_{jk} &= \boldsymbol{\eta}_{jk} - \boldsymbol{\eta}_k - \boldsymbol{\delta}_{v(j)} - \boldsymbol{\beta}_j.
+\end{aligned}
+$$ {#eq-gibbs-iw}
+
+_Offsets for types of polling place._  With a flat prior, for each type $v$ other than the reference type,
+$$
+\boldsymbol{\delta}_v \mid \cdot \sim N\Bigl(\frac{1}{N_v} \sum_{(j,k):\, v(j) = v} \bigl(\boldsymbol{\eta}_{jk} - \boldsymbol{\eta}_k - \boldsymbol{\beta}_j\bigr),\; \frac{1}{N_v}\boldsymbol{\Omega}\Bigr).
+$$
+
+_Polling place effects._  For $j \in \mathcal{J}_\beta$,
+$$
+\boldsymbol{\beta}_j \mid \cdot \sim N\bigl(\mathbf{D}_j \mathbf{d}_j,\; \mathbf{D}_j\bigr),
+\qquad
+\mathbf{D}_j = \bigl(\mathbf{T}^{-1} + m_j \boldsymbol{\Omega}^{-1}\bigr)^{-1},
+\qquad
+\mathbf{d}_j = \boldsymbol{\Omega}^{-1} \sum_{k \in \mathcal{K}_j} \bigl(\boldsymbol{\eta}_{jk} - \boldsymbol{\eta}_k - \boldsymbol{\delta}_{v(j)}\bigr).
+$$
+
+## Supplementary Metropolis updates {.appendix}
+
+Each of the conditional distributions above holds the log-odds fixed.  When the data say little about a parameter directly, as is the case for the variance components (@sec-hierarchical), a parameter and the log-odds beneath it in the hierarchy constrain one another tightly and such updates move slowly.  We therefore follow each with a Metropolis update that moves the parameter and the dependent log-odds together.  All of the proposals are symmetric, so each acceptance probability is $\min(1, r)$ with $r$ the ratio of the joint posterior density at the proposed and current values, multiplied by the Jacobian of the transformation where it is not one.
+
+_Shifting an offset._  After the draw of $\boldsymbol{\delta}_v$, draw $\mathbf{s} \sim N(\mathbf{0}, \tau_\delta^2\,\bfI)$ and propose $\boldsymbol{\delta}_v^\ast = \boldsymbol{\delta}_v + \mathbf{s}$ together with $\boldsymbol{\eta}_{jk}^\ast = \boldsymbol{\eta}_{jk} + \mathbf{s}$ for every cell at a polling place of type $v$.  The move is a translation, the prior for $\boldsymbol{\delta}_v$ is flat, and the normal densities of the affected $\boldsymbol{\eta}_{jk}$ are unchanged, leaving
+$$
+\log r = \sum_{(j,k):\, v(j) = v} \bigl[\ell_{jk}(\boldsymbol{\eta}_{jk} + \mathbf{s}) - \ell_{jk}(\boldsymbol{\eta}_{jk})\bigr].
+$$
+
+_Shifting a polling place effect._  After the draws of the $\boldsymbol{\beta}_j$, for each $j \in \mathcal{J}_\beta$ draw $\mathbf{s}_j \sim N(\mathbf{0}, \tau_\beta^2\,\bfI)$ and propose $\boldsymbol{\beta}_j^\ast = \boldsymbol{\beta}_j + \mathbf{s}_j$ together with $\boldsymbol{\eta}_{jk}^\ast = \boldsymbol{\eta}_{jk} + \mathbf{s}_j$ for $k \in \mathcal{K}_j$.  Polling places are accepted or rejected separately, with
+$$
+\log r_j = \sum_{k \in \mathcal{K}_j} \bigl[\ell_{jk}(\boldsymbol{\eta}_{jk} + \mathbf{s}_j) - \ell_{jk}(\boldsymbol{\eta}_{jk})\bigr] - \tfrac{1}{2}\bigl(\boldsymbol{\beta}_j^{\ast\prime}\,\mathbf{T}^{-1}\boldsymbol{\beta}_j^\ast - \boldsymbol{\beta}_j'\,\mathbf{T}^{-1}\boldsymbol{\beta}_j\bigr).
+$$
+
+_Rescaling a covariance matrix._  Let $\mathbf{C}$ stand for one of $\bfSigma$, $\mathbf{T}$ or $\boldsymbol{\Omega}$, with prior scale matrix $\mathbf{S}_C$, and let $\{\mathbf{e}_i\}$ be the $n$ effects of which it is the covariance matrix: the residuals $\mathbf{r}_k$, the polling place effects $\boldsymbol{\beta}_j$, $j \in \mathcal{J}_\beta$, or the cell-level deviations $\boldsymbol{\xi}_{jk}$, respectively.  After the draw of $\mathbf{C}$ in @eq-gibbs-iw, draw $\lambda \sim N(0, \tau_C^2)$ and propose
+$$
+\mathbf{C}^\ast = e^{\lambda}\,\mathbf{C}, \qquad \mathbf{e}_i^\ast = e^{\lambda/2}\,\mathbf{e}_i,
+$$
+leaving every other parameter and effect unchanged, so that each affected cell's log-odds change by the change in the effect that enters it: $\boldsymbol{\eta}_k^\ast = \boldsymbol{\mu}_k + e^{\lambda/2}\mathbf{r}_k$ and $\boldsymbol{\eta}_{jk}^\ast = \boldsymbol{\eta}_{jk} + (\boldsymbol{\eta}_k^\ast - \boldsymbol{\eta}_k)$ for $\bfSigma$; $\boldsymbol{\eta}_{jk}^\ast = \boldsymbol{\eta}_{jk} + (e^{\lambda/2} - 1)\boldsymbol{\beta}_j$ for $\mathbf{T}$; and $\boldsymbol{\eta}_{jk}^\ast = \boldsymbol{\eta}_{jk} + (e^{\lambda/2} - 1)\boldsymbol{\xi}_{jk}$ for $\boldsymbol{\Omega}$.  Then
+$$
+\log r = \sum_{j,k} \bigl[\ell_{jk}(\boldsymbol{\eta}_{jk}^\ast) - \ell_{jk}(\boldsymbol{\eta}_{jk})\bigr]
+\;-\; \frac{(\nu_0 + d + 1)\,d}{2}\,\lambda
+\;-\; \frac{1}{2}\,\text{tr}\bigl(\mathbf{S}_C\,\mathbf{C}^{-1}\bigr)\bigl(e^{-\lambda} - 1\bigr)
+\;+\; \frac{d(d+1)}{2}\,\lambda.
+$$ {#eq-gibbs-rescale}
+The second and third terms are the log ratio of the inverse-Wishart prior density at $\mathbf{C}^\ast$ and $\mathbf{C}$.  The fourth is the log Jacobian of the map $\mathbf{C} \mapsto e^\lambda \mathbf{C}$, which has $d(d+1)/2$ free elements.  No term appears for the effects themselves: the ratio of their normal densities, $\prod_i N(\mathbf{e}_i^\ast \mid \mathbf{0}, \mathbf{C}^\ast)/N(\mathbf{e}_i \mid \mathbf{0}, \mathbf{C}) = e^{-nd\lambda/2}$, is cancelled by the Jacobian $e^{nd\lambda/2}$ of the map $\mathbf{e}_i \mapsto e^{\lambda/2}\mathbf{e}_i$.  The standardised effects $\mathbf{C}^{-1/2}\mathbf{e}_i$ are unchanged by the move, which is thus an update of the scale of $\mathbf{C}$ in a non-centred parameterisation of the corresponding level of the hierarchy [@yu2011].
+
+## Implementation details {.appendix}
+
+The proposal standard deviations $\tau_\delta$, $\tau_\beta$, $\tau_\Sigma$, $\tau_T$ and $\tau_\Omega$ are adapted during the warm-up iterations towards an acceptance rate of 0.3 (each is multiplied by $\exp\{0.05(a - 0.3)\}$ after every iteration, where $a$ is the acceptance rate of that move in the iteration) and are held fixed thereafter.  The elliptical slice sampling updates are limited to 60 shrinkages of the bracket, after which the current value is retained.  Chains are started with $\boldsymbol{\eta}_k$ and $\boldsymbol{\eta}_{jk}$ at the log-odds of the PRAE, $\boldsymbol{\Gamma}$ at the least-squares fit of those log-odds to the covariates, the offsets and polling place effects at zero, $\mathbf{T} = 0.3^2\,\bfI$, and a feasible table for each polling place constructed by the north-west corner rule and then updated by 50 passes of step 1.  The chains differ in their starting values for $\bfSigma$ and $\boldsymbol{\Omega}$, which are $(0.5c)^2\,\bfI$ with $c$ equal to 0.3, 1, 2 and 4.  The realised SA1-level vote shares are computed from the tables at each retained iteration.
 
 ```{r}
 knitr::knit_exit()
