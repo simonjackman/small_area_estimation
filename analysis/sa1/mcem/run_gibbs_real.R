@@ -21,6 +21,9 @@ n_iter   <- if (length(args) >= 3) as.integer(args[3]) else 20000L
 n_warmup <- if (length(args) >= 4) as.integer(args[4]) else 5000L
 thin     <- if (length(args) >= 5) as.integer(args[5]) else 10L
 tag      <- if (length(args) >= 6) args[6] else ""      # suffix for the output file, e.g. "_long"
+# optional normal prior on the postal LP-vs-Teal offset, as "mean,sd" (e.g. "0.15,0.10");
+# every other venue offset keeps its flat prior
+postal_lp <- if (length(args) >= 7) as.numeric(strsplit(args[7], ",")[[1]]) else NULL
 out_dir  <- here("analysis/sa1/mcem/gibbs_real")
 dir.create(out_dir, showWarnings = FALSE)
 
@@ -63,9 +66,22 @@ if (grepl("pen$", base)) dat$pen <- grep("^spatial", colnames(Z))
 cat(sprintf("%s  surface = %s (%d columns, condition number %.0f), chain %d, %d sweeps\n",
             format(Sys.time(), "%H:%M:%S"), surface, ncol(Z), kappa(crossprod(Z), exact = TRUE), chain, n_iter))
 
+# prior SD for Sigma and Omega (prior mean sd^2 * I); set GS_PRIOR_SD for sensitivity runs
+prior_sd <- as.numeric(Sys.getenv("GS_PRIOR_SD", "0.5"))
+prior <- list(nu0 = NULL, sd_sigma = prior_sd, sd_omega = prior_sd)
+if (!is.null(postal_lp)) {
+  v_postal <- 3L                             # venue types: 1 ordinary, 2 PPVC, 3 postal, 4 absent
+  stopifnot(length(postal_lp) == 2, sum(b$venue_type == v_postal) == 1, "LP" %in% parties[-length(parties)])
+  prior$delta_mean <- matrix(0, dat$P - 1L, dat$nv)
+  prior$delta_sd   <- matrix(Inf, dat$P - 1L, dat$nv)
+  prior$delta_mean[match("LP", parties), v_postal] <- postal_lp[1]
+  prior$delta_sd[match("LP", parties), v_postal]   <- postal_lp[2]
+  cat(sprintf("prior on postal LP offset: N(%.3f, %.3f^2)\n", postal_lp[1], postal_lp[2]))
+}
+
 set.seed(c(1873L, 5526L, 2947L, 8061L)[chain] + grepl("^spline", surface) * 17L + booth * 31L)
 t0 <- Sys.time()
-f  <- gibbs_sa1(dat, n_iter = n_iter, n_warmup = n_warmup, thin = thin,
+f  <- gibbs_sa1(dat, n_iter = n_iter, n_warmup = n_warmup, thin = thin, prior = prior,
                 init_scale = c(0.3, 1, 2, 4)[chain], booth_effect = booth, verbose = max(1L, n_iter %/% 10L))
 secs <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
 
