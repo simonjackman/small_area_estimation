@@ -6,6 +6,7 @@
 #   booth    1 = polling place effects, 0 = none
 #   prior_sd prior SD for Sigma and Omega (prior mean sd^2 * I)
 #   covset   base   = the four model covariates
+#            rent   = base + renter share, flat prior
 #            ext    = base + six further Census covariates, flat priors
 #            extpen = as ext, with the shrinkage prior on the six extra coefficients
 # Output: analysis/sa1/mcem/gibbs_real/overnight/<tag>_chain<chain>.rds
@@ -26,7 +27,9 @@ Z <- b$Z_with_intercept; pen <- integer(0)
 
 extra_vars <- c("sa1_rent", "sa1_no_religion", "university", "Median_tot_hhd_inc_weekly_G02",
                 "Average_household_size_G02", "Median_rent_weekly_G02")
-if (covset %in% c("ext", "extpen")) {
+# "rent": the four model covariates plus renter share only
+if (covset == "rent") extra_vars <- "sa1_rent"
+if (covset %in% c("ext", "extpen", "rent")) {
   cv <- fst::read_fst(here("common_data/Census/2021/SA1/sa1_all_covariates.fst"))
   w  <- cv[match(b$sa1_ids, cv$SA1), ]
   w$university <- w$sa1_Bachelor_Degree + w$sa1_Postgrad_Degree + w$sa1_Grad_Diploma_or_Grad_Cert
