@@ -61,7 +61,7 @@ are not valid (see the 4 December notes).
   spatial surface NOT adopted; caveat three, the conclusion and the Caveats slide say why.
 - **Still not rerun:** unpenalised spatial fit, postal-prior and pre-poll checks, booth recovery
   simulations.
-- **Slides are published** at https://statuesque-cuchufli-61b99a.netlify.app (record in
+- **Slides are published** at https://jackman-asqps2026.netlify.app (record in
   `analysis/sa1/slides/_publish.yml`). Republish with
   `quarto publish netlify analysis/sa1/slides/sa1_slides.qmd --no-prompt --no-browser`.
 - Spatial terms: unpenalised did not help; penalised narrowed LP only, and a recovery simulation
