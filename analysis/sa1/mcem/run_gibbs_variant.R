@@ -52,6 +52,8 @@ if (surface == "linspatialpen") {
 stopifnot(!anyNA(Z), qr(Z)$rank == ncol(Z))
 dat <- gs_data(b$A_raw, b$V_counts[, parties], Z, b$venue_type)
 if (length(pen)) dat$pen <- pen
+# GS_BFREE=ppvc: polling place effects at the PPVCs only (venue type 2)
+if (Sys.getenv("GS_BFREE") == "ppvc") { dat$bfree <- which(b$venue_type == 2L); stopifnot(length(dat$bfree) == 10L) }
 cat(sprintf("%s  %s chain %d: surface %s, booth %s, prior SD %.3f, covset %s, %d columns (%d penalised), %d sweeps\n",
             format(Sys.time(), "%H:%M:%S"), tag, chain, surface, booth, prior_sd, covset, ncol(Z), length(pen), n_iter))
 
@@ -68,6 +70,7 @@ saveRDS(list(
   parties = parties, n_k = dat$n_k, seconds = as.numeric(difftime(Sys.time(), t0, units = "secs")),
   realised = f$realised, latent = q(f$latent), g_mean = Z %*% apply(f$B, c(2, 3), mean),
   Sigma = f$Sigma, Omega = f$Omega, Tau = f$Tau, Delta = f$Delta, B = f$B,
+  b_mean = if (!is.null(f$b)) apply(f$b, c(2, 3), mean), b_sd = if (!is.null(f$b)) apply(f$b, c(2, 3), sd), bfree = dat$bfree,
   lambda = f$lambda[seq(n_warmup + thin, n_iter, by = thin)], trace = f$trace, accept = f$accept
 ), file.path(out_dir, sprintf("%s_chain%d.rds", tag, chain)))
 cat(format(Sys.time(), "%H:%M:%S"), "done\n")

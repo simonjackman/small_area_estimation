@@ -55,6 +55,16 @@ format:
           .reveal .takeaway.big { font-size: 1.06em; }
           .reveal .big table { font-size: 0.85em; }
           .reveal .tight li { margin-bottom: 0.35em; }
+          /* columns outlined as cards of equal height */
+          .reveal .columns.cards { display: flex; gap: 2%; align-items: stretch; }
+          .reveal .columns.cards > .column { flex: 1 1 0; box-sizing: border-box; margin: 0; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 10px; padding: 0.2em 0.6em 0 0.6em; background: rgba(255, 255, 255, 0.04); font-size: 1.1em !important; }
+          .reveal .columns.cards > .column ul { margin-left: 0.9em; margin-top: 0.2em; }
+          .reveal .columns.cards > .column li { margin-bottom: 0.15em; }
+          .reveal .columns.cards > .column > p:first-child { margin-bottom: 0.2em; }
+          .reveal .columns.cards > .column > p:first-child { margin-top: 0.2em; color: rgb(66, 175, 250); }
+          /* a single column outlined as a card */
+          .reveal .column.card { box-sizing: border-box; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 10px; padding: 0.3em 0.6em 0.1em 0.2em; background: rgba(255, 255, 255, 0.04); }
+          .reveal .column.card ul { margin-left: 0.9em; }
         </style>
     slide-number: c/t
     incremental: false
@@ -426,7 +436,7 @@ One such table per polling place.  Rows are SA1s, cell entries votes from SA1 fo
 
 :::
 
-::: {.column style="width: 44%; font-size: 1.25em;"}
+::: {.column .card style="width: 44%; font-size: 1.2em;"}
 
 - Vote anywhere in the division (or elsewhere!), early, by post, or absent (the "carrot" of compulsory turnout)
 
@@ -528,13 +538,13 @@ caterpillar(partyBounds, ["bounds"])
 Fréchet bounds, no assumptions about voters.  Median width: 100 points for all four parties.  (Bounds are shares of all votes; the PRAE is a share of the formal vote.)
 :::
 
-## Sampling the feasible set: different assumptions, different results {.smaller}
+## Sampling the feasible set: different assumptions, results {.smaller}
 
 ::: {.big}
 Every table of votes by SA1 that reproduces both margins at every polling place is feasible.  Put a probability measure on that set and report its spread.
 :::
 
-:::: {.columns}
+:::: {.columns .cards}
 
 ::: {.column style="width: 50%; font-size: 1.25em;"}
 
@@ -727,11 +737,11 @@ viewof partyScatter = Inputs.radio(partyNames, {value: "Teal"})
 
 ::: {.column style="width: 48%; font-size: 1.25em;"}
 
-- Correlated (0.62 to 0.78 by party), and they agree on the division total, as they must
+- Correlated (`r paste(sprintf("%.2f", range(sapply(split(est, est$party), \(d) cor(d$m_mean, d$prae)))), collapse = " to ")` by party), and they agree on the division total, as they must
 
 - The model's estimates vary three times as much across SA1s for Teal
 
-- The PRAE is inside the model's 95% interval for 75% to 88% of SA1s: a reminder of how wide those intervals are
+- The PRAE is inside the model's 95% interval for `r paste(sprintf("%.0f", 100 * range(sapply(split(est, est$party), \(d) mean(d$prae >= d$m_lo & d$prae <= d$m_hi)))), collapse = "% to ")`% of SA1s: a reminder of how wide those intervals are
 
 - This is not evidence that the model is closer to the truth for any SA1.  The truth is never observed
 
@@ -822,7 +832,7 @@ ojs_define(reg = reg_long)
 
 - **Specification matters more than data** at the levels the data say least about: adding polling place effects moved the median Teal interval from `r sprintf("%.0f", median(est$nob_width[est$party == "Teal"]))` to `r med("m_lo", "m_hi", "Teal")` points
 
-- **Spatially clustered residuals** at polling places, more so for Teal than Liberal.  But spatial terms did not reliably help.
+- **Spatially clustered residuals** at polling places, more so for Teal than Liberal.  A penalised spatial surface narrows the intervals (Teal 27 to 22 points), but in simulation such narrowing came without better accuracy.
 
 - **Point estimates follow the covariates.**  Swapping one covariate (Indigenous share for renters) moves the Liberal estimate by more than 5 points in `r sprintf("%.0f", hm_cs$alt$moved_gt5[grepl("^Indigenous", hm_cs$alt$model) & hm_cs$alt$party == "LP"])`% of SA1s.
 
@@ -842,7 +852,7 @@ ojs_define(reg = reg_long)
 
 - The PRAE is the mean of one such measure, resting on an assumption that is implausible for postal votes or large pre-poll centres.  Its estimates are **homogeneous by construction**; its intervals are the narrowest and the least plausible.
 
-- The model's point estimates vary **two to three times as much** across SA1s as the PRAE's.  Its intervals are narrower than uniform sampling for the two leading candidates only, and the width of those intervals depend on the priors.
+- The model's point estimates vary **two to three times as much** across SA1s as the PRAE's.  Its intervals are narrower than uniform sampling for the two leading candidates only, and the width of those intervals depends on the priors.
 
 **For practice**
 

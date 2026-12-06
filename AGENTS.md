@@ -44,8 +44,15 @@ are not valid (see the 4 December notes).
 - **But they depend on the covariates.** Against the old Indigenous-share fit: correlations Teal 0.97,
   LP 0.93, ALP 0.90, GRN 0.72; 45% of SA1s move by more than 5 points for LP. Five covariates
   (both) is close to the reported fit; ten covariates overfit (correlations 0.65 to 0.88).
-- **Not rerun under the new covariates** (paper says so): spatial fits and their recovery simulation,
-  PPVC-only fit, postal-prior and pre-poll checks, booth recovery simulations.
+- **Rerun under the new covariates (evening of 6 December; `mcem/reported_checks.rds`, chains
+  `overnight/swap_{ppvconly,spatialpen,b}_chain*`):** PPVC-only effects (`GS_BFREE=ppvc`): Sigma 0.87,
+  Omega 1.26 (not converged), widths Teal 55, LP 49, ALP 36, GRN 21. Penalised spatial + effects:
+  Sigma 0.26, Omega 0.29, Tau 0.23, widths 22 / 24 / 18 / 13 (narrower for every party; still not
+  adopted, see caveat three). Effect vs mean SA1 residual correlation: election day 0.59 to 0.82;
+  9 PPVCs 0.09 to 0.86 with very wide intervals (the old "PPVC about zero" no longer holds).
+  `swap_b` repeats the reported fit keeping polling place effect means (widths 26 / 29 / 21 / 15).
+- **Still not rerun:** unpenalised spatial fit, spatial recovery simulation, postal-prior and
+  pre-poll checks, booth recovery simulations.
 - Spatial terms: unpenalised did not help; penalised narrowed LP only, and a recovery simulation
   showed narrowing without better accuracy. Spatial surface without polling place effects leaves
   Omega near 2. Not adopted.
