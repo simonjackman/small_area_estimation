@@ -29,7 +29,9 @@ extra_vars <- c("sa1_rent", "sa1_no_religion", "university", "Median_tot_hhd_inc
                 "Average_household_size_G02", "Median_rent_weekly_G02")
 # "rent": the four model covariates plus renter share only
 if (covset == "rent") extra_vars <- "sa1_rent"
-if (covset %in% c("ext", "extpen", "rent")) {
+# "swap": renter share replaces Indigenous share (Jewish, professional, median age, renter share)
+if (covset == "swap") { extra_vars <- "sa1_rent"; Z <- Z[, colnames(Z) != "sa1_indigenous"] }
+if (covset %in% c("ext", "extpen", "rent", "swap")) {
   cv <- fst::read_fst(here("common_data/Census/2021/SA1/sa1_all_covariates.fst"))
   w  <- cv[match(b$sa1_ids, cv$SA1), ]
   w$university <- w$sa1_Bachelor_Degree + w$sa1_Postgrad_Degree + w$sa1_Grad_Diploma_or_Grad_Cert
