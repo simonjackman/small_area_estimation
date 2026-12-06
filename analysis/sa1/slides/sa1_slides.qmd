@@ -1,0 +1,961 @@
+---
+title: "Spatial disaggregation of vote shares for Australian elections"
+subtitle: "from polling places to SA1s: an ill-posed inverse problem"
+author:
+  - name: "Professor Simon Jackman, FASSA"
+    email: simon.jackman@canberra.edu.au
+    orcid: 0000-0001-7421-4034
+    affiliations:
+      - name: "Canberra School of Government"
+      - name: "University of Canberra"
+date: now
+date-format: "D MMMM YYYY"
+toc: false
+format:
+  revealjs:
+    theme: [dark, ../css/custom_reveal.scss]
+    include-in-header:
+      text: |
+        <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@500;600&display=swap" rel="stylesheet" data-external="1">
+        <style>
+          /* Body font: the installed Source Sans Pro if there is one, otherwise the copy reveal.js
+             embeds.  Bold maps to semibold, as it does with the embedded faces. */
+          @font-face { font-family: "Deck Sans"; font-weight: 400; font-style: normal; src: local("Source Sans Pro"), local("SourceSansPro-Regular"); }
+          @font-face { font-family: "Deck Sans"; font-weight: 400; font-style: italic; src: local("Source Sans Pro Italic"), local("SourceSansPro-It"); }
+          @font-face { font-family: "Deck Sans"; font-weight: 600 700; font-style: normal; src: local("Source Sans Pro Semibold"), local("SourceSansPro-Semibold"); }
+          @font-face { font-family: "Deck Sans"; font-weight: 600 700; font-style: italic; src: local("Source Sans Pro Semibold Italic"), local("SourceSansPro-SemiboldIt"); }
+          .reveal { --deck-sans: "Deck Sans", "Source Sans Pro", Helvetica, sans-serif; font-family: var(--deck-sans); }
+          /* figures, legends and inputs in the body font too (the shared scss sets these to Avenir) */
+          .reveal .observablehq svg, .reveal .observablehq svg text, .reveal .tick text,
+          .reveal .observablehq form, .reveal .observablehq label, .reveal .observablehq input { font-family: var(--deck-sans) !important; }
+          /* title slide: subtitle in the heading face, directly under the title (the shared scss
+             puts 100px of padding below the title) */
+          .reveal .quarto-title-block .title { padding-bottom: 0; margin-bottom: 0.35em; }
+          .reveal .quarto-title-block .subtitle { text-align: left; font-family: "IBM Plex Sans", "Deck Sans", "Source Sans Pro", Helvetica, sans-serif; font-weight: 500; margin: 0 0 70px 0; }
+          .reveal .quarto-title-block .quarto-title-author-email, .reveal .quarto-title-block .quarto-title-affiliation { font-size: 18px !important; }
+          /* the shared scss paints only .reveal navy; scroll view (R key, or a window narrower
+             than 435px) and print view show the viewport instead, which the dark theme
+             leaves at #191919 */
+          .reveal-viewport { --r-background-color: var(--default-color); background-color: var(--default-color) !important; }
+          .reveal .slide-number, .reveal .slide-number a { font-family: var(--deck-sans); }
+          /* Quarto appends this file's author (with honorific and FASSA) to the plain one in the
+             project's _quarto.yml; show only this file's */
+          .reveal .quarto-title-authors .quarto-title-author:not(:last-child) { display: none; }
+          /* headings only; body text stays in the theme's Source Sans Pro */
+          .reveal h1, .reveal h2, .reveal h3, .reveal h4 { font-family: "IBM Plex Sans", "Deck Sans", "Source Sans Pro", Helvetica, sans-serif; font-weight: 600; }
+          /* slides are .smaller throughout; .big lifts running text to match the enlarged columns */
+          .reveal .big { font-size: 1.25em; }
+          /* party selectors: the shared scss shrinks Observable inputs */
+          .reveal .observablehq form { font-size: 1em !important; }
+          .reveal .observablehq form label { font-size: 0.9em !important; }
+          .reveal .dim { opacity: 0.55; }
+          .reveal .hl { color: rgb(66, 175, 250); }
+          .reveal .takeaway { margin-top: 0.6em; font-size: 0.85em; color: rgb(66, 175, 250); }
+          .reveal table { font-size: 0.72em; }
+          .reveal .takeaway.big { font-size: 1.06em; }
+          .reveal .big table { font-size: 0.85em; }
+          .reveal .tight li { margin-bottom: 0.35em; }
+        </style>
+    slide-number: c/t
+    incremental: false
+    footer: "<span style='margin-right: 90px; font-size: 12px; color: #999;'>Jackman - polling places to SA1s - December 2026</span>"
+    smooth-scroll: true
+    fig-format: png
+    fig-stretch: false
+    html-math-method: mathjax
+    embed-resources: true
+    chalkboard: false
+    fig-align: center
+execute:
+  echo: false
+  warning: false
+  message: false
+  error: false
+---
+
+```{r}
+#| label: setup
+library(tidyverse)
+library(here)
+library(sf)
+library(knitr)
+library(kableExtra)
+options(knitr.kable.NA = " ")
+
+parties <- c(Teal = "Teal", LP = "Liberal", ALP = "Labor", GRN = "Greens")
+
+bun <- readRDS(here("analysis/sa1/model_data_bundle_reported.rds"))
+A_raw <- bun$A_raw
+V_counts <- bun$V_counts
+J <- nrow(A_raw)
+K <- ncol(A_raw)
+P <- ncol(V_counts)
+
+## model with polling place effects (the fit reported in the paper), and without
+hm <- readRDS(here("analysis/sa1/mcem/reported_params.rds"))
+hm_all <- readRDS(here("analysis/sa1/mcem/reported_summary.rds"))
+hm_nob <- readRDS(here("analysis/sa1/mcem/reported_nobooth.rds"))$sa1
+hm_prof <- readRDS(here("analysis/sa1/mcem/reported_prior_profile.rds"))
+hm_cs <- readRDS(here("analysis/sa1/mcem/reported_covariate_sensitivity.rds"))
+
+smh <- local({
+  load(here("data/2025/wentworth/plotData_smh.RData"))
+  transmute(plotData, SA1, party, prae, s_lo = lo, s_hi = hi)
+})
+unif <- local({
+  load(here("data/2025/wentworth/plotData_burnside.RData"))
+  transmute(plotData, SA1, party, u_lo = lo, u_hi = hi)
+})
+## bounds are shares of all votes (informal included); everything else is a share of the formal vote
+frechet <- readRDS(here("data/2025/wentworth/frechet_bounds_additivity.rds")) |>
+  transmute(SA1 = sa1, party = as.character(party), f_lo = lower, f_hi = upper)
+
+sa1_sf <- st_read(here("data/2025/wentworth/sa1_wentworth_shp.json"), quiet = TRUE) |>
+  select(SA1, suburb = SA2_NAME21)
+
+## one row per SA1 and party, shares in percentage points
+est_all <- hm_all |>
+  filter(party %in% names(parties)) |>
+  transmute(SA1, party, n_k, m_mean = unname(mean), m_lo = unname(lo), m_hi = unname(hi), u_mean = b_mean) |>
+  left_join(select(hm_nob, SA1, party, nob_width = width), by = c("SA1", "party")) |>
+  left_join(smh, by = c("SA1", "party")) |>
+  left_join(unif, by = c("SA1", "party")) |>
+  left_join(frechet, by = c("SA1", "party")) |>
+  left_join(st_drop_geometry(sa1_sf), by = "SA1") |>
+  mutate(
+    party = factor(parties[party], levels = parties),
+    nob_width = unname(nob_width),
+    across(c(m_mean, m_lo, m_hi, u_mean, nob_width, prae, s_lo, s_hi, u_lo, u_hi, f_lo, f_hi), \(x) 100 * x)
+  )
+stopifnot(nrow(est_all) == 4 * K, !anyNA(select(est_all, -nob_width)))
+
+## as in the paper, SA1s with turnout of 20 or fewer are excluded from summaries
+est <- filter(est_all, n_k > 20)
+med <- function(lo, hi, p) sprintf("%.0f", median((est[[hi]] - est[[lo]])[est$party == p]))
+sd_pts <- function(v, p) sprintf("%.1f", sd(est[[v]][est$party == p]))
+nar <- function(p) sprintf("%.0f", 100 * mean(with(est[est$party == p, ], m_hi - m_lo < u_hi - u_lo)))
+
+## polling places
+venue_labs <- c(ordinary = "Election day", ppvc = "Pre-poll centre (PPVC)", postal = "Postal",
+                absent = "Absent")
+pp <- tibble(
+  name = rownames(A_raw),
+  type = coalesce(venue_labs[bun$venue_label], "Other declaration / mobile"),
+  turnout = rowSums(V_counts),
+  n_sa1 = rowSums(A_raw > 0),
+  teal = 100 * V_counts[, "Teal"] / (turnout - V_counts[, "INF"]),
+  lp = 100 * V_counts[, "LP"] / (turnout - V_counts[, "INF"])
+)
+## turnout-weighted SD of the Teal share: across polling places, and across SA1s under the PRAE
+wsd <- function(x, w) sprintf("%.1f", sqrt(sum(w * (x - sum(w * x) / sum(w))^2) / sum(w)))
+teal_sd_pp <- wsd(pp$teal, pp$turnout)
+teal_sd_prae <- with(filter(est, party == "Teal"), wsd(prae, n_k))
+pp_share <- function(types) sprintf("%.0f", 100 * sum(pp$turnout[pp$type %in% types]) / sum(pp$turnout))
+```
+
+##  The map on the MP's office wall... {.smaller}
+
+:::: {.columns}
+
+::: {.column width="50%"}
+
+```{ojs}
+//| label: ojs-wall-map
+sa1Map("prae_Teal", d3.extent(sa1.features, f => f.properties.prae_Teal), "Teal share of the formal vote, by SA1 (%)",
+  p => `${p.suburb} · SA1 ${p.SA1}\nTurnout: ${p.n_k}\nTeal: ${pct(p.prae_Teal)}\nLiberal: ${pct(p.prae_Liberal)}`,
+  {width: 520, height: 530})
+```
+
+:::
+
+::: {.column style="width: 50%; font-size: 1.3em;"}
+
+- Campaigns, parties and analysts run on maps like this: where to door-knock, where to advertise, who our voters are
+
+- SA1: the smallest Census geography, about 260 adult citizens
+
+- Wentworth, 2025: `r K` SA1s, `r format(sum(pp$turnout), big.mark = ",")` votes, Teal incumbent `r sprintf("%.1f", 100 * sum(V_counts[, "Teal"]) / sum(V_counts))`%, Liberal `r sprintf("%.1f", 100 * sum(V_counts[, "LP"]) / sum(V_counts))`%
+
+- **Votes are tallied at polling places.**  
+
+- **But votes aren't counted by SA1.**  Votes shares on the map are estimates, and simple ones at that.
+
+::: {.takeaway}
+How much can the data tell us about each SA1?
+:::
+
+:::
+
+::::
+
+```{r}
+#| label: ojs-data
+## SA1 polygons in MGA zone 56 (metres), so the browser can treat coordinates as planar
+geo <- sa1_sf |>
+  st_transform(7856) |>
+  st_simplify(preserveTopology = TRUE, dTolerance = 4) |>
+  left_join(
+    est_all |>
+      mutate(across(c(prae, m_mean, m_lo, m_hi), \(x) if_else(n_k > 20, round(x, 1), NA_real_))) |>
+      select(SA1, party, n_k, prae, mean = m_mean, lo = m_lo, hi = m_hi) |>
+      pivot_wider(names_from = party, values_from = c(prae, mean, lo, hi)),
+    by = "SA1"
+  )
+stopifnot(nrow(geo) == K, !anyNA(geo$n_k))
+
+ojs_define(
+  sa1_geojson = geojsonsf::sf_geojson(geo, digits = 0),
+  est = est |> mutate(party = as.character(party), across(where(is.double), \(x) round(x, 1))),
+  pp = pp |> mutate(across(c(teal, lp), \(x) round(x, 1)))
+)
+```
+
+```{ojs}
+//| label: ojs-helpers
+sa1 = JSON.parse(sa1_geojson)
+estData = transpose(est)
+ppData = transpose(pp)
+partyNames = ["Teal", "Liberal", "Labor", "Greens"]
+palette = ({bounds: "#55697a", uniform: "#42aff0", model: "#7fd18b", smh: "#fc8d59", prae: "#ffffff"})
+bodyFont = '"Deck Sans", "Source Sans Pro", Helvetica, sans-serif'
+plotStyle = ({background: "transparent", color: "white", fontSize: "16px", fontFamily: bodyFont})
+
+pct = x => x == null ? "—" : x.toFixed(1) + "%"
+iv = (lo, hi) => lo == null ? "—" : `${lo.toFixed(0)} to ${hi.toFixed(0)}%`
+
+// One tooltip for the whole deck, attached to <body>.  Plot.tip misbehaves in Safari, and
+// reveal.js scales the slides with a CSS transform, inside which position: fixed is not
+// relative to the viewport.
+tipDiv = {
+  const div = document.createElement("div");
+  Object.assign(div.style, {
+    position: "fixed", pointerEvents: "none", display: "none", zIndex: 1000,
+    background: "#e0e0e0", color: "black", border: "1px solid #aaa", borderRadius: "4px",
+    padding: "6px 10px", font: `16px/1.5 ${bodyFont}`, whiteSpace: "pre"
+  });
+  document.body.append(div);
+  if (window.Reveal) window.Reveal.on("slidechanged", () => { div.style.display = "none"; });
+  invalidation.then(() => div.remove());
+  return div;
+}
+
+// Plot.pointer sets plot.value to the datum under the pointer and fires "input"
+function withTip(plot, fmt) {
+  const hide = () => { tipDiv.style.display = "none"; };
+  plot.addEventListener("input", () => {
+    const d = plot.value;
+    if (d == null) return hide();
+    tipDiv.textContent = fmt(d);
+    tipDiv.style.display = "block";
+  });
+  plot.addEventListener("pointermove", (event) => {
+    const flip = event.clientX > window.innerWidth - 280;
+    tipDiv.style.left = (flip ? event.clientX - 14 - tipDiv.offsetWidth : event.clientX + 14) + "px";
+    tipDiv.style.top = (event.clientY + 14) + "px";
+  });
+  plot.addEventListener("pointerleave", hide);
+  return plot;
+}
+
+function swatches(items) {
+  return html`<div style="display:flex;gap:20px;justify-content:center;font-size:18px;margin:2px 0 4px 0;">
+    ${items.map(([label, color]) => html`<span><span style="display:inline-block;width:12px;height:12px;margin-right:6px;background:${color};"></span>${label}</span>`)}
+  </div>`;
+}
+
+// common colour domain for the PRAE and the model, so paired maps are comparable
+function shareDomain(party) {
+  const v = sa1.features.flatMap(f => [f.properties[`prae_${party}`], f.properties[`mean_${party}`]]).filter(x => x != null);
+  return [Math.floor(d3.min(v) / 5) * 5, Math.ceil(d3.max(v) / 5) * 5];
+}
+
+function sa1Map(field, domain, title, fmt, {width = 480, height = 430} = {}) {
+  const plot = Plot.plot({
+    width, height,
+    style: {background: "transparent"},
+    projection: {type: "reflect-y", domain: sa1, inset: 6},
+    color: {type: "linear", scheme: "viridis", domain, unknown: "#3a4f5e"},
+    marks: [
+      Plot.geo(sa1.features, {fill: d => d.properties[field], stroke: "#132e3f", strokeWidth: 0.3}),
+      Plot.geo(sa1.features, Plot.pointer(Plot.centroid({stroke: "white", strokeWidth: 2})))
+    ]
+  });
+  const legend = Plot.legend({color: {type: "linear", scheme: "viridis", domain}, width: 280, height: 54, marginLeft: 14, marginRight: 14, ticks: 5, style: {fontSize: "14px"}});
+  legend.style.display = "block";
+  legend.style.margin = "0 auto";
+  return html`<div style="text-align:center;">
+    <div style="font-size:20px;margin-bottom:2px;">${title}</div>
+    ${legend}
+    ${withTip(plot, f => fmt(f.properties))}
+  </div>`;
+}
+
+// SA1s in order of their PRAE, with whichever intervals have been introduced so far
+function caterpillar(party, layers, {height = 400} = {}) {
+  const d = estData.filter(r => r.party === party)
+    .sort((a, b) => a.prae - b.prae)
+    .map((r, i) => ({...r, rank: i + 1}));
+  const defs = {
+    bounds:  {lo: "f_lo", hi: "f_hi", label: "Bounds"},
+    uniform: {lo: "u_lo", hi: "u_hi", label: "Uniform sampling, 95%"},
+    model:   {lo: "m_lo", hi: "m_hi", label: "Hierarchical model, 95%"},
+    smh:     {lo: "s_lo", hi: "s_hi", label: "SMH sampling, 95%"}
+  };
+  // widest first, so narrower intervals are drawn on top
+  const shown = ["bounds", "uniform", "model", "smh"].filter(l => layers.includes(l));
+  const plot = Plot.plot({
+    width: 1000, height, marginLeft: 60, marginBottom: 40, marginTop: 28,
+    style: plotStyle,
+    x: {label: "SA1s, ordered by PRAE →", ticks: []},
+    y: {label: "↑ Vote share (%)", domain: [0, 100], grid: true},
+    marks: [
+      ...shown.map(l => Plot.ruleX(d, {x: "rank", y1: defs[l].lo, y2: defs[l].hi, stroke: palette[l], strokeWidth: 1.6})),
+      Plot.dot(d, {x: "rank", y: "prae", r: 1.3, fill: palette.prae}),
+      Plot.ruleX(d, Plot.pointerX({x: "rank", stroke: "white", strokeOpacity: 0.7}))
+    ]
+  });
+  const fmt = r => [
+    `${r.suburb} · SA1 ${r.SA1}`,
+    `Turnout: ${r.n_k}`,
+    `PRAE: ${pct(r.prae)}`,
+    ...shown.map(l => `${defs[l].label}: ${iv(r[defs[l].lo], r[defs[l].hi])}`)
+  ].join("\n");
+  return html`<div>
+    ${swatches([...shown.map(l => [defs[l].label, palette[l]]), ["PRAE", palette.prae]])}
+    ${withTip(plot, fmt)}
+  </div>`;
+}
+
+// one point per SA1, sized by turnout
+function scatter(data, {x, y, xlabel, ylabel, domain, fmt, size = 470}) {
+  const plot = Plot.plot({
+    width: size, height: size, marginLeft: 60, marginBottom: 52, marginTop: 28,
+    style: plotStyle,
+    x: {label: xlabel, domain, grid: true},
+    y: {label: ylabel, domain, grid: true},
+    r: {range: [1.5, 7]},
+    marks: [
+      Plot.line(domain.map(v => ({v})), {x: "v", y: "v", stroke: "#aaa", strokeDasharray: "4,3"}),
+      Plot.dot(data, {x, y, r: "n_k", fill: palette.uniform, fillOpacity: 0.45, stroke: palette.uniform, strokeWidth: 0.5}),
+      Plot.dot(data, Plot.pointer({x, y, r: 9, stroke: "white", strokeWidth: 1.5}))
+    ]
+  });
+  return withTip(plot, fmt);
+}
+```
+
+## What we observe, and what we want {.smaller}
+
+:::: {.columns}
+
+::: {.column style="width: 42%; font-size: 1.25em;"}
+
+**Observed**, for each of `r J` polling places:
+
+- votes by party, $V_{jp}$
+- voters by SA1 of enrolment, $\tilde{A}_{jk}$
+
+**Wanted**, for each of `r K` SA1s:
+
+- vote shares $\theta_{kp}$, summing over the polling places its voters used
+
+**Missing:** the interior of every table
+
+:::
+
+::: {.column width="58%"}
+
+```{r}
+#| label: kbl-example
+## one real polling place: margins known, interior not
+j <- "Bondi Beach"
+stopifnot(j %in% rownames(A_raw))
+top <- sort(A_raw[j, ], decreasing = TRUE)[1:4]
+v <- V_counts[j, ]
+q <- "<span class='dim'>?</span>"
+ex <- rbind(
+  cbind(paste("SA1", names(top)), q, q, q, q, q, format(top, big.mark = ",")),
+  c(sprintf("⋮ %d more SA1s", sum(A_raw[j, ] > 0) - 4), "⋮", "⋮", "⋮", "⋮", "⋮", "⋮"),
+  c("Votes counted", format(c(v[["Teal"]], v[["LP"]], v[["ALP"]], v[["GRN"]], sum(v[c("IND", "ON", "INF")]), sum(v)),
+                            big.mark = ","))
+)
+kbl(ex, col.names = c(j, "Teal", "Liberal", "Labor", "Greens", "Other", "Voters"),
+    align = c("l", rep("r", 6)), escape = FALSE, row.names = FALSE) |>
+  kable_styling(full_width = FALSE, font_size = 20) |>
+  column_spec(1, extra_css = "white-space: nowrap;") |>
+  row_spec(nrow(ex), bold = TRUE) |>
+  column_spec(7, bold = TRUE)
+```
+
+::: {style="font-size:0.95em;"}
+One such table per polling place.  Rows are SA1s, cell entries votes from SA1 for candidate (column) at the polling place (the table).   An SA1's vote share come from adding up its rows across the `r median(colSums(A_raw > 0))` or so polling places its voters attended.
+:::
+
+:::
+
+::::
+
+## Polling places draw voters from everywhere {.smaller}
+
+:::: {.columns}
+
+::: {.column width="56%"}
+
+```{ojs}
+//| label: ojs-pp
+{
+  const types = ["Election day", "Pre-poll centre (PPVC)", "Postal", "Absent", "Other declaration / mobile"];
+  const colours = ["#42aff0", "#fc8d59", "#7fd18b", "#e78ac3", "#999999"];
+  const plot = Plot.plot({
+    width: 580, height: 520, marginLeft: 72, marginBottom: 52, marginTop: 28,
+    style: plotStyle,
+    x: {label: "SA1s sending voters to the polling place →", grid: true},
+    y: {label: "↑ Votes", grid: true, type: "sqrt"},
+    color: {domain: types, range: colours},
+    marks: [
+      Plot.dot(ppData, {x: "n_sa1", y: "turnout", fill: "type", r: 5, fillOpacity: 0.8}),
+      Plot.dot(ppData, Plot.pointer({x: "n_sa1", y: "turnout", r: 10, stroke: "white", strokeWidth: 1.5}))
+    ]
+  });
+  return html`<div>
+    ${swatches(types.slice(0, 4).map((t, i) => [t, colours[i]]))}
+    ${withTip(plot, d => `${d.name}\n${d.type}\nVotes: ${d.turnout.toLocaleString()}\nSA1s: ${d.n_sa1} of 433\nTeal: ${pct(d.teal)}   Liberal: ${pct(d.lp)}`)}
+  </div>`;
+}
+```
+
+:::
+
+::: {.column style="width: 44%; font-size: 1.25em;"}
+
+- Vote anywhere in the division (or elsewhere!), early, by post, or absent (the "carrot" of compulsory turnout)
+
+- Wentworth: `r pp_share("Pre-poll centre (PPVC)")`% of votes at pre-poll centres, `r pp_share("Postal")`% postal, `r pp_share("Absent")`% absent
+
+- Nationally in 2025: 41% of turnout on election day, 39% at pre-poll centres, 13% postal
+
+- In 74% of SA1s, fewer than half the voters used an election-day polling place
+
+- The postal count is one "polling place" with `r format(pp$turnout[pp$type == "Postal"], big.mark = ",")` votes from `r pp$n_sa1[pp$type == "Postal"]` of `r K` SA1s
+
+- Polling places draw on a median number of `r median(pp$n_sa1)` SA1s
+
+:::
+
+::::
+
+## The default estimator: proportional reverse allocation {.smaller}
+
+:::::: {.big}
+
+$$
+\hat\theta_{kp}^{\text{PRAE}} = \sum_j B_{kj}\, Y_{jp}, \qquad B_{kj} = \tilde{A}_{jk} / n_k
+$$
+
+Each SA1 gets a weighted average of the results at the polling places its voters used.
+
+::: {.tight}
+
+- **Assumption:** at a given polling place, voters vote alike whatever their SA1.  Every postal voter in Wentworth gets imputed the same vote shares.
+
+- **Homogenises by construction:** most SA1s' weights sit on a few large pre-poll centres and the postal vote, shared with much of the division
+
+- **Not self-consistent:** push the PRAE back through the turnout counts and 9,047 votes (8% of turnout) land with the wrong party; at 43 of `r J` polling places some party is off by more than 5 points
+
+- No uncertainty intervals, no statement of assumptions; simple and rationalizable via appeals to 
+:::
+
+::::::
+
+## An ill-posed inverse problem {.smaller}
+
+:::::: {.big}
+
+The only constraint supplied by the data is the following **accounting identity**:
+
+$$
+Y_{jp} = \sum_{k} A_{jk}\, \theta_{jkp}
+$$
+
+<!-- (a - J)(P - 1) and J(P - 1); 1,535 votes from analysis/sa1/check_forward_feasibility.R -->
+
+- `r format((sum(A_raw > 0) - J) * (P - 1), big.mark = ",")` free parameters in $\Theta  = \{ \theta_{jkp} \}$. 
+- `r J * (P - 1)` data points, the `r J` polling place vote shares over `r P` parties.
+- The feasible set $\Theta$ is a high-dimensional polytope.
+
+- Two assumptions can shrink the feasible set, each in opposite directions:
+
+| | Assumes | For Wentworth |
+|---|---|---|
+| **Forward** $\;\theta_{jkp} = \theta_{kp}$ | an SA1's voters vote alike wherever they turn out | no solution exists: at least 1,535 votes cannot be reconciled |
+| **Backward** $\;\theta_{jkp} = \theta_{jp}$ | a polling place's voters vote alike wherever they live | always computable: this is the PRAE |
+
+::: {.takeaway}
+A point estimate conceals the indeterminacy.  Whatever precision it conveys comes from the assumption.
+:::
+
+::::::
+
+## This is ecological inference, tranposed {.smaller}
+
+:::::: {.big}
+
+| | Ecological inference | Polling places to SA1s |
+|---|---|---|
+| Tables | hundreds or thousands of precincts | `r J` polling places |
+| Rows | 2 to 4 groups, the same everywhere | SA1s: median `r median(pp$n_sa1)` per table, `r K` in all |
+| Target | a few group rates | every row: `r K` $\times$ `r P - 1` shares |
+| Forward assumption | Goodman's regression | infeasible here |
+| Backward assumption | Freedman's neighbourhood model | the PRAE |
+| Bounds (Duncan-Davis) | informative where one group dominates | no SA1 dominates a polling place |
+| Covariates | on precincts | **on the rows**: Census data for SA1s |
+
+::: {style="font-size:0.8em; margin-top:0.6em;"}
+Same family: network tomography (traffic flows from link counts), isotope mixing models in ecology, emissions from monitoring sites.  Mixtures are observed and sources are wanted.  Here the mixing matrix is known exactly, but a source's signature changes from one mixture to the next.
+:::
+
+::::::
+
+## Bounds: what the data alone rule out (almost nothing!) {.smaller}
+
+```{ojs}
+//| label: ojs-bounds
+viewof partyBounds = Inputs.radio(partyNames, {value: "Teal"})
+caterpillar(partyBounds, ["bounds"])
+```
+
+::: {style="font-size:1.05em;"}
+Fréchet bounds, no assumptions about voters.  Median width: 100 points for all four parties.  (Bounds are shares of all votes; the PRAE is a share of the formal vote.)
+:::
+
+## Sampling the feasible set: different assumptions, different results {.smaller}
+
+::: {.big}
+Every table of votes by SA1 that reproduces both margins at every polling place is feasible.  Put a probability measure on that set and report its spread.
+:::
+
+:::: {.columns}
+
+::: {.column style="width: 50%; font-size: 1.25em;"}
+
+**Sequential multivariate hypergeometric (SMH)**
+
+- indifference over *ballots*: shuffle a polling place's ballots and deal them out to its voters, one SA1 at a time
+- a table is as likely as the number of deals that produce it, so every SA1 stays close to its polling place's shares
+- all of a polling place's voters are exchangeable: where a voter lives tells us nothing (the backward assumption); its mean is the PRAE
+
+:::
+
+::: {.column style="width: 50%; font-size: 1.25em;"}
+
+**Uniform over feasible tables**
+
+- indifference over *tables*: every feasible table equally likely (Burnside process; Diaconis and Howes)
+- a table that only one deal produces counts as much as one that thousands produce, so more probability mass on SA1s/PP level vote shares differing sharply from the PP vote shares
+- voters are exchangeable only within an SA1: every SA1-by-polling-place cell has its own vote shares, with a flat prior, unrelated to any other cell
+
+:::
+
+::::
+
+::: {style="font-size:1.05em; margin-top:0.4em;"}
+Two SA1s of 10 voters, 10 Teal ballots among 20: a 5 / 5 split has probability 34% under SMH and 9% under uniform; a 10 / 0 split, 0.0005% and 9%.
+:::
+
+::: {.takeaway .big}
+"Insufficient reason" does not choose between them.  The appropriateness of either probability measure can't be assessed with the data; both exactly reproduce every polling place vote count.
+:::
+
+## Same data, two measures, very different intervals {.smaller}
+
+```{ojs}
+//| label: ojs-samplers
+viewof partySamplers = Inputs.radio(partyNames, {value: "Teal"})
+caterpillar(partySamplers, ["bounds", "uniform", "smh"])
+```
+
+::: {style="font-size:1.05em;"}
+Median 95% interval width, Teal: SMH `r med("s_lo", "s_hi", "Teal")` points, uniform `r med("u_lo", "u_hi", "Teal")`.  
+
+- The SMH intervals are narrow because each SA1's ballots at a polling place are treated as a random sample, without replacement, from the ballots cast there: SA1s differ from the PP result only via that sampling variation.  
+
+- Thus SMH makes SA1s implausibly more alike than the polling places they route to: **the SD of Teal vote share is `r teal_sd_pp` points across polling places, `r teal_sd_prae` across SA1s (PRAE/SMH).**
+:::
+
+## A Bayesian hierarchical model {.smaller}
+
+:::: {.columns}
+
+::: {.column style="width: 54%; font-size: 1.25em;"}
+
+[A two-way model: SA1 by polling place]{.hl}
+
+$$
+\begin{aligned}
+\boldsymbol{\eta}_k &\sim N(\boldsymbol{\Gamma}' \mathbf{x}_k,\ \boldsymbol{\Sigma}) \\[4pt]
+\boldsymbol{\eta}_{jk} &= \boldsymbol{\eta}_k + \boldsymbol{\delta}_{v(j)} + \boldsymbol{\beta}_j + \boldsymbol{\xi}_{jk} \\[4pt]
+\boldsymbol{\beta}_j &\sim N(\mathbf{0}, \mathbf{T}), \quad \boldsymbol{\xi}_{jk} \sim N(\mathbf{0}, \boldsymbol{\Omega}) \\[4pt]
+\mathbf{Z}_{jk} &\sim \text{Multinomial}\big(\tilde{A}_{jk},\ \text{softmax}(\boldsymbol{\eta}_{jk}, 0)\big) \\[4pt]
+\textstyle\sum_k Z_{jkp} &= V_{jp} \quad \text{exactly} \\[14pt]
+\theta_{kp} &= \frac{\sum_j Z_{jkp}}{\sum_j \tilde{A}_{jk}}
+\end{aligned}
+$$
+
+::: {style="font-size:0.8em;"}
+The SA1 share $\boldsymbol{\theta}_k = \{\theta_{kp}\}$ is the *realised* share: the SA1's votes in the sampled tables, summed over polling places.  It is not $\text{softmax}(\boldsymbol{\eta}_k, 0)$, which is the SA1's expected share at an election-day polling place with $\boldsymbol{\beta}_j = \boldsymbol{\xi}_{jk} = \mathbf{0}$.
+:::
+
+:::
+
+::: {.column style="width: 46%; font-size: 1.25em;"}
+
+::: {.tight}
+
+- $\mathbf{x}_k$: Census covariates **for the SA1** (Jewish, professional, median age, renters)
+
+- $\boldsymbol{\delta}$: offsets for pre-poll, postal, absent
+
+- $\boldsymbol{\beta}_j$: polling place effects: who chooses to vote there, beyond what their SA1s predict
+
+- $\boldsymbol{\xi}_{jk}$: an SA1's voters may differ from one polling place to the next
+
+- **Partial pooling**: SMH pools a polling place's voters completely, uniform not at all; here cells are linked through $\boldsymbol{\eta}_k$, $\mathbf{x}_k$ and $\boldsymbol{\beta}_j$
+
+- SMH is the special case of zero covariate slopes and $\boldsymbol{\Sigma} = \boldsymbol{\Omega} = \mathbf{0}$
+
+- Gibbs sampler on the integer tables, margins held exactly; `r hm$n_chains` chains of `r format(hm$n_iter, big.mark = ",")`
+
+:::
+
+:::
+
+::::
+
+## Does the model narrow the intervals on SA1 estimates? {.smaller}
+
+```{r}
+#| label: kbl-widths
+est |>
+  summarise(
+    narrower = 100 * mean(m_hi - m_lo < u_hi - u_lo),
+    bounds = median(f_hi - f_lo),
+    smh = median(s_hi - s_lo),
+    uniform = median(u_hi - u_lo),
+    without = median(nob_width),
+    with = median(m_hi - m_lo),
+    .by = party
+  ) |>
+  relocate(narrower, .after = with) |>
+  kbl(
+    col.names = c("", "Bounds", "SMH", "Uniform", "Without", "With", "Narrower than<br>uniform (% of SA1s)"),
+    digits = 0, align = c("l", rep("r", 6)), escape = FALSE
+  ) |>
+  kable_styling(full_width = FALSE, font_size = 24) |>
+  add_header_above(c(" " = 2, "Sampling the feasible set" = 2, "Model, polling place effects" = 2, " " = 1)) |>
+  column_spec(6, bold = TRUE) |>
+  row_spec(0, extra_css = "white-space: nowrap; vertical-align: bottom;")
+```
+
+:::::: {.big}
+
+::: {style="font-size:0.85em;"}
+Median width of 95% credible intervals for SA1 vote shares, percentage points.
+:::
+
+- **Teal and Liberal:** narrower intervals than uniform sampling.  **Labor and Greens:** not
+
+- **Only with polling place effects.**  Voters sort themselves across polling places (commuters at city pre-poll centres, locals on election day), so those at one polling place share something their SA1s do not explain.  Without these effects the model's intervals are wider than uniform sampling for every party.
+
+- "Narrower than uniform" compares two models.  It is not a measure of information extracted from the data.
+
+::::::
+
+## Model intervals cf sampling based explorations of feasible set {.smaller}
+
+```{ojs}
+//| label: ojs-model-caterpillar
+viewof partyModel = Inputs.radio(partyNames, {value: "Teal"})
+caterpillar(partyModel, ["bounds", "uniform", "model", "smh"])
+```
+
+::: {style="font-size:1.05em;"}
+The model does not shrink the feasible set.  It concentrates probability within it.
+:::
+
+## SA1 level point estimates: PRAE cf hierarchical model {.smaller}
+
+```{ojs}
+//| label: ojs-paired-maps
+viewof partyMap = Inputs.radio(["Teal", "Liberal"], {value: "Teal"})
+{
+  const p = partyMap;
+  const domain = shareDomain(p);
+  const fmt = d => `${d.suburb} · SA1 ${d.SA1}\nTurnout: ${d.n_k}\nPRAE: ${pct(d[`prae_${p}`])}\nModel: ${pct(d[`mean_${p}`])} (${iv(d[`lo_${p}`], d[`hi_${p}`])})`;
+  return html`<div style="display:flex;gap:10px;justify-content:center;">
+    ${sa1Map(`prae_${p}`, domain, "PRAE", fmt, {height: 390})}
+    ${sa1Map(`mean_${p}`, domain, "Hierarchical model, posterior mean", fmt, {height: 390})}
+  </div>`;
+}
+```
+
+::: {style="font-size:1.05em;"}
+Common colour scale (%).  Standard deviation across SA1s, Teal: PRAE `r sd_pts("prae", "Teal")` points, model `r sd_pts("m_mean", "Teal")`.  Liberal: `r sd_pts("prae", "Liberal")` and `r sd_pts("m_mean", "Liberal")`.
+:::
+
+## The PRAE's homogeneity is implausible, but hardwired {.smaller}
+
+:::: {.columns}
+
+::: {.column width="52%"}
+
+```{ojs}
+//| label: ojs-model-vs-prae
+viewof partyScatter = Inputs.radio(partyNames, {value: "Teal"})
+{
+  const d = estData.filter(r => r.party === partyScatter);
+  const v = d.flatMap(r => [r.prae, r.m_mean]);
+  const domain = [Math.floor(d3.min(v) / 5) * 5, Math.ceil(d3.max(v) / 5) * 5];
+  return scatter(d, {
+    x: "prae", y: "m_mean", domain, size: 520,
+    xlabel: "PRAE (%) →", ylabel: "↑ Model, posterior mean (%)",
+    fmt: r => `${r.suburb} · SA1 ${r.SA1}\nTurnout: ${r.n_k}\nPRAE: ${pct(r.prae)}\nModel: ${pct(r.m_mean)} (${iv(r.m_lo, r.m_hi)})`
+  });
+}
+```
+
+:::
+
+::: {.column style="width: 48%; font-size: 1.25em;"}
+
+- Correlated (0.62 to 0.78 by party), and they agree on the division total, as they must
+
+- The model's estimates vary three times as much across SA1s for Teal
+
+- The PRAE is inside the model's 95% interval for 75% to 88% of SA1s: a reminder of how wide those intervals are
+
+- This is not evidence that the model is closer to the truth for any SA1.  The truth is never observed
+
+:::
+
+::::
+
+## Regression analysis of PRAE, attenuated coefficients {.smaller}
+
+```{r}
+#| label: reg-data
+## as in the paper: least-squares slopes of the log-odds (relative to Teal) of point estimates on
+## the standardised covariates, SA1s with turnout > 20, beside the model's coefficients
+reg <- local({
+  X <- bun$Z_with_intercept[, -1]
+  rownames(X) <- colnames(A_raw)
+  wide <- est |>
+    select(SA1, party, prae, u_mean) |>
+    pivot_wider(names_from = party, values_from = c(prae, u_mean))
+  slopes <- function(v, p) {
+    unname(coef(lm(log(wide[[paste0(v, "_", p)]] / wide[[paste0(v, "_Teal")]]) ~ X[wide$SA1, ]))[-1])
+  }
+  bind_rows(lapply(c("LP", "ALP", "GRN"), \(p) {
+    tibble(logodds = p, term = colnames(X), prae = slopes("prae", parties[[p]]), unif = slopes("u_mean", parties[[p]]))
+  })) |>
+    left_join(select(hm$gamma, term, logodds, gamma = mean, lo, hi), by = c("term", "logodds"))
+})
+stopifnot(nrow(reg) == 12, !anyNA(reg))
+reg_big <- filter(reg, abs(gamma) > 0.25)
+
+reg_long <- reg |>
+  mutate(
+    party = parties[logodds],
+    term = c(sa1_jewish = "Jewish", sa1_professional = "Professional",
+             Median_age_persons_G02 = "Median age", sa1_rent = "Renters")[term]
+  ) |>
+  pivot_longer(c(prae, unif, gamma), names_to = "estimator") |>
+  mutate(
+    estimator = c(prae = "Regression of PRAE", unif = "Regression of uniform-sampler means",
+                  gamma = "Hierarchical model")[estimator],
+    across(c(lo, hi), \(x) if_else(estimator == "Hierarchical model", x, NA_real_)),
+    across(c(value, lo, hi), \(x) round(x, 3))
+  ) |>
+  select(party, term, estimator, value, lo, hi)
+ojs_define(reg = reg_long)
+```
+
+```{ojs}
+//| label: ojs-regression
+{
+  const data = transpose(reg);
+  const estimators = ["Regression of PRAE", "Regression of uniform-sampler means", "Hierarchical model"];
+  const colours = [palette.prae, palette.uniform, palette.model];
+  const plot = Plot.plot({
+    width: 1000, height: 340, marginLeft: 125, marginBottom: 56, marginTop: 34,
+    style: plotStyle,
+    fx: {label: null, domain: ["Liberal", "Labor", "Greens"]},
+    x: {label: "Coefficient: log-odds relative to Teal, per standard deviation of the covariate →", grid: true},
+    y: {label: null, domain: ["Jewish", "Professional", "Median age", "Renters"]},
+    color: {domain: estimators, range: colours},
+    marks: [
+      Plot.ruleX([0], {stroke: "#aaa"}),
+      Plot.ruleY(data.filter(d => d.lo != null), {fx: "party", y: "term", x1: "lo", x2: "hi", stroke: palette.model, strokeWidth: 2}),
+      Plot.dot(data, {fx: "party", x: "value", y: "term", fill: "estimator", r: 5}),
+      Plot.dot(data, Plot.pointer({fx: "party", x: "value", y: "term", r: 9, stroke: "white", strokeWidth: 1.5}))
+    ]
+  });
+  return html`<div>
+    ${swatches(estimators.map((e, i) => [e, colours[i]]))}
+    ${withTip(plot, d => `${d.party} vs Teal · ${d.term}\n${d.estimator}: ${d.value.toFixed(2)}` + (d.lo == null ? "" : `\n95% interval: ${d.lo.toFixed(2)} to ${d.hi.toFixed(2)}`))}
+  </div>`;
+}
+```
+
+:::::: {.big}
+
+- Signs agree for `r sum(sign(reg$prae) == sign(reg$gamma))` of `r nrow(reg)` coefficients, but the PRAE slope is `r sprintf("%.0f", 100 * median(reg_big$prae / reg_big$gamma))`% of the model's at the median; `r sum(reg$prae < reg$lo | reg$prae > reg$hi)` of `r nrow(reg)` fall outside the model's 95% interval
+
+- The model's coefficients are ecological regressions, with the usual hazards.  But the PRAE compresses the very variation these regressions try to explain
+
+::::::
+
+## Caveats {.smaller}
+
+:::::: {.big}
+
+- **Weakly identified variance components.**  $\boldsymbol{\Sigma}$ and $\boldsymbol{\Omega}$ follow their priors and mix slowly ($\hat{R}$ about `r sprintf("%.1f", hm$vc$rhat[hm$vc$component == "Sigma" & hm$vc$logodds == "RMS"])` for their summaries).  Median Teal interval: `r sprintf("%.0f", hm_prof$het$width[hm_prof$het$party == "Teal" & hm_prof$het$label == "0.25"])` points with the prior SD halved, `r sprintf("%.0f", hm_prof$het$width[hm_prof$het$party == "Teal" & hm_prof$het$label == "1.0"])` with it doubled; the point estimates do not move.
+
+- **Specification matters more than data** at the levels the data say least about: adding polling place effects moved the median Teal interval from `r sprintf("%.0f", median(est$nob_width[est$party == "Teal"]))` to `r med("m_lo", "m_hi", "Teal")` points
+
+- **Spatially clustered residuals** at polling places, more so for Teal than Liberal.  But spatial terms did not reliably help.
+
+- **Point estimates follow the covariates.**  Swapping one covariate (Indigenous share for renters) moves the Liberal estimate by more than 5 points in `r sprintf("%.0f", hm_cs$alt$moved_gt5[grepl("^Indigenous", hm_cs$alt$model) & hm_cs$alt$party == "LP"])`% of SA1s.
+
+- **No ground truth.**  SA1-level outcomes are **never observed**.
+
+- One division, one election, but the method generalises.
+
+::::::
+
+## Conclusions {.smaller}
+
+:::::: {.big}
+
+- Polling place results and turnout counts do not uniquely determine SA1 vote shares.  
+
+- **No free lunch**:  Any SA1 estimates sharper than the bounds is the product of a **probability measure or a model** and accompanying assumptions.
+
+- The PRAE is the mean of one such measure, resting on an assumption that is implausible for postal votes or large pre-poll centres.  Its estimates are **homogeneous by construction**; its intervals are the narrowest and the least plausible.
+
+- The model's point estimates vary **two to three times as much** across SA1s as the PRAE's.  Its intervals are narrower than uniform sampling for the two leading candidates only, and the width of those intervals depend on the priors.
+
+**For practice**
+
+- report intervals, and the assumption that generated them
+- do not rank SA1s; even terciles are shaky
+- do not regress PRAE estimates on Census data and trust the slopes
+
+**SA1 estimates are necessarily imprecise and sensitive to modelling choices.**  Point estimates that ignore this are naïve; a model that states its assumptions, uses covariates and reports the uncertainty that remains is probably the best one can do
+
+::::::
+
+# Additional material {visibility="uncounted"}
+
+## Variance components and venue offsets {.smaller visibility="uncounted"}
+
+:::: {.columns}
+
+::: {.column width="50%"}
+
+```{r}
+#| label: kbl-variance
+hm$vc |>
+  filter(logodds == "RMS") |>
+  mutate(
+    level = c(Sigma = "SA1s, given covariates", Omega = "SA1-by-polling-place cells",
+              Tau = "Polling places, given type")[component],
+    ci = sprintf("%.2f to %.2f", lo, hi)
+  ) |>
+  select(level, mean, ci, rhat) |>
+  kbl(col.names = c("Level", "RMS SD", "95% interval", "R-hat"), digits = 2,
+      align = c("l", "r", "c", "r"), row.names = FALSE) |>
+  kable_styling(full_width = FALSE, font_size = 20)
+```
+
+::: {style="font-size:0.8em;"}
+Log-odds scale.  Each level contributes about 0.3 to 0.4.
+:::
+
+:::
+
+::: {.column width="50%"}
+
+```{r}
+#| label: kbl-offsets
+hm$delta |>
+  filter(logodds %in% c("LP", "ALP", "GRN")) |>
+  mutate(est = sprintf("%+.2f (%.2f, %.2f)", mean, lo, hi), party = parties[logodds]) |>
+  select(venue, party, est) |>
+  pivot_wider(names_from = party, values_from = est) |>
+  kbl(col.names = c("", "Liberal", "Labor", "Greens"), align = c("l", "r", "r", "r")) |>
+  kable_styling(full_width = FALSE, font_size = 17)
+```
+
+::: {style="font-size:0.8em;"}
+Offsets relative to election-day polling places, log-odds against Teal, with 95% intervals.
+:::
+
+:::
+
+::::
+
+## Model against uniform sampling, SA1 by SA1 {.smaller visibility="uncounted"}
+
+:::: {.columns}
+
+::: {.column width="52%"}
+
+```{ojs}
+//| label: ojs-widths
+viewof partyWidths = Inputs.radio(partyNames, {value: "Teal"})
+scatter(
+  estData.filter(r => r.party === partyWidths).map(r => ({...r, u_w: r.u_hi - r.u_lo, m_w: r.m_hi - r.m_lo})),
+  {
+    x: "u_w", y: "m_w", domain: [0, 80], size: 520,
+    xlabel: "Uniform sampling, 95% interval width (points) →", ylabel: "↑ Model, 95% interval width",
+    fmt: r => `${r.suburb} · SA1 ${r.SA1}\nTurnout: ${r.n_k}\nUniform: ${iv(r.u_lo, r.u_hi)}\nModel: ${iv(r.m_lo, r.m_hi)}`
+  }
+)
+```
+
+:::
+
+::: {.column style="width: 48%; font-size: 1.25em;"}
+
+- Each point is an SA1, sized by turnout
+
+- Below the diagonal: the model's interval is the narrower
+
+- Narrower in `r nar("Teal")`% of SA1s for Teal.  Liberal `r nar("Liberal")`%, Greens `r nar("Greens")`%, Labor `r nar("Labor")`%
+
+:::
+
+::::
+
+## Two ways of counting: a parallel from physics {.smaller visibility="uncounted"}
+
+::: {.big}
+
+| | Maxwell--Boltzmann | Bose--Einstein |
+|:--|:--|:--|
+| Equally likely | arrangements of labelled particles | occupancy counts |
+| 2 particles, 2 states: (2,0), (1,1), (0,2) | 1/4, 1/2, 1/4 | 1/3, 1/3, 1/3 |
+| At a polling place | ballots dealt to voters: SMH | feasible tables: uniform |
+| Weight on a table | $\propto 1/\prod_{k,p} Z_{jkp}!$ | constant |
+| Lopsided tables | rare | common |
+| Model for voters | SA1s share the polling place's vote shares | every cell has its own shares, flat prior |
+
+- Distinguishable voters do not settle it: arrangements are equally likely only if the SA1s at a polling place vote alike
+
+- Physics has experiments to say which count applies; we have only the margins
+
+:::
+
+::: {.takeaway}
+The labels are our analogy.  Tables as orbits of assignments: Diaconis and Simper (2022); Diaconis and Howes (2025).
+:::

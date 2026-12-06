@@ -324,7 +324,7 @@ save(pp_deltas,naive,y,s90b_public,
     and only once the model allows for polling-place specific effects.  The polling place results say little
     about how much SA1s differ beyond what the covariates predict, so the prior for that variation largely
     sets the width of the intervals: halve its scale and the model's intervals are narrower than the reference for every party,
-    double it and they are narrower for none (@sec-hm-results).
+    double it and they remain narrower only for the Teal incumbent, quadruple it and they are narrower for none (@sec-hm-results).
 
 -   The model's estimates are far less homogeneous than the naïve ones.  Across the SA1s of Wentworth its point
     estimates vary two to three times as much as the naïve estimates do, for each of the four largest parties
@@ -425,9 +425,101 @@ The AEC's 2025 [SA1-PP allocation file](https://www.aec.gov.au/election/fe25/fil
 <!-- Examples from the 2022 Australian federal election and the 2023 Voice referendum appear throughout the discussion and illustrate the utility of our approach. -->
 
 
-## Voters from a given SA1 typically use many different polling places {#sec-sa1-file}
+## Voters from a given SA1 use many polling places, and most are pooled at a few large ones {#sec-sa1-file}
 
-As in recent Australian elections, the 2025 allocation file reveals that PP level results reflect a mix of voters from across the enclosing division.  This is especially the case given the popularity of turning out at one of a small number of "early voting", pre-poll voting centres or postal voting; these forms of voting draw widely across the respective electoral division, mixing and hence diluting the spatial distinctiveness of the voters turning out this way. 
+```{r}
+#| label: sa1-routes
+## how turnout divides between election-day polling places, PPVCs and division-wide tallies
+routes <- s90b_public |>
+  filter(votes_adjusted > 0) |>
+  mutate(type = case_when(
+    polling_place_id == 0 ~ pp_nm,
+    grepl("PPVC", pp_nm) ~ "PPVC",
+    TRUE ~ "Election day"
+  ))
+
+## one row per tally, then one row per type of tally
+route_tally <- routes |>
+  summarise(v = sum(votes_adjusted), n_sa1 = n(), top = max(votes_adjusted) / v,
+            .by = c(Division, pp_nm, type))
+route_type <- route_tally |>
+  summarise(share = sum(v) / sum(route_tally$v), tallies = n(),
+            med_v = median(v), med_sa1 = median(n_sa1), .by = type)
+rt <- function(type, col) route_type[[col]][route_type$type == type]
+
+## largest single-SA1 share of a tally's turnout, tallies with more than 100 votes
+route_top <- route_tally |>
+  filter(v > 100) |>
+  summarise(med = median(top), .by = type)
+rtop <- function(type) pct(route_top$med[route_top$type == type])
+
+## one row per SA1 (turnout > 20): share of its turnout by route
+route_sa1 <- routes |>
+  summarise(
+    n = sum(votes_adjusted),
+    ppvc = sum(votes_adjusted[type == "PPVC"]) / n,
+    postal = sum(votes_adjusted[type == "Postal"]) / n,
+    eday = sum(votes_adjusted[type == "Election day"]) / n,
+    eday_max = max(c(0, votes_adjusted[type == "Election day"])) / n,
+    top_type = type[which.max(votes_adjusted)],
+    .by = c(Division, ccd_id)
+  ) |>
+  filter(n > 20)
+
+## one row per division
+route_div <- route_tally |>
+  arrange(Division, desc(v)) |>
+  summarise(n_ppvc = sum(type == "PPVC"), n_eday = sum(type == "Election day"),
+            n_half = which(cumsum(v) / sum(v) >= .5)[1], .by = Division)
+
+pct <- function(x) round(100 * x)
+big <- function(x) format(round(x), big.mark = ",")
+
+## Coalition share of formal first preferences by type of tally, less its share at the
+## division's election-day polling places (percentage points); one row per division and type
+votetype <- pp |>
+  filter(!is.na(PartyAb)) |>
+  mutate(type = case_when(
+    polling_place_id == 0 ~ pp_nm,
+    grepl("PPVC", pp_nm) ~ "PPVC",
+    TRUE ~ "Election day"
+  )) |>
+  summarise(coal = sum(votes[PartyAb %in% c("LP", "LNP", "NP", "CLP")]) / sum(votes),
+            .by = c(Division, type)) |>
+  mutate(diff = 100 * (coal - coal[type == "Election day"]), .by = Division)
+vt_med <- function(type) sprintf("%.1f", abs(median(votetype$diff[votetype$type == type])))
+vt_pos <- function(type) sum(votetype$diff[votetype$type == type] > 0)
+```
+
+The 2025 allocation file reveals two features of the way SA1s map to polling places.  The first is that the voters of an SA1 are spread over many polling places; we document this below.  The second matters more for what follows: most of an SA1's voters do not turn out at a nearby election-day polling place at all, but at a pre-poll voting centre or by post, where they are pooled with voters from much or all of the division.
+
+Nationally, just `r pct(rt("Election day", "share"))`% of 2025 turnout was recorded at the `r big(rt("Election day", "tallies"))` election-day polling places (with which we count hospital and mobile teams).  The `r big(rt("PPVC", "tallies"))` PPVCs took `r pct(rt("PPVC", "share"))`%, postal votes `r pct(rt("Postal", "share"))`%, and absent, declaration pre-poll and provisional votes the remaining `r pct(1 - rt("Election day", "share") - rt("PPVC", "share") - rt("Postal", "share"))`%; each of these last four categories is reported as a single, division-wide tally.  The median division has `r median(route_div$n_eday)` election-day polling places but only `r median(route_div$n_ppvc)` PPVCs, and half of its turnout is accounted for by its `r median(route_div$n_half)` largest tallies.  The typical election-day polling place records `r big(rt("Election day", "med_v"))` votes drawn from `r big(rt("Election day", "med_sa1"))` SA1s; the typical PPVC records `r big(rt("PPVC", "med_v"))` votes from `r big(rt("PPVC", "med_sa1"))` SA1s; and the typical postal tally records `r big(rt("Postal", "med_v"))` votes from virtually every SA1 in the division.
+
+Seen from the SA1, the median SA1 sends `r pct(median(route_sa1$ppvc))`% of its voters to PPVCs and `r pct(median(route_sa1$postal))`% to the postal tally, and just `r pct(median(route_sa1$eday))`% to election-day polling places.^[SA1s with turnout of more than 20; an SA1 split across divisions is counted once in each.]  In `r pct(mean(route_sa1$eday < .5))`% of SA1s fewer than half of the voters turn out at an election-day polling place.  The election-day polling place most used by an SA1 typically receives only `r pct(median(route_sa1$eday_max))`% of the SA1's turnout, and for `r pct(mean(route_sa1$top_type == "PPVC"))`% of SA1s the single largest destination is a PPVC.  @fig-sa1-routes shows how these shares vary across SA1s.
+
+```{r}
+#| label: fig-sa1-routes
+#| fig-cap: "Share of each SA1's turnout recorded at election-day polling places, at pre-poll voting centres (PPVCs) and in the postal tally; SA1s with turnout of more than 20.  The remainder of each SA1's turnout is absent, declaration pre-poll and provisional votes.  Source: AEC SA1 file, 2025 federal election."
+#| fig-width: 6.5
+#| fig-height: 2.6
+route_sa1 |>
+  select(eday, ppvc, postal) |>
+  pivot_longer(everything(), names_to = "route", values_to = "share") |>
+  mutate(route = factor(route, levels = c("eday", "ppvc", "postal"),
+                        labels = c("Election-day polling places", "PPVCs", "Postal"))) |>
+  ggplot(aes(x = share)) +
+  geom_histogram(binwidth = 0.02, boundary = 0) +
+  facet_wrap(~ route) +
+  scale_x_continuous("Share of SA1 turnout", labels = scales::label_percent(),
+                     breaks = seq(0, 1, .25)) +
+  scale_y_continuous("Number of SA1s", labels = scales::comma,
+                     expand = expansion(mult = c(0.01, 0.02))) +
+  theme_minimal(base_family = "Source Serif Pro") +
+  theme(panel.grid.minor = element_blank(),
+        panel.spacing.x = unit(1.5, "lines"))
+```
+
+This pooling bears directly on what can be learned about SA1s.  An election-day polling place that draws most of its voters from a handful of nearby SA1s is at least informative about those SA1s taken together.  A PPVC or a postal tally is not: it yields one set of vote shares for a mixture of voters from hundreds of SA1s.  The largest single contributing SA1 typically supplies about `r rtop("PPVC")`% of the votes at a PPVC and about `r rtop("Postal")`% of a postal tally, against `r rtop("Election day")`% at an election-day polling place.  For most SA1s, then, the majority of votes are recorded in tallies that say very little about that SA1 in particular.  Nor can the gap be filled by supposing that an SA1's pre-poll and postal voters vote as its election-day voters do, since voters select into these ways of turning out; postal voters, for instance, have tended to favour the Coalition [@mcallister2018; @green2023votetype].  The 2025 results bear this out.  The Coalition's share of formal first preferences in the postal tally exceeded its share at the same division's election-day polling places in `r vt_pos("Postal")` of `r n_distinct(votetype$Division)` divisions, by a median of `r vt_med("Postal")` percentage points; at PPVCs it did so in `r vt_pos("PPVC")` divisions, by a median of `r vt_med("PPVC")` points; among absent votes its share was typically `r vt_med("Absent")` points lower.  These are raw differences, and part of each may reflect which SA1s make most use of each way of voting and not differences among voters from the same SA1; the two cannot be separated without a model.  For Wentworth, the model developed below attributes little of the difference to which SA1s are involved (@tbl-hm-offsets).  Three consequences are developed below: the polling place results bound SA1-level vote shares only loosely (@sec-bounds); the proportional allocation estimator pulls every SA1 towards the results at the large tallies its voters share with the rest of the division (@sec-naive); and a model for SA1-level vote shares must allow votes to differ by type of polling place (@sec-hierarchical).
 
 ```{r}
 sa1_shannon <- s90b_public %>% 
@@ -448,10 +540,9 @@ With the 2025 allocation, for each SA1 we compute the number of PPs utilised by 
 share of its total votes from each of the PPs used by its voters.
 @fig-histogram-ppid-counts shows that the modal number of PPs used per
 SA1 is `r modal_count`, with a small cluster of SA1s whose voters make
-use of just one PP. Growth in the use of non-Election Day voting ---
-postal voting and early, in-person voting at pre-poll voting centres
-(PPVCs) --- means that it is highly unlikely that a single PP will be
-used by all voters in an SA1.
+use of just one PP.  With pre-poll and postal voting as popular as they
+are, it is highly unlikely that a single PP will be used by all voters
+in an SA1.
 
 ```{r}
 #| label: fig-histogram-ppid-counts
@@ -615,7 +706,9 @@ SA1, and the three largest PPs typically account for about 75% of SA1
 turnout. A long tail of less utilised polling places is typically
 apparent, with **seven or more** PPs typically required to account for 90% of the
 turnout of at least half of SA1s.  We usually need to look at four to eighteen PPs to sweep up 95% of the turnout from an SA1, with the typical value being nine PPs.  In short, the mapping
-from SA1s to PPs is highly dispersed, or *sparse*.
+from SA1s to PPs is highly dispersed, or *sparse*.  As noted above, the
+PPs at the head of each SA1's list are more often than not a PPVC or
+the postal tally, not a local election-day polling place.
 
 We can also examine the mapping from PPs to SA1s with a similar
 procedure, with the roles of PPs and SA1s reversed, for physical polling places.
@@ -703,11 +796,14 @@ tab |>
 
 For half of all polling places, at least **six** SA1s are required to
 account for half of the turnout at the PP and more than **32** SA1s are
-required to account for 90% or more of turnout. Some of this spread across
-SA1s comes from the inclusion of postal votes and absent ballots,
+required to account for 90% or more of turnout.  These figures are for
+physical polling places only, most of which are small election-day
+polling places.  The postal, absent and declaration pre-poll tallies,
 treated as polling places in this analysis but without a fixed
-geographic location and drawing from the entirety of their corresponding
-electoral division.
+geographic location, are omitted from @tbl-pp-spread; each draws on
+virtually every SA1 in its division.  It is at these tallies and the
+PPVCs, where most votes are cast, that the mixing of SA1s is most
+thorough.
 
 <!-- ## Divisions with split SA1s -->
 
@@ -2144,6 +2240,31 @@ The two samplers share a support.  The sets $\mathcal{T}_j$ are the integer-coun
 
 Neither sampler corresponds to @def-conditional-independence-forward.  Were an SA1's vote shares the same at every polling place its voters attend, the tables $\bfZ_j$ would be dependent across polling places, and the product measure $\pi^{\mathcal{M}}$ would not apply.
 
+```{r}
+#| label: smh-dispersion
+## turnout-weighted SD (percentage points) of formal-vote shares across polling places, and of
+## the PRAE across SA1s with turnout above 20
+smh_disp <- local({
+  b <- readRDS(here("analysis/sa1/model_data_bundle.rds"))
+  Vf <- b$V_counts[, colnames(b$V_counts) != "INF"]
+  n_k <- colSums(b$A_raw)
+  prae <- t(b$A_raw / rowSums(b$A_raw)) %*% Vf
+  prae <- prae / rowSums(prae)
+  wsd <- function(x, w) 100 * sqrt(sum(w * (x - sum(w * x) / sum(w))^2) / sum(w))
+  keep <- n_k > 20
+  p <- c("Teal", "LP", "ALP", "GRN")
+  list(
+    pp = sapply(p, \(q) wsd(Vf[, q] / rowSums(Vf), rowSums(Vf))),
+    sa1 = sapply(p, \(q) wsd(prae[keep, q], n_k[keep]))
+  )
+})
+smh_disp_f <- function(v, p) sprintf("%.1f", smh_disp[[v]][p])
+```
+
+The assumption behind the SMH distribution also has an implication that can be set against the polling place results without recourse to a model.  Under it an SA1's expected vote share, the PRAE, is a weighted average of the shares recorded at the polling places its voters attend, and averages vary less than the quantities averaged: weighting by turnout, the PRAE cannot vary more across SA1s than vote shares vary across polling places (exactly so for shares of all votes, and very nearly so for shares of the formal vote).  In Wentworth the standard deviation of the Teal incumbent's share of the formal vote is `r smh_disp_f("pp", "Teal")` percentage points across polling places but `r smh_disp_f("sa1", "Teal")` points across SA1s under the PRAE; the corresponding figures are `r smh_disp_f("pp", "LP")` and `r smh_disp_f("sa1", "LP")` for the Liberal candidate, `r smh_disp_f("pp", "ALP")` and `r smh_disp_f("sa1", "ALP")` for Labor, and `r smh_disp_f("pp", "GRN")` and `r smh_disp_f("sa1", "GRN")` for the Greens.  SA1s, areas of about 260 adults, are thereby held to differ from one another about half to two-thirds as much as tallies of hundreds or thousands of votes.  Residential sorting leads us to expect the reverse, with small areas more varied than the larger aggregates formed from them.  This does not refute the assumption, which the polling place results cannot do, but it is a reason to doubt it that owes nothing to the model of @sec-hierarchical.
+
+The two measures can also be read as two answers to the question of which outcomes are to be treated as equally likely, a question the principle of insufficient reason invoked in @sec-naive leaves open.  Label the voters at polling place $j$ and the ballots counted there, and suppose that every assignment of ballots to voters is equally likely.  The number of assignments that produce a given table $\bfZ_j$ is proportional to $1/\prod_{k,p} Z_{jkp}!$, so the distribution induced on tables is the SMH distribution; tables in which each SA1's votes are divided in roughly the proportions $Y_{jp}$ are produced by vastly more assignments than the rest, which is why that distribution is concentrated around them [@diaconisStatisticalEnumeration2022].  Suppose instead that every feasible table is equally likely, however many assignments produce it: this is the uniform distribution.  In the terms of @diaconisRandomSamplingContingency2025, the tables are the orbits of the assignments under relabelling of voters within SA1s and of ballots within parties; a uniformly random assignment gives the SMH distribution over orbits, while the Burnside process of [Appendix @sec-sampling] gives the uniform distribution over them.  The same choice arises in statistical mechanics, in counting the ways that particles can occupy states: equal weight on arrangements of labelled particles is Maxwell--Boltzmann statistics, and equal weight on the occupancy counts is Bose--Einstein statistics [@feller1968, ch. II].  The analogy is ours, but it is close: the SMH distribution is the counterpart of the former for tables with both margins fixed, and the uniform distribution the counterpart of the latter.  Two points follow.  First, indifference does not single out a measure.  Applied to assignments of ballots it yields the PRAE and the narrow SMH intervals; applied to tables it yields the uniform distribution, with different means and much wider intervals.  Second, that voters and ballots are in fact distinguishable does not favour the first of these.  Distinguishable assignments are equally likely only if the voters from every SA1 at a polling place are alike in their propensities to support each party, which is @def-conditional-independence-backward again; and, as noted above, the uniform distribution arises with perfectly distinguishable voters once those propensities are unknown and free to differ from cell to cell.  In physics, experiment determines which way of counting describes a given kind of particle.  Here the margins of the tables are all we observe, and they cannot discriminate between the two.
+
 Two consequences follow.  First, the intervals produced by either sampler are narrower than the Fréchet bounds, and that narrowing is due entirely to the choice of measure; the data contribute nothing beyond the bounds.  Second, uniformity over tables is not a neutral expression of ignorance about SA1-level vote shares.  It is one model among others, and a model in which an SA1's voters tend to vote alike wherever they turn out can imply wider intervals.  We take this up in @sec-hm-vs-sampling.
 
 We nonetheless use the uniform sampler as the reference in what follows, for three reasons, none of which makes it a neutral choice.  First, of the two samplers it alone leaves open the question at issue.  The SMH distribution assumes that the SA1s contributing to a polling place do not differ; the model behind the uniform distribution treats every division of an SA1's votes among the parties as equally likely, at every polling place, favouring neither homogeneity nor any particular pattern of difference between SA1s.  Second, it has no parameters and uses no covariates, being fixed by the row and column totals alone, so it supplies a common yardstick against which different models can be set; the uniform distribution on tables with given margins has a long history in this role [@diaconis1985].  Third, it lacks every one of the links that the model of @sec-hierarchical introduces --- across the polling places attended by an SA1's voters, across the SA1s contributing to a polling place, and across SA1s with similar covariates --- so that a comparison with it shows what those links do to the intervals, in either direction.  That comparison is between two models.  A finding that a model's intervals are narrower than those from uniform sampling says that the model's structure concentrates probability relative to a model with no structure; it does not measure information extracted from the data.  The rankings and groupings of SA1s in @sec-consequences-uncertainty are likewise conditional on the uniform measure.
@@ -3026,9 +3147,9 @@ The covariates we select for inclusion are socio-demographic indicators that pla
 
 - median age, with younger voters more likely to support the Teal and Greens candidates, and older voters more likely to support the Liberal candidate or One Nation.
 
-- percentage reporting being indigenous (Australian Aboriginal or Torres Strait Islander or both); the neighbourhood of Woolloomooloo added to Wentworth ahead of the 2025 election takes in some SA1s with relatively large indigenous shares of the adult, citizen population; these neighbourhoods are also among the poorest in Wentworth, and are likely to be supportive of the Labor candidate.
+- the percentage renting their dwelling (from the Census classification of tenure).  Renters in Wentworth are concentrated in the apartment districts of the inner city and around Bondi, and are younger and more mobile than owner-occupiers; we expect renting to be associated with support for the Labor and Greens candidates and, relative to the Teal incumbent, with lower support for the Liberal candidate.
 
-We considered and set aside two further indicators.  The percentage reporting having no religion exceeds 70% in neighbourhoods close to the Sydney CBD (Darlinghurst, Surry Hills, Paddington) and is associated with support for the Teal, Greens and Labor candidates, but is highly correlated with the Jewish share of the adult citizen population (weighted by SA1 population, $r$ = -.79), such that the two are difficult to distinguish.  The percentage speaking a language other than English at home is often associated with higher levels of voting for Labor elsewhere in Australia.  Neither indicator added much in exploratory analyses, and we do not pursue them here.
+We considered and set aside three further indicators.  The percentage reporting having no religion exceeds 70% in neighbourhoods close to the Sydney CBD (Darlinghurst, Surry Hills, Paddington) and is associated with support for the Teal, Greens and Labor candidates, but is highly correlated with the Jewish share of the adult citizen population (weighted by SA1 population, $r$ = -.79), such that the two are difficult to distinguish.  The percentage speaking a language other than English at home is often associated with higher levels of voting for Labor elsewhere in Australia.  Neither indicator added much in exploratory analyses, and we do not pursue them here.  The third is the percentage of the population that is Indigenous (Aboriginal or Torres Strait Islander or both), which was part of an earlier specification in place of the share of renters: Woolloomooloo, added to Wentworth ahead of the 2025 election, takes in some SA1s with relatively large Indigenous populations.  But the indicator is zero in the median SA1 and exceeds 3% in only 17 of them, so that its coefficients rest on a handful of SA1s, and with the share of renters in the model none of its coefficients has a 95% credible interval that excludes zero.  We return to the consequences of this choice in @sec-hm-results.
 
 ## Antecedents in ecological inference {#sec-ei-hierarchical}
 
@@ -3080,7 +3201,9 @@ the same function of the unobserved tables as in @eq-sampling-identity and the q
 
 @eq-hm-tables makes explicit what the model adds to the Monte Carlo exploration of the feasible set.  Each of the samplers considered in @sec-mc-sampling corresponds to an assumption about the cell probabilities $\bftheta_{jk}$ (@sec-sampler-assumptions), and each is a special case of @eq-hm-tables.  If $\bftheta_{jk} = \bftheta_j$ for all $k \in \mathcal{K}_j$, then @eq-hm-tables is the multivariate hypergeometric distribution.  If the $\bftheta_{jk}$ are independent draws from the uniform distribution on $\Delta^{P-1}$, then each row $\bfZ_{jk}$ is marginally uniformly distributed over its possible values, and @eq-hm-tables, averaged over the $\bftheta_{jk}$, is the uniform distribution on $\mathcal{T}_j$.
 
-The hierarchical model is neither of these special cases.  Levels 2 and 3 link the cells belonging to the same SA1, link the cells at the same polling place, link SA1s with similar covariates, and let the data inform how strong those links are, via $\boldsymbol{\Omega}$, $\mathbf{T}$ and $\bfSigma$.
+The first of these is nested in the hierarchical model.  Suppose the covariates have no effect, so that $\boldsymbol{\Gamma}' \mathbf{b}(\bfx_k)$ is the same vector $\boldsymbol{\gamma}_0$ for every SA1, and that $\bfSigma = \boldsymbol{\Omega} = \mathbf{0}$.  Then by @eq-hm-level2 $\boldsymbol{\eta}_{jk} = \boldsymbol{\gamma}_0 + \boldsymbol{\delta}_{v(j)} + \boldsymbol{\beta}_j$ for every $k \in \mathcal{K}_j$, so $\bftheta_{jk} = \bftheta_j$ and the tables have exactly the SMH distribution.  No restriction is needed on the offsets $\boldsymbol{\delta}$, the polling place effects $\boldsymbol{\beta}_j$ or $\mathbf{T}$: terms common to the cells of a polling place cancel from @eq-hm-tables ([Appendix @sec-gibbs]).  The restriction lies on the boundary of the parameter space and has probability zero under the priors on $\bfSigma$ and $\boldsymbol{\Omega}$, so the comparison with SMH rests on how far the estimated slopes and variances lie from zero (@sec-hm-results).  The uniform distribution is not nested in this way: no values of the model's parameters make the $\bftheta_{jk}$ independent and uniform on $\Delta^{P-1}$, and as $\boldsymbol{\Omega}$ grows the cell probabilities concentrate near the vertices of the simplex instead of spreading evenly over it.
+
+As fitted, the hierarchical model is neither of these cases.  Levels 2 and 3 link the cells belonging to the same SA1, link the cells at the same polling place, link SA1s with similar covariates, and let the data inform how strong those links are, via $\boldsymbol{\Omega}$, $\mathbf{T}$ and $\bfSigma$.
 
 This comparison also makes clear that the model need not produce narrower intervals than uniform sampling.  Under the uniform distribution the tables for different polling places are independent, so that an SA1's realised vote share is an average of unrelated quantities, one for each polling place its voters attend, and errors tend to cancel.  The hierarchical model instead gives an SA1's voters a common component $\boldsymbol{\eta}_k$ at every polling place they attend.  When the covariates account for most of the variation across SA1s ($\bfSigma$ small) the model concentrates each SA1's vote shares around the value predicted by its covariates; when they do not ($\bfSigma$ large) the model implies more uncertainty about an SA1's vote shares than uniform sampling, not less.  Which case obtains is an empirical matter (@sec-hm-results).
 
@@ -3112,10 +3235,12 @@ The table update in step 1 acts on the same two-row, two-column sub-tables as th
 
 ```{r}
 #| label: hm-load
-hm      <- readRDS(here("analysis/sa1/mcem/gibbs_real_booth60k_params.rds"))
-hm_sa1  <- readRDS(here("analysis/sa1/mcem/gibbs_real_booth60k_summary.rds")) |> filter(n_k > 20)
-hm_nob  <- readRDS(here("analysis/sa1/mcem/gibbs_real_summary.rds"))$sa1 |>
-  filter(surface == "linear", n_k > 20)
+hm      <- readRDS(here("analysis/sa1/mcem/reported_params.rds"))
+hm_sa1  <- readRDS(here("analysis/sa1/mcem/reported_summary.rds")) |> filter(n_k > 20)
+hm_nob_fit <- readRDS(here("analysis/sa1/mcem/reported_nobooth.rds"))
+hm_nob  <- filter(hm_nob_fit$sa1, n_k > 20)
+## root mean square of the SDs on the diagonal of a covariance matrix: posterior mean (or R-hat)
+hm_rms <- function(vc, comp, what = "mean") vc[[what]][vc$component == comp & vc$logodds == "RMS"]
 hm_parties <- c(Teal = "Teal", LP = "Liberal", ALP = "Labor", GRN = "Greens")
 
 ## posterior mean and 95% interval, formatted for use in the text
@@ -3130,9 +3255,48 @@ hm_width <- function(w, p) sprintf("%.0f", 100 * median(w[hm_sa1$party == p]))
 
 We fit the model to the 2025 results for Wentworth with the four standardised covariates entering linearly, and with the Teal incumbent as the baseline category for the log-odds.  We ran `r hm$n_chains` chains of `r format(hm$n_iter, big.mark = ",")` iterations each.  The chains share starting values for the log-odds, coefficients, offsets and polling place effects, and differ in their starting values for $\bfSigma$ and $\boldsymbol{\Omega}$, whose standard deviations are set to 0.3, 1, 2 and 4 times their prior values of 0.5 ([Appendix @sec-gibbs]).  We discard the first `r format(hm$n_warmup, big.mark = ",")` iterations of each chain and retain every `r hm$thin`th iteration thereafter.
 
-_Covariates and types of polling place._  The coefficients on the covariates have the expected signs.  A one standard deviation increase in the Jewish share of an SA1's adult citizen population raises the log-odds of a Liberal vote relative to a Teal vote by `r hm_gamma("sa1_jewish", "LP")` and lowers the log-odds of a Labor vote relative to a Teal vote (the coefficient is `r hm_gamma("sa1_jewish", "ALP")`).  The coefficient on the share of professionals is negative for every party relative to the Teal incumbent, though for the Greens its 95% credible interval includes zero; relative to the Teal incumbent the coefficient is `r hm_gamma("sa1_professional", "LP")` for the Liberal candidate and `r hm_gamma("sa1_professional", "ALP")` for Labor.  Older SA1s are more Liberal (`r hm_gamma("Median_age_persons_G02", "LP")`).  The offsets for types of polling place are also substantial.  Relative to voters from the same SA1 voting at an election-day polling place, the log-odds of a Liberal vote versus a Teal vote are higher by `r hm_delta("postal", "LP")` among postal voters, while among absent voters the log-odds of a Labor vote versus a Teal vote are higher by `r hm_delta("absent", "ALP")` and those of a Greens vote by `r hm_delta("absent", "GRN")`.
+_Covariates and types of polling place._  The coefficients on the covariates have the expected signs.  A one standard deviation increase in the Jewish share of an SA1's adult citizen population raises the log-odds of a Liberal vote relative to a Teal vote by `r hm_gamma("sa1_jewish", "LP")` and lowers the log-odds of a Labor vote relative to a Teal vote (the coefficient is `r hm_gamma("sa1_jewish", "ALP")`).  The coefficient on the share of professionals is negative for every party relative to the Teal incumbent, though for the Greens its 95% credible interval includes zero; relative to the Teal incumbent the coefficient is `r hm_gamma("sa1_professional", "LP")` for the Liberal candidate and `r hm_gamma("sa1_professional", "ALP")` for Labor.  Older SA1s are more Liberal (`r hm_gamma("Median_age_persons_G02", "LP")`).  The share of renters raises the log-odds of a Greens vote (`r hm_gamma("sa1_rent", "GRN")`) and of a Labor vote (`r hm_gamma("sa1_rent", "ALP")`) relative to a Teal vote, and lowers those of a Liberal vote (`r hm_gamma("sa1_rent", "LP")`).  The offsets for types of polling place are also substantial.  Relative to voters from the same SA1 voting at an election-day polling place, the log-odds of a Liberal vote versus a Teal vote are higher by `r hm_delta("postal", "LP")` among postal voters, while among absent voters the log-odds of a Labor vote versus a Teal vote are higher by `r hm_delta("absent", "ALP")` and those of a Greens vote by `r hm_delta("absent", "GRN")`.
 
-_Variance components._  @tbl-hm-variance summarises the three covariance matrices by the root mean square of the standard deviations on their diagonals.  Each is about 0.3 on the log-odds scale: polling places of the same type differ from one another by about as much as SA1s with the same covariates do, and by about as much as groups of voters from the same SA1 at different polling places do.
+```{r}
+#| label: hm-offsets-data
+## raw counterpart of each offset: log-odds relative to Teal in the pooled votes of each type of
+## polling place, less the same log-odds at election-day polling places
+hm_off <- local({
+  b   <- readRDS(here("analysis/sa1/model_data_bundle.rds"))
+  tot <- rowsum(b$V_counts, c("ordinary", "PPVC", "postal", "absent")[b$venue_type])
+  lo  <- log(tot / tot[, "Teal"])
+  raw <- sweep(lo, 2, lo["ordinary", ]) |>
+    as.table() |>
+    as.data.frame(stringsAsFactors = FALSE) |>
+    setNames(c("venue", "logodds", "raw"))
+  hm$delta |>
+    mutate(across(c(venue, logodds), as.character)) |>
+    inner_join(raw, by = c("venue", "logodds")) |>
+    filter(logodds %in% c("LP", "ALP", "GRN")) |>
+    mutate(
+      venue = factor(venue, levels = c("PPVC", "postal", "absent"),
+                     labels = c("PPVC", "Postal", "Absent")),
+      party = factor(hm_parties[logodds], levels = c("Liberal", "Labor", "Greens"))
+    ) |>
+    arrange(venue, party)
+})
+```
+
+These offsets are close to the differences seen in the raw vote counts.  @tbl-hm-offsets sets each offset beside its raw counterpart, the log-odds relative to the Teal incumbent among all votes at polling places of a given type, less the same log-odds among votes at election-day polling places.  The raw difference lies inside the 95% credible interval for the offset in `r sum(hm_off$raw >= hm_off$lo & hm_off$raw <= hm_off$hi)` of the `r nrow(hm_off)` comparisons; the exception is the Liberal offset for absent votes, where the raw difference understates the offset.  For postal votes the model retains `r sprintf("%.2f", hm_off$mean[hm_off$venue == "Postal" & hm_off$party == "Liberal"])` of a raw Liberal difference of `r sprintf("%.2f", hm_off$raw[hm_off$venue == "Postal" & hm_off$party == "Liberal"])`.  Little of the difference between types of polling place, then, is attributed to which SA1s make most use of each; on the model's account the differences are largely among voters from the same SA1s.  This is partly a matter of arithmetic: PPVCs and the postal and absent tallies draw on nearly every SA1 in the division, so their mix of SA1s cannot differ greatly from that of the election-day polling places taken together.  The adjustment is also only as good as the model's account of how SA1s differ.
+
+```{r}
+#| label: tbl-hm-offsets
+#| tbl-cap: "Offsets for types of polling place in the hierarchical model beside the corresponding raw differences, division of Wentworth, 2025.  Entries are differences from election-day polling places in the log-odds of a vote for the party shown relative to the Teal incumbent.  The raw difference is computed from the pooled votes at polling places of each type; the offset is the posterior mean of the corresponding element of $\\boldsymbol{\\delta}$."
+hm_off |>
+  mutate(ci = sprintf("%.2f to %.2f", lo, hi)) |>
+  select(venue, party, raw, mean, ci) |>
+  kbl(
+    col.names = c("Type of polling place", "Party", "Raw difference", "Offset", "95% credible interval"),
+    digits = 2, align = c("l", "l", "r", "r", "c"), booktabs = TRUE, linesep = c("", "", "\\addlinespace")
+  )
+```
+
+_Variance components._  @tbl-hm-variance summarises the three covariance matrices by the root mean square of the standard deviations on their diagonals.  Each is between about 0.3 and 0.4 on the log-odds scale: polling places of the same type differ from one another by about as much as SA1s with the same covariates do, and by about as much as groups of voters from the same SA1 at different polling places do.
 
 ```{r}
 #| label: tbl-hm-variance
@@ -3154,7 +3318,7 @@ hm$vc |>
   )
 ```
 
-_Why polling place effects are needed._  The polling place effects were not part of our initial specification, and their omission is consequential.  Without them, the only way the model can account for a polling place whose results depart from what its contributing SA1s would predict is through the cell-level terms $\boldsymbol{\xi}_{jk}$ and the SA1-level residuals.  But a shift common to all the voters at a polling place is poorly mimicked by independent draws for each of its cells, and the model responds by inflating both covariance matrices.  Fitting the model with $\boldsymbol{\beta}_j = \mathbf{0}$ for all polling places, the posterior means of the summaries of $\boldsymbol{\Omega}$ and $\bfSigma$ in @tbl-hm-variance are about 1.4 and 1.1 respectively (from shorter chains of 20,000 iterations that had not converged), three to five times larger than with polling place effects, and the resulting intervals for SA1-level vote shares are wider than those from uniform sampling for every party (@tbl-hm-widths).  The same pattern appears in simulations: data generated with polling place effects of the magnitude reported in @tbl-hm-variance and fit without them yield estimates of $\boldsymbol{\Omega}$ three to five times too large.
+_Why polling place effects are needed._  The polling place effects were not part of our initial specification, and their omission is consequential.  Without them, the only way the model can account for a polling place whose results depart from what its contributing SA1s would predict is through the cell-level terms $\boldsymbol{\xi}_{jk}$ and the SA1-level residuals.  But a shift common to all the voters at a polling place is poorly mimicked by independent draws for each of its cells, and the model responds by inflating both covariance matrices.  Fitting the model with $\boldsymbol{\beta}_j = \mathbf{0}$ for all polling places, the posterior means of the summaries of $\boldsymbol{\Omega}$ and $\bfSigma$ in @tbl-hm-variance are `r sprintf("%.1f", hm_rms(hm_nob_fit$vc, "Omega"))` and `r sprintf("%.1f", hm_rms(hm_nob_fit$vc, "Sigma"))` respectively, `r sprintf("%.1f", hm_rms(hm_nob_fit$vc, "Omega") / hm_rms(hm$vc, "Omega"))` and `r sprintf("%.1f", hm_rms(hm_nob_fit$vc, "Sigma") / hm_rms(hm$vc, "Sigma"))` times their values with polling place effects (the chains for these two summaries had not converged, with $\hat{R}$ of `r sprintf("%.1f", hm_rms(hm_nob_fit$vc, "Omega", "rhat"))` and `r sprintf("%.1f", hm_rms(hm_nob_fit$vc, "Sigma", "rhat"))`, so the figures are approximate), and the resulting intervals for SA1-level vote shares are wider than those from uniform sampling in the median SA1 for every party (@tbl-hm-widths).  The same pattern appears in simulations: data generated with polling place effects of the magnitude reported in @tbl-hm-variance and fit without them yield estimates of $\boldsymbol{\Omega}$ three to five times too large.
 
 ```{r}
 #| label: hm-widths-data
@@ -3177,21 +3341,25 @@ hm_w <- hm_sa1 |>
 stopifnot(nrow(hm_w) == nrow(hm_sa1), !anyNA(hm_w))
 hm_w_med <- function(v, p) sprintf("%.0f", 100 * median(hm_w[[v]][hm_w$party == p]))
 ## dispersion of point estimates: covariate surface alone against posterior means
-hm_dec <- readRDS(here("analysis/sa1/mcem/gibbs_real_surface_decomp.rds"))
+hm_dec <- readRDS(here("analysis/sa1/mcem/reported_surface_decomp.rds"))
 ## prior profile: fits with the prior SD for Sigma and Omega from 0.125 to 2
-hm_prof <- readRDS(here("analysis/sa1/mcem/gibbs_real_prior_profile.rds"))
+hm_prof <- readRDS(here("analysis/sa1/mcem/reported_prior_profile.rds"))
 hm_prof_rng <- function(v, p, fmt = "%.0f") {
   x <- hm_prof$het[[v]][hm_prof$het$party == p]
   paste(sprintf(fmt, range(x)), collapse = " and ")
 }
 hm_prof_at <- function(v, p, sd) sprintf("%.0f", hm_prof$het[[v]][hm_prof$het$party == p & hm_prof$het$label == sd])
+hm_prof_vc <- function(comp, sd) sprintf("%.2f", hm_prof$vc$mean[hm_prof$vc$component == comp & hm_prof$vc$logodds == "RMS" & hm_prof$vc$prior_sd == sd])
+hm_prof_nar <- function(sd) paste(sprintf("%.0f", range(hm_prof$het$narrower[hm_prof$het$label == sd])), collapse = " to ")
+hm_cs <- readRDS(here("analysis/sa1/mcem/reported_covariate_sensitivity.rds"))
+hm_cs_rng <- function(mod, v, fmt = "%.0f") paste(sprintf(fmt, range(hm_cs$alt[[v]][grepl(mod, hm_cs$alt$model)])), collapse = " to ")
 ## prior sensitivity: fits with the prior SD for Sigma and Omega set to 0.25 and 1.0
-hm_ps <- readRDS(here("analysis/sa1/mcem/gibbs_real_prior_sensitivity.rds"))
+hm_ps <- readRDS(here("analysis/sa1/mcem/reported_prior_sensitivity.rds"))
 hm_ps_vc <- function(sd) sprintf("%.1f", mean(hm_ps$vc$mean[hm_ps$vc$prior_sd == sd & hm_ps$vc$component != "Tau"]))
 hm_ps_w  <- function(sd, p) sprintf("%.0f", hm_ps$widths$width[hm_ps$widths$prior_sd == sd & hm_ps$widths$party == p])
 ```
 
-_Interval widths._  @tbl-hm-widths sets the model's intervals for realised SA1-level vote shares beside what precedes them: the Fréchet bounds of @sec-bounds and the 95% credible intervals from the two samplers of @sec-mc-sampling.  For each of the four largest parties the bounds span the entire unit interval in the median SA1, so every other entry in the table reflects a probability measure or a model.  The SMH intervals are the narrowest for every party (a median width of `r hm_w_med("smh", "Teal")` percentage points for the Teal incumbent), narrower than those of the hierarchical model; they are the intervals implied by assuming that the SA1s contributing to a polling place do not differ (@sec-sampler-assumptions).  We do not regard that assumption as plausible, and the width of the SMH intervals is not a standard that the other columns ought to meet.  Within the hierarchical model the assumption is the special case in which the covariates have no effect and $\bfSigma$ and $\boldsymbol{\Omega}$ are zero, and the estimates reported above are at odds with it: the coefficients on the Jewish and professional shares of an SA1's population, for both the Liberal and Labor candidates, have 95% credible intervals that exclude zero.  The comparison of interest is between the model and uniform sampling (see also @fig-hm-widths).  For the Teal incumbent, the median width falls from `r hm_width(hm_sa1$b_width, "Teal")` to `r hm_width(hm_sa1$width, "Teal")` percentage points, and the model's interval is the narrower of the two in `r sprintf("%.0f", 100 * mean(with(filter(hm_sa1, party == "Teal"), width < b_width)))`% of SA1s.  For the Liberal candidate the reduction is smaller (`r hm_width(hm_sa1$b_width, "LP")` to `r hm_width(hm_sa1$width, "LP")` points).  For Labor and the Greens the model's intervals are no narrower than those from uniform sampling.
+_Interval widths._  @tbl-hm-widths sets the model's intervals for realised SA1-level vote shares beside what precedes them: the Fréchet bounds of @sec-bounds and the 95% credible intervals from the two samplers of @sec-mc-sampling.  For each of the four largest parties the bounds span the entire unit interval in the median SA1, so every other entry in the table reflects a probability measure or a model.  The SMH intervals are the narrowest for every party (a median width of `r hm_w_med("smh", "Teal")` percentage points for the Teal incumbent), narrower than those of the hierarchical model; they are the intervals implied by assuming that the SA1s contributing to a polling place do not differ (@sec-sampler-assumptions).  We do not regard that assumption as plausible, and the width of the SMH intervals is not a standard that the other columns ought to meet.  Within the hierarchical model the assumption is the special case in which the covariates have no effect and $\bfSigma$ and $\boldsymbol{\Omega}$ are zero, whatever the offsets and polling place effects (@sec-hm-vs-sampling), and the estimates reported above are at odds with it: the coefficients on the Jewish and professional shares of an SA1's population, for both the Liberal and Labor candidates, have 95% credible intervals that exclude zero.  The comparison of interest is between the model and uniform sampling (see also @fig-hm-widths).  For the Teal incumbent, the median width falls from `r hm_width(hm_sa1$b_width, "Teal")` to `r hm_width(hm_sa1$width, "Teal")` percentage points, and the model's interval is the narrower of the two in `r sprintf("%.0f", 100 * mean(with(filter(hm_sa1, party == "Teal"), width < b_width)))`% of SA1s.  For the Liberal candidate it falls from `r hm_width(hm_sa1$b_width, "LP")` to `r hm_width(hm_sa1$width, "LP")` points.  For Labor and the Greens the model's intervals are no narrower than those from uniform sampling.
 
 ```{r}
 #| label: tbl-hm-widths
@@ -3207,7 +3375,7 @@ hm_w |>
   # medians under the alternative priors for Sigma and Omega (prior SD 0.25 and 1)
   left_join(
     hm_ps$widths |>
-      filter(prior_sd != "0.5") |>
+      filter(prior_sd %in% c("0.25", "1.0")) |>
       select(party, prior_sd, width) |>
       tidyr::pivot_wider(names_from = prior_sd, values_from = width, names_prefix = "sd"),
     by = "party"
@@ -3246,7 +3414,7 @@ ggplot(
 ```{r}
 #| label: hm-point-estimates
 ## posterior means of realised shares alongside the PRAE (both as shares of the formal vote)
-hm_pt <- readRDS(here("analysis/sa1/mcem/gibbs_real_booth60k_summary.rds")) |>
+hm_pt <- readRDS(here("analysis/sa1/mcem/reported_summary.rds")) |>
   left_join(
     local({
       load(here("data/2025/wentworth/plotData_smh.RData"))
@@ -3329,7 +3497,7 @@ ggplot(
 ## least-squares slopes of the log-odds (relative to Teal) of point estimates on the standardised
 ## covariates, SA1s with turnout > 20, beside the model's coefficients
 hm_reg <- local({
-  bun <- readRDS(here("analysis/sa1/model_data_bundle.rds"))
+  bun <- readRDS(here("analysis/sa1/model_data_bundle_reported.rds"))
   X <- bun$Z_with_intercept[, -1]
   rownames(X) <- colnames(bun$A_raw)
   wide <- hm_pt20 |>
@@ -3356,7 +3524,7 @@ _Demographic correlates._  A common use of SA1-level estimates is to regress the
 hm_reg |>
   mutate(
     term = c(sa1_jewish = "Jewish", sa1_professional = "Professional",
-             Median_age_persons_G02 = "Median age", sa1_indigenous = "Indigenous")[term],
+             Median_age_persons_G02 = "Median age", sa1_rent = "Renters")[term],
     ci = sprintf("%.2f to %.2f", lo, hi)
   ) |>
   select(term, prae, unif, gamma, ci) |>
@@ -3370,7 +3538,7 @@ hm_reg |>
   pack_rows("Greens", 9, 12)
 ```
 
-_Sensitivity to the prior._  The polling place results say little about $\bfSigma$ and $\boldsymbol{\Omega}$ (@sec-hierarchical), so we refit the model with the prior standard deviation for both matrices set to values from 0.125 to 2, a sixteen-fold range around the value of 0.5 used above.  @fig-hm-prior-profile shows two things.  The widths of the intervals follow the prior (lower panels).  The posterior means of the summaries of $\bfSigma$ and $\boldsymbol{\Omega}$ in @tbl-hm-variance rise with the prior standard deviation over the whole range, from about 0.1 to between 0.8 and 1.0, with no sign of levelling off, while that for $\mathbf{T}$ declines only modestly (from 0.32 to 0.23).  The median interval width for the Teal incumbent rises from `r hm_prof_at("width", "Teal", "0.125")` to `r hm_prof_at("width", "Teal", "2")` percentage points and that for the Liberal candidate from `r hm_prof_at("width", "LP", "0.125")` to `r hm_prof_at("width", "LP", "2")`.  With a prior standard deviation of 0.25 or less the model's intervals are narrower than those from uniform sampling in most SA1s for every party; with a prior standard deviation of 1 or more they are wider in most SA1s for every party.  The comparison with uniform sampling in @tbl-hm-widths therefore holds for the prior we adopted, not for the data alone.  The dispersion of the point estimates, by contrast, does not depend on the prior (upper panels): the standard deviation across SA1s of the posterior means stays between `r hm_prof_rng("sd_means", "Teal", "%.1f")` percentage points for the Teal incumbent and between `r hm_prof_rng("sd_means", "LP", "%.1f")` for the Liberal candidate, two to three times that of the PRAE throughout, and the posterior means under each prior have correlations of at least 0.95 with those reported here.  This is as @tbl-hm-decomp would lead us to expect, since the point estimates are driven by the covariate surface and not by the SA1-level residuals whose variance the prior governs.  Several of the fits with the larger prior standard deviations had not converged for $\bfSigma$ and $\boldsymbol{\Omega}$ ($\hat{R}$ up to 1.4), so their entries in the figure are approximate; a fit with a prior standard deviation of 0.35, in which one chain did not converge, is omitted.
+_Sensitivity to the prior._  The polling place results say little about $\bfSigma$ and $\boldsymbol{\Omega}$ (@sec-hierarchical), so we refit the model with the prior standard deviation for both matrices set to 0.125, 0.25, 1 and 2, a sixteen-fold range around the value of 0.5 used above.  @fig-hm-prior-profile shows two things.  The widths of the intervals follow the prior (lower panels).  The posterior means of the summaries of $\bfSigma$ and $\boldsymbol{\Omega}$ in @tbl-hm-variance rise with the prior standard deviation over the whole range, from `r hm_prof_vc("Sigma", "0.125")` and `r hm_prof_vc("Omega", "0.125")` to `r hm_prof_vc("Sigma", "2.0")` and `r hm_prof_vc("Omega", "2.0")`, with no sign of levelling off, while that for $\mathbf{T}$ changes much less (from `r hm_prof_vc("Tau", "0.125")` to `r hm_prof_vc("Tau", "2.0")`).  The median interval width for the Teal incumbent rises from `r hm_prof_at("width", "Teal", "0.125")` to `r hm_prof_at("width", "Teal", "2.0")` percentage points and that for the Liberal candidate from `r hm_prof_at("width", "LP", "0.125")` to `r hm_prof_at("width", "LP", "2.0")`.  With a prior standard deviation of 0.25 the model's intervals are narrower than those from uniform sampling in `r hm_prof_nar("0.25")`% of SA1s, depending on the party; with a prior standard deviation of 1 the corresponding figures are `r hm_prof_nar("1.0")`%.  The comparison with uniform sampling in @tbl-hm-widths therefore holds for the prior we adopted, not for the data alone.  The dispersion of the point estimates, by contrast, does not depend on the prior (upper panels): the standard deviation across SA1s of the posterior means stays between `r hm_prof_rng("sd_means", "Teal", "%.1f")` percentage points for the Teal incumbent and between `r hm_prof_rng("sd_means", "LP", "%.1f")` for the Liberal candidate, and the posterior means under each prior have correlations of at least `r sprintf("%.2f", floor(100 * min(hm_prof$het$cor_reported)) / 100)` with those reported here.  This is as @tbl-hm-decomp would lead us to expect, since the point estimates are driven by the covariate surface and not by the SA1-level residuals whose variance the prior governs.  Not all of these fits had converged for $\bfSigma$ and $\boldsymbol{\Omega}$ ($\hat{R}$ up to `r sprintf("%.1f", max(hm_prof$vc$rhat[hm_prof$vc$logodds == "RMS" & hm_prof$vc$component != "Tau"]))` for their summaries), so the entries in the figure are approximate.
 
 ```{r}
 #| label: fig-hm-prior-profile
@@ -3405,7 +3573,31 @@ hm_prof_bottom <- ggplot(hm_prof_lab(hm_prof$het), aes(x = prior, y = width)) +
 patchwork::wrap_plots(hm_prof_top, hm_prof_bottom, ncol = 1)
 ```
 
-_Caveats._  Three qualifications are in order.  First, the contrast between the two versions of the model in @tbl-hm-widths shows how strongly conclusions about precision depend on the specification of the levels of the hierarchy about which the data say least; narrower intervals are a consequence of modelling assumptions as well as of the information in the covariates, and the assumptions cannot be checked against SA1-level outcomes, which are never observed.  Second, the posterior distributions of $\bfSigma$ and $\boldsymbol{\Omega}$ are dominated by their priors, and with them the widths of the intervals, as @fig-hm-prior-profile shows.  The chains for these parameters also mix slowly; the values of $\hat{R}$ in @tbl-hm-variance indicate that the summaries of these two matrices are less precisely computed than we would like, though the chains agree closely on the SA1-level vote shares (the median $\hat{R}$ across SA1s is no more than `r sprintf("%.2f", ceiling(100 * max(tapply(hm_sa1$rhat, hm_sa1$party, median, na.rm = TRUE))) / 100)` for each party, although $\hat{R}$ exceeds 1.1 for `r sprintf("%.0f", 100 * mean(hm_sa1$rhat[hm_sa1$party == "Teal"] > 1.1, na.rm = TRUE))`% of SA1s for the Teal incumbent and for 1% or fewer for the other parties).  Third, the model's fit to the polling place results leaves residuals that are geographically clustered, more so for the Teal incumbent than for the Liberal candidate, suggesting spatial structure in SA1-level vote shares beyond that carried by the four covariates.  Adding a smooth function of the coordinates of SA1 centroids to the covariates (without a penalty on its coefficients) reduced the variation attributed to polling place effects, but did not narrow the intervals for SA1-level vote shares for any party.  With a shrinkage prior on those coefficients, the median interval width for the Liberal candidate fell to 27 percentage points and the intervals for the other parties were essentially unchanged.  In a simulation from the fitted model with spatial structure present, however, the penalised spatial surface narrowed the intervals for the Liberal candidate by a similar amount (from 30 to 27 percentage points) without estimating SA1-level vote shares any more accurately (a root mean square error of 7.1 percentage points against 7.2).  That simulation is a single replicate, but it gives no reason to prefer the narrower intervals, and we report the model without spatial terms.
+_Sensitivity to the covariates._  Since the point estimates follow the covariate surface, they depend on which covariates define it.  @tbl-hm-covsens compares the reported model with three alternatives fitted in the same way: an earlier specification with the Indigenous share of the population in place of the share of renters; a model with both, five covariates in all; and a model with ten covariates, adding the Indigenous share, the share with no religion, the share with a university qualification, median household income, average household size and median rent.  None of the alternatives changes the dispersion of the estimates or the widths of the intervals by much.  But individual estimates move.  Replacing the share of renters with the Indigenous share changes the estimated Liberal share by more than 5 percentage points in `r sprintf("%.0f", hm_cs$alt$moved_gt5[grepl("^Indigenous", hm_cs$alt$model) & hm_cs$alt$party == "LP"])`% of SA1s, and not only in the few SA1s where the Indigenous share is appreciable; with ten covariates, whose coefficients are large, offsetting and poorly determined, the correlation with the reported estimates falls to `r hm_cs_rng("^Ten", "cor", "%.2f")`, depending on the party.  Adding the Indigenous share to the reported model changes little (correlations of `r hm_cs_rng("^Five", "cor", "%.2f")`).  Most of the alternative estimates lie inside the reported model's 95% credible intervals (`r hm_cs_rng("^Indigenous|^Five", "inside_reported")`% for the first two alternatives), so the intervals are wide enough to accommodate this sensitivity; the point estimates taken alone are not robust to it.  The polling place results of a single division, `r nrow(readRDS(here("analysis/sa1/model_data_bundle.rds"))$A_raw)` tallies in all, cannot adjudicate among such specifications.
+
+```{r}
+#| label: tbl-hm-covsens
+#| tbl-cap: "Sensitivity of SA1-level estimates to the choice of covariates, hierarchical model with polling place effects, division of Wentworth, 2025.  For each alternative set of covariates and each party: the standard deviation across SA1s of the posterior means of realised shares of the formal vote and the median width of 95% credible intervals (percentage points); the correlation across SA1s of the posterior means with those of the reported model; and the percentage of SA1s whose posterior mean differs from that of the reported model by more than 5 percentage points.  SA1s with turnout of 20 or fewer are excluded."
+bind_rows(
+  hm_cs$reported |> mutate(model = "Reported: Jewish, professional, median age, renters"),
+  hm_cs$alt
+) |>
+  mutate(party = hm_parties[party],
+         cor = if_else(is.na(cor), "", sprintf("%.2f", cor)),
+         moved_gt5 = if_else(is.na(moved_gt5), "", sprintf("%.0f", moved_gt5))) |>
+  select(party, sd_means, width, cor, moved_gt5) |>
+  kbl(
+    col.names = c("", "SD of estimates", "Median width", "Correlation", "Moved by > 5 points (%)"),
+    digits = c(0, 1, 0, 2, 0), align = c("l", rep("r", 4)), booktabs = TRUE
+  ) |>
+  add_header_above(c(" " = 3, "Against the reported model" = 2)) |>
+  pack_rows("Reported: Jewish, professional, median age, renters", 1, 4) |>
+  pack_rows("Indigenous share in place of renters", 5, 8) |>
+  pack_rows("Five covariates: reported plus Indigenous share", 9, 12) |>
+  pack_rows("Ten covariates", 13, 16)
+```
+
+_Caveats._  Four qualifications are in order.  First, the contrast between the two versions of the model in @tbl-hm-widths shows how strongly conclusions about precision depend on the specification of the levels of the hierarchy about which the data say least; narrower intervals are a consequence of modelling assumptions as well as of the information in the covariates, and the assumptions cannot be checked against SA1-level outcomes, which are never observed.  Second, the posterior distributions of $\bfSigma$ and $\boldsymbol{\Omega}$ are dominated by their priors, and with them the widths of the intervals, as @fig-hm-prior-profile shows.  The chains for these parameters also mix slowly; the values of $\hat{R}$ in @tbl-hm-variance indicate that the summaries of these two matrices are less precisely computed than we would like, though the chains agree closely on the SA1-level vote shares (the median $\hat{R}$ across SA1s is no more than `r sprintf("%.2f", ceiling(100 * max(tapply(hm_sa1$rhat, hm_sa1$party, median, na.rm = TRUE))) / 100)` for each party, and exceeds 1.1 for `r local({x <- 100 * max(tapply(hm_sa1$rhat > 1.1, hm_sa1$party, mean, na.rm = TRUE)); if (x < 0.5) "none of the SA1s" else sprintf("at most %.0f%% of SA1s for any party", x)})`).  Third, the model's fit to the polling place results leaves residuals that are geographically clustered, more so for the Teal incumbent than for the Liberal candidate, suggesting spatial structure in SA1-level vote shares beyond that carried by the four covariates.  (The checks described in the remainder of this paragraph and in the next qualification were run with the earlier set of covariates, with the Indigenous share in place of the share of renters, and we have not repeated them.)  Adding a smooth function of the coordinates of SA1 centroids to the covariates (without a penalty on its coefficients) reduced the variation attributed to polling place effects, but did not narrow the intervals for SA1-level vote shares for any party.  With a shrinkage prior on those coefficients, the median interval width for the Liberal candidate fell to 27 percentage points and the intervals for the other parties were essentially unchanged.  In a simulation from the fitted model with spatial structure present, however, the penalised spatial surface narrowed the intervals for the Liberal candidate by a similar amount (from 30 to 27 percentage points) without estimating SA1-level vote shares any more accurately (a root mean square error of 7.1 percentage points against 7.2).  That simulation is a single replicate, but it gives no reason to prefer the narrower intervals, and we report the model without spatial terms.  Fourth, the gain in precision over uniform sampling rests on the polling place effects at election-day polling places in particular.  Refitting the model with polling place effects at the ten PPVCs only, the posterior means of the summaries of $\boldsymbol{\Omega}$ and $\bfSigma$ rise to about 1.5 and 0.9 (the chains for $\bfSigma$ had not converged), and the median interval widths for the Teal incumbent and the Liberal candidate are 54 and 55 percentage points, against 25 and 32 with polling place effects everywhere: much as with no polling place effects at all, and wider than uniform sampling for every party.  The posterior means of SA1-level vote shares are little affected (correlations of 0.97 or more with those reported here).  This matters because the effects at election-day polling places are the hardest to interpret.  An election-day polling place draws its voters locally: although the median such polling place in Wentworth receives votes from 111 SA1s, half of its votes come from just 8 of them, and 83% from SA1s whose centroids lie within a kilometre of it.  So when its results depart from what the covariates predict, the cause may be selection into that polling place, which is what $\boldsymbol{\beta}_j$ is meant to capture, or a local departure shared by the SA1s it serves, which belongs in $\boldsymbol{\eta}_k$.  Polling place results cannot distinguish the two, and the model assigns most of the departure to $\boldsymbol{\beta}_j$; yet the estimated effects at election-day polling places are positively correlated with the average residual of the SA1s whose voters attend them (correlations between 0.4 and 0.6 across the six log-odds, using an approximation to the SA1-level residuals), while those at PPVCs show no such relationship (correlations between $-0.2$ and 0.2, though nine PPVCs determine these poorly).  To whatever extent these effects stand in for differences among neighbouring SA1s, the intervals reported here are too narrow.  There is a further reason for caution: with no covariates and no variation at the SA1 or cell level, a model with polling place effects alone is the assumption behind the PRAE, so some of the precision the effects buy is a step towards the assumption we set out to relax.
 
 # Conclusion {#sec-conclusion}
 
@@ -3413,7 +3605,7 @@ Polling place results and the AEC's tabulation of turnout by SA1 and polling pla
 
 The estimator in near-universal use, the PRAE, is the mean of one such measure: the one obtained by assuming that the voters at a polling place vote alike whatever their SA1 of origin (@sec-naive, @prp-prae-smh).  That assumption is hard to credit for a division-wide postal tally or a large pre-poll voting centre.  The intervals that accompany it are the narrowest we report (@tbl-hm-widths), and for that reason the least deserving of credence: they are narrow because the assumption rules out differences between the SA1s at a polling place, not because the data do.  And because each PRAE estimate is a weighted average of polling place results, dominated for most SA1s by a few large polling places shared with much of the division, the estimates are homogeneous by construction.  The opposite assumption, that an SA1's voters vote alike wherever they turn out, is not available as an alternative: it cannot reproduce the Wentworth results at all (@sec-ill-posed).
 
-The hierarchical model of @sec-hierarchical sits between these two assumptions.  It reproduces every polling place's results exactly, lets voters from the same SA1 differ across polling places, and uses Census covariates, offsets for types of polling place and polling place effects to say how.  What it delivers for Wentworth is mixed.  Its intervals are narrower than those from uniform sampling for the Teal and Liberal candidates, but not for Labor or the Greens, and only once polling place effects are included; without them the model's intervals are wider than uniform sampling for every party (@tbl-hm-widths).  Its point estimates are far less homogeneous than the PRAE: across SA1s they vary two to three times as much, for each of the four largest parties (@fig-hm-vs-prae).  That dispersion comes from the covariates and from the SA1-level effects, and shows that the sameness of the PRAE estimates is manufactured by the estimator, not found in the data; it does not show that the model is right about any particular SA1.  The variance components that govern the width of its intervals are weakly identified and follow their priors closely: with a prior twice as diffuse the model's intervals are no narrower than those from uniform sampling for any party (@sec-hm-results), the chains for two of them had not fully converged, and there are no SA1-level outcomes against which any of this can be checked.
+The hierarchical model of @sec-hierarchical sits between these two assumptions.  It reproduces every polling place's results exactly, lets voters from the same SA1 differ across polling places, and uses Census covariates, offsets for types of polling place and polling place effects to say how.  What it delivers for Wentworth is mixed.  Its intervals are narrower than those from uniform sampling for the Teal and Liberal candidates, but not for Labor or the Greens, and only once polling place effects are included; without them the model's intervals are wider than uniform sampling for every party (@tbl-hm-widths).  Its point estimates are far less homogeneous than the PRAE: across SA1s they vary two to three times as much, for each of the four largest parties (@fig-hm-vs-prae).  That dispersion comes from the covariates and from the SA1-level effects, and shows that the sameness of the PRAE estimates is manufactured by the estimator, not found in the data; it does not show that the model is right about any particular SA1.  The variance components that govern the width of its intervals are weakly identified and follow their priors closely: with a prior twice as diffuse the model's intervals remain narrower than those from uniform sampling only for the Teal incumbent, and with one four times as diffuse for no party (@sec-hm-results), the chains for two of them had not fully converged, and there are no SA1-level outcomes against which any of this can be checked.
 
 Three recommendations for practice follow.  First, SA1-level estimates should be accompanied by intervals, and by a statement of the assumptions that generated them.  Second, rankings of SA1s built on such estimates are unreliable, and coarser groupings are only somewhat better: under uniform sampling an SA1's most probable tercile of Teal support has probability above one half in just `r terc_pct("Teal")`% of SA1s (@sec-consequences-uncertainty).  Third, regressions of PRAE estimates on the Census characteristics of SA1s should be read with caution, since the PRAE compresses the very variation such regressions seek to explain: in Wentworth their slopes agree in sign with the model's coefficients but are a small fraction of their size (@tbl-hm-regression).  A model in which the covariates enter directly, as here, is the more defensible route to the demographic correlates of the vote, though its coefficients carry the hazards of ecological regression.
 
