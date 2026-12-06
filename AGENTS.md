@@ -51,8 +51,19 @@ are not valid (see the 4 December notes).
   adopted, see caveat three). Effect vs mean SA1 residual correlation: election day 0.59 to 0.82;
   9 PPVCs 0.09 to 0.86 with very wide intervals (the old "PPVC about zero" no longer holds).
   `swap_b` repeats the reported fit keeping polling place effect means (widths 26 / 29 / 21 / 15).
-- **Still not rerun:** unpenalised spatial fit, spatial recovery simulation, postal-prior and
-  pre-poll checks, booth recovery simulations.
+- **Spatial recovery simulation under the new covariates (night of 6 December;
+  `mcem/check_spatial_recovery_reported.R`, `summarise_spatial_recovery_reported.R` ->
+  `mcem/reported_spatial_recovery.rds`; 4 replicates x 2 scenarios x 2 fits x 2 chains of 40,000).**
+  Truth with spatial structure: adding the penalised surface is better on every count (widths 5 to 11
+  points narrower, coverage >= 96%, lower RMSE in 15 of 16). Truth without: it still narrows by 2 to 5
+  points, no accuracy gain, Sigma understated (0.25 vs 0.39), coverage about 3 points lower (ALP 90%,
+  Teal 92%). Real-data narrowing (1 to 5 points) looks more like the no-structure case. Decision:
+  spatial surface NOT adopted; caveat three, the conclusion and the Caveats slide say why.
+- **Still not rerun:** unpenalised spatial fit, postal-prior and pre-poll checks, booth recovery
+  simulations.
+- **Slides are published** at https://statuesque-cuchufli-61b99a.netlify.app (record in
+  `analysis/sa1/slides/_publish.yml`). Republish with
+  `quarto publish netlify analysis/sa1/slides/sa1_slides.qmd --no-prompt --no-browser`.
 - Spatial terms: unpenalised did not help; penalised narrowed LP only, and a recovery simulation
   showed narrowing without better accuracy. Spatial surface without polling place effects leaves
   Omega near 2. Not adopted.

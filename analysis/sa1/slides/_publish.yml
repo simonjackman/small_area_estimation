@@ -1,0 +1,4 @@
+- source: sa1_slides.qmd
+  netlify:
+    - id: e9a7ddcc-62b3-4c62-9e81-c07416f62c8e
+      url: https://jackman-asqps2026.netlify.app

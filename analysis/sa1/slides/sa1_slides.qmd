@@ -48,6 +48,23 @@ format:
           /* party selectors: the shared scss shrinks Observable inputs */
           .reveal .observablehq form { font-size: 1em !important; }
           .reveal .observablehq form label { font-size: 0.9em !important; }
+          /* numerals inside maths in the body font (MathJax CHTML draws each digit in an mjx-c) */
+          .reveal mjx-container mjx-mn mjx-c { font-family: var(--deck-sans) !important; clip-path: none !important; }
+          /* bold running text is also orange; headings keep their own colour */
+          .reveal strong, .reveal b { color: #fc8d59; }
+          .reveal :is(h1, h2, h3, h4) :is(strong, b) { color: inherit; }
+          /* schematic slide: one polling place's table, rebuilt as the pointer moves over the map */
+          .reveal .sym { font-family: "STIX Two Math", "Latin Modern Math", "Cambria Math", "Times New Roman", serif; font-style: italic; }
+          .reveal .sym sub { font-size: 0.7em; }
+          .reveal .schem { font-size: 18px; line-height: 1.4; }
+          .reveal .schem table { font-size: 16px; width: 100%; margin: 10px 0; border-collapse: collapse; }
+          .reveal .schem th, .reveal .schem td { padding: 6px 5px; text-align: right; border: none; white-space: nowrap; font-weight: 400; }
+          .reveal .schem th:first-child, .reveal .schem td:first-child { text-align: left; }
+          .reveal .schem .sub { display: inline-block; max-width: 150px; overflow: hidden; text-overflow: ellipsis; font-size: 12px; vertical-align: top; }
+          .reveal .schem .cT { background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.6); text-align: center; }
+          .reveal .schem .cA { background: rgba(127, 209, 139, 0.2); }
+          .reveal .schem .cY { background: rgba(66, 175, 240, 0.22); }
+          .reveal .schem .key span.sw { display: inline-block; width: 12px; height: 12px; margin-right: 7px; }
           .reveal .dim { opacity: 0.55; }
           .reveal .hl { color: rgb(66, 175, 250); }
           .reveal .takeaway { margin-top: 0.6em; font-size: 0.85em; color: rgb(66, 175, 250); }
@@ -356,9 +373,7 @@ function scatter(data, {x, y, xlabel, ylabel, domain, fmt, size = 470}) {
 
 ## What we observe, and what we want {.smaller}
 
-:::: {.columns}
-
-::: {.column style="width: 42%; font-size: 1.25em;"}
+::::: {.big}
 
 **Observed**, for each of `r J` polling places:
 
@@ -369,37 +384,167 @@ function scatter(data, {x, y, xlabel, ylabel, domain, fmt, size = 470}) {
 
 - vote shares $\theta_{kp}$, summing over the polling places its voters used
 
-**Missing:** the interior of every table
+**Missing:** how the voters from each SA1 voted at each polling place
 
-:::
+- Each polling place is a table: rows are SA1s, columns are parties.  We see its row and column totals, not its cells.
+- An SA1's vote shares come from adding up its rows across the `r median(colSums(A_raw > 0))` or so polling places its voters attended.
 
-::: {.column width="58%"}
+:::::
+
+## One table per polling place: margins observed, interior not {.smaller}
 
 ```{r}
-#| label: kbl-example
-## one real polling place: margins known, interior not
-j <- "Bondi Beach"
-stopifnot(j %in% rownames(A_raw))
-top <- sort(A_raw[j, ], decreasing = TRUE)[1:4]
-v <- V_counts[j, ]
-q <- "<span class='dim'>?</span>"
-ex <- rbind(
-  cbind(paste("SA1", names(top)), q, q, q, q, q, format(top, big.mark = ",")),
-  c(sprintf("⋮ %d more SA1s", sum(A_raw[j, ] > 0) - 4), "⋮", "⋮", "⋮", "⋮", "⋮", "⋮"),
-  c("Votes counted", format(c(v[["Teal"]], v[["LP"]], v[["ALP"]], v[["GRN"]], sum(v[c("IND", "ON", "INF")]), sum(v)),
-                            big.mark = ","))
-)
-kbl(ex, col.names = c(j, "Teal", "Liberal", "Labor", "Greens", "Other", "Voters"),
-    align = c("l", rep("r", 6)), escape = FALSE, row.names = FALSE) |>
-  kable_styling(full_width = FALSE, font_size = 20) |>
-  column_spec(1, extra_css = "white-space: nowrap;") |>
-  row_spec(nrow(ex), bold = TRUE) |>
-  column_spec(7, bold = TRUE)
+#| label: ojs-schematic-data
+## polling place locations (MGA zone 56, as for the SA1 polygons); at-large tallies have none
+schem_json <- local({
+  ppj <- st_read(here("data/2025/wentworth/pp_wentworth.json"), quiet = TRUE) |> st_transform(7856)
+  xy <- matrix(NA_real_, nrow(ppj), 2)
+  ok <- !st_is_empty(ppj)
+  xy[ok, ] <- st_coordinates(ppj[ok, ])
+  ppj <- st_drop_geometry(ppj)
+  at_large <- is.na(ppj$premises_name) | ppj$premises_name == "At large or no single location" | !ok
+  ## the allocation file carries "WENTWORTH" / "(Wentworth)" in some names
+  key <- function(x) str_squish(str_remove_all(x, " WENTWORTH|\\(Wentworth\\)"))
+  i <- match(key(pp$name), key(ppj$pp_nm))
+  stopifnot(!anyNA(i), !anyDuplicated(i), identical(colnames(A_raw), as.character(bun$sa1_ids)))
+  other <- rowSums(V_counts[, c("IND", "ON", "INF")])
+  list(
+    sa1 = colnames(A_raw),
+    pp = lapply(seq_len(J), function(j) {
+      o <- order(-A_raw[j, ])
+      o <- o[A_raw[j, o] > 0]
+      list(
+        name = key(pp$name[j]), type = pp$type[j], turnout = pp$turnout[j],
+        x = if (at_large[i[j]]) NA else round(xy[i[j], 1]),
+        y = if (at_large[i[j]]) NA else round(xy[i[j], 2]),
+        dup = isTRUE(ppj$dup_ppvc[i[j]]),
+        v = unname(c(V_counts[j, c("Teal", "LP", "ALP", "GRN")], other[j])),
+        k = o - 1L, n = unname(A_raw[j, o])
+      )
+    })
+  ) |>
+    jsonlite::toJSON(auto_unbox = TRUE, na = "null")
+})
+ojs_define(schem_json = schem_json)
 ```
 
-::: {style="font-size:0.95em;"}
-One such table per polling place.  Rows are SA1s, cell entries votes from SA1 for candidate (column) at the polling place (the table).   An SA1's vote share come from adding up its rows across the `r median(colSums(A_raw > 0))` or so polling places its voters attended.
+:::: {.columns}
+
+::: {.column width="49%"}
+
+```{ojs}
+//| label: ojs-schematic-map
+schem = JSON.parse(schem_json)
+
+// the map: its value is the polling place last pointed at
+viewof ppSel = {
+  const W = 480, H = 520, colW = 142, mapW = W - colW;
+  const types = ["Election day", "Pre-poll centre (PPVC)", "Postal", "Absent", "Other declaration / mobile"];
+  const short = ["Election day", "PPVC", "Postal", "Absent", "Other"];
+  const colours = ["#42aff0", "#fc8d59", "#7fd18b", "#e78ac3", "#999999"];
+  const colour = d3.scaleOrdinal(types, colours);
+  const located = schem.pp.filter(d => d.x != null);
+  const atLarge = schem.pp.filter(d => d.x == null).sort((a, b) => b.turnout - a.turnout);
+  const proj = d3.geoIdentity().reflectY(true).fitExtent([[4, 4], [mapW - 4, H - 4]], {
+    type: "FeatureCollection",
+    features: [...sa1.features, {type: "Feature", geometry: {type: "MultiPoint", coordinates: located.map(d => [d.x, d.y])}}]
+  });
+  const r = d3.scaleSqrt([0, d3.max(schem.pp, d => d.turnout)], [0, 15]);
+  const rad = d => Math.max(3, r(d.turnout));
+  // PPVCs sharing premises with an election-day polling place are nudged aside
+  located.forEach(d => { const [px, py] = proj([d.x, d.y]); d.px = px + (d.dup ? 8 : 0); d.py = py - (d.dup ? 8 : 0); });
+  atLarge.forEach((d, i) => { d.px = mapW + 20; d.py = 26 + i * (H - 52) / Math.max(1, atLarge.length - 1); });
+
+  const base = "#3a4f5e";
+  const svg = d3.create("svg").attr("width", W).attr("height", H).attr("viewBox", [0, 0, W, H]).style("display", "block");
+  const areas = svg.append("g").selectAll("path").data(sa1.features).join("path")
+    .attr("d", d3.geoPath(proj)).attr("fill", base).attr("stroke", "#132e3f").attr("stroke-width", 0.3);
+  svg.append("g").selectAll("circle").data([...schem.pp].sort((a, b) => b.turnout - a.turnout)).join("circle")
+    .attr("cx", d => d.px).attr("cy", d => d.py).attr("r", rad)
+    .attr("fill", d => colour(d.type)).attr("fill-opacity", 0.85).attr("stroke", "#132e3f").attr("stroke-width", 0.6);
+  svg.append("g").selectAll("text").data(atLarge).join("text")
+    .attr("x", d => d.px + 19).attr("y", d => d.py).attr("dy", "0.35em")
+    .attr("fill", "white").style("font", `13px ${bodyFont}`)
+    .text(d => d.name.replace("Special Hospital", "Hospital").replace("EAV Wentworth", "EAV").replace("Other Mobile", "Mobile"));
+  const ring = svg.append("circle").attr("fill", "none").attr("stroke", "white").attr("stroke-width", 2.5);
+
+  const node = html`<div>
+    <div style="display:flex;gap:14px;font-size:14px;margin-bottom:2px;">
+      ${short.map((s, i) => html`<span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;background:${colours[i]};"></span>${s}</span>`)}
+    </div>
+    ${svg.node()}
+    <div style="font-size:14px;opacity:0.75;">Roll over a polling place.  SA1s are shaded by the number of voters they sent to it.</div>
+  </div>`;
+
+  function select(d) {
+    if (node.value === d) return;
+    const n = new Map(d.k.map((k, i) => [schem.sa1[k], d.n[i]]));
+    const shade = d3.scaleSequentialSqrt([0, d.n[0]], d3.interpolateViridis);
+    areas.attr("fill", f => n.has(f.properties.SA1) ? shade(n.get(f.properties.SA1)) : base);
+    ring.attr("cx", d.px).attr("cy", d.py).attr("r", rad(d) + 3);
+    node.value = d;
+    node.dispatchEvent(new Event("input", {bubbles: true}));
+  }
+  svg.on("pointermove click", (event) => {
+    const [mx, my] = d3.pointer(event);
+    const d = d3.least(schem.pp, d => Math.hypot(d.px - mx, d.py - my));
+    if (Math.hypot(d.px - mx, d.py - my) < 28) select(d);
+  });
+  select(schem.pp.find(d => d.name === "Bondi Beach") ?? schem.pp[0]);
+  return node;
+}
+```
+
+<div></div>
+
 :::
+
+::: {.column width="51%"}
+
+```{ojs}
+//| label: ojs-schematic-table
+{
+  const d = ppSel;
+  const f = x => x.toLocaleString("en-AU");
+  const p1 = x => (100 * x).toFixed(1) + "%";
+  const sym = (a, sub) => `<span class="sym">${a}<sub>${sub}</sub></span>`;
+  const nShow = 5;
+  const suburb = new Map(sa1.features.map(f => [f.properties.SA1, f.properties.suburb]));
+  const rows = d.k.slice(0, nShow).map((k, i) => `<tr>
+      <td style="line-height:1.15;"><span class="dim">SA1</span> ${schem.sa1[k]}<br><span class="dim sub">${suburb.get(schem.sa1[k]) ?? ""}</span></td>
+      ${d.v.map(() => `<td class="cT">?</td>`).join("")}
+      <td class="cA">${f(d.n[i])}</td><td class="cA">${p1(d.n[i] / d.turnout)}</td>
+    </tr>`).join("");
+  const more = d.k.length - Math.min(nShow, d.k.length);
+  const div = document.createElement("div");
+  div.className = "schem";
+  div.innerHTML = `
+    <div>Polling place ${sym("j", "")}: <strong>${d.name}</strong><br>
+      <span class="dim">${d.type} · ${f(d.turnout)} votes from ${f(d.k.length)} SA1s</span></div>
+    <table>
+      <tr><th>${sym("k", "")} ↓ &nbsp; ${sym("p", "")} →</th>
+        <th>Teal</th><th>Liberal</th><th>Labor</th><th>Greens</th><th>Other</th>
+        <th class="cA" style="line-height:1.1;"><span style="font-size:12px;">voters</span><br>${sym("A&#771;", "jk")}</th><th class="cA">${sym("A", "jk")}</th></tr>
+      ${rows}
+      <tr><td class="dim">${more > 0 ? `⋮ ${f(more)} more` : ""}</td>
+        <td class="cT" colspan="5">${sym("θ", "jkp")}: unobserved</td>
+        <td class="cA">${more > 0 ? "⋮" : ""}</td><td class="cA">${more > 0 ? "⋮" : ""}</td></tr>
+      <tr><td>votes ${sym("V", "jp")}</td>${d.v.map(v => `<td class="cY">${f(v)}</td>`).join("")}
+        <td>${f(d.turnout)}</td><td>100%</td></tr>
+      <tr><td>shares ${sym("Y", "jp")}</td>${d.v.map(v => `<td class="cY">${p1(v / d.turnout)}</td>`).join("")}
+        <td></td><td></td></tr>
+    </table>
+    <div class="key">
+      <div style="text-align:center;font-size:21px;margin:4px 0 8px 0;">${sym("Y", "jp")} = Σ<sub class="sym">k</sub> ${sym("A", "jk")} ${sym("θ", "jkp")}</div>
+      <div><span class="sw" style="background:rgba(66,175,240,0.6);"></span>${sym("Y", "jp")}: party ${sym("p", "")}'s share of the votes at polling place ${sym("j", "")}.  Observed.</div>
+      <div><span class="sw" style="background:rgba(127,209,139,0.6);"></span>${sym("A", "jk")}: the share of polling place ${sym("j", "")}'s voters who live in SA1 ${sym("k", "")}.  Observed.</div>
+      <div><span class="sw" style="background:rgba(255,255,255,0.3);"></span>${sym("θ", "jkp")}: party ${sym("p", "")}'s share among those voters.  Never observed.</div>
+    </div>`;
+  return div;
+}
+```
+
+<div></div>
 
 :::
 
@@ -485,20 +630,21 @@ The only constraint supplied by the data is the following **accounting identity*
 
 $$
 Y_{jp} = \sum_{k} A_{jk}\, \theta_{jkp}
-$$
+$$ {#eq-accounting}
 
 <!-- (a - J)(P - 1) and J(P - 1); 1,535 votes from analysis/sa1/check_forward_feasibility.R -->
 
-- `r format((sum(A_raw > 0) - J) * (P - 1), big.mark = ",")` free parameters in $\Theta  = \{ \theta_{jkp} \}$. 
-- `r J * (P - 1)` data points, the `r J` polling place vote shares over `r P` parties.
-- The feasible set $\Theta$ is a high-dimensional polytope.
+- `r J * (P - 1)` data points $= `r J` \times `r P - 1`$: `r J` polling places, each with `r P - 1` free vote shares (`r P` parties, summing to one).
+- $D = `r format(sum(A_raw > 0), big.mark = "{,}")` \times `r P - 1` - `r J * (P - 1)` = `r format((sum(A_raw > 0) - J) * (P - 1), big.mark = "{,}")`$ free parameters in $\boldsymbol{\Theta}  = \{ \theta_{jkp} \}$: i.e., we have `r format(sum(A_raw > 0), big.mark = ",")` non-zero elements of $\mathbf{A}$, each with `r P - 1` free vote shares, less the `r J * (P - 1)` polling place constraints.
+- The feasible set $\mathcal{T}$ is the set of all $\boldsymbol{\Theta}$ satisfying @eq-accounting, with $\theta_{jkp} \geq 0$ and $\sum_p \theta_{jkp} = 1$.
+- $\mathcal{T}$ is a high-dimensional **polytope** (in 3d, think a faceted gemstone): both equality constraints together define a $D$-dimensional surface; $\theta_{jkp} \geq 0$ cuts $\mathcal{T}$ out of it.
 
 - Two assumptions can shrink the feasible set, each in opposite directions:
 
 | | Assumes | For Wentworth |
 |---|---|---|
-| **Forward** $\;\theta_{jkp} = \theta_{kp}$ | an SA1's voters vote alike wherever they turn out | no solution exists: at least 1,535 votes cannot be reconciled |
-| **Backward** $\;\theta_{jkp} = \theta_{jp}$ | a polling place's voters vote alike wherever they live | always computable: this is the PRAE |
+| **Forward:** $\;\theta_{jkp} = \theta_{kp}$ | an SA1's voters vote alike wherever they turn out | no solution exists: at least 1,535 votes cannot be reconciled |
+| **Backward:** $\;\theta_{jkp} = \theta_{jp}$ | a polling place's voters vote alike wherever they live | always computable: this is the PRAE |
 
 ::: {.takeaway}
 A point estimate conceals the indeterminacy.  Whatever precision it conveys comes from the assumption.
@@ -506,7 +652,7 @@ A point estimate conceals the indeterminacy.  Whatever precision it conveys come
 
 ::::::
 
-## This is ecological inference, tranposed {.smaller}
+## This is ecological inference, transposed {.smaller}
 
 :::::: {.big}
 
@@ -617,7 +763,7 @@ The SA1 share $\boldsymbol{\theta}_k = \{\theta_{kp}\}$ is the *realised* share:
 
 :::
 
-::: {.column style="width: 46%; font-size: 1.25em;"}
+::: {.column .card style="width: 46%; font-size: 1.2em;"}
 
 ::: {.tight}
 
@@ -832,7 +978,7 @@ ojs_define(reg = reg_long)
 
 - **Specification matters more than data** at the levels the data say least about: adding polling place effects moved the median Teal interval from `r sprintf("%.0f", median(est$nob_width[est$party == "Teal"]))` to `r med("m_lo", "m_hi", "Teal")` points
 
-- **Spatially clustered residuals** at polling places, more so for Teal than Liberal.  A penalised spatial surface narrows the intervals (Teal 27 to 22 points), but in simulation such narrowing came without better accuracy.
+- **Spatially clustered residuals** at polling places, more so for Teal than Liberal.  A penalised spatial surface narrows the intervals (Teal 27 to 22 points): in simulation that is warranted if the spatial structure is real, and costs coverage if it is not.  The data do not say which.
 
 - **Point estimates follow the covariates.**  Swapping one covariate (Indigenous share for renters) moves the Liberal estimate by more than 5 points in `r sprintf("%.0f", hm_cs$alt$moved_gt5[grepl("^Indigenous", hm_cs$alt$model) & hm_cs$alt$party == "LP"])`% of SA1s.
 
