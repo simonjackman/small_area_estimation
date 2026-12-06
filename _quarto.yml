@@ -7,9 +7,10 @@ website:
   google-analytics: 'G-DD0XG6JZDH'
 author:
   - name: "Simon Jackman"
-    title: "Honorary Professor"
-    affiliation: "University of Sydney"
-    email: "simonjackman@icloud.com"
+    affiliations:
+      - name: "Canberra School of Government"
+      - name: "University of Canberra"
+    email: "simon.jackman@canberra.edu.au"
     orcid: 0000-0001-7421-4034
     url: https://simonjackman.netlify.app
 title-block-banner: "#2780e3"

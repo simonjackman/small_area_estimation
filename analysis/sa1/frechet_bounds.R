@@ -11,13 +11,23 @@
 #   theta_{jkp} >= 0, sum_p theta_{jkp} = 1  (simplex)
 #   theta_{jkp} free to vary across j for same k  (no fwd eq)
 #
-# The bounds are:
-#   L_{kp} = max_{j: A[j,k]>0} max(0, (Y[j,p] - (1-A[j,k])) / A[j,k])
-#   U_{kp} = min_{j: A[j,k]>0} min(1, Y[j,p] / A[j,k])
+# Per polling place, the cell-level limits are:
+#   L_{jkp} = max(0, (Y[j,p] - (1-A[j,k])) / A[j,k])
+#   U_{jkp} = min(1, Y[j,p] / A[j,k])
+# and, because theta_{jkp} is free across j, the SA1-level bounds are
+# the routing-weighted sums:
+#   L_{kp} = sum_{j: A[j,k]>0} B[k,j] * L_{jkp}
+#   U_{kp} = sum_{j: A[j,k]>0} B[k,j] * U_{jkp}
 #
 # These are ALWAYS feasible (unlike the forward equation bounds)
 # and are SHARP: every value in [L_{kp}, U_{kp}] is achievable
-# by some valid cell-level theta_{jkp}.
+# by some valid cell-level theta_{jkp}. They equal the
+# simplex-constrained LP bounds in Frechet_bounds_simplex_additivity.R.
+#
+# Intersecting the per-polling-place intervals (max_j L_{jkp},
+# min_j U_{jkp}) instead gives the bounds under the forward equation
+# (theta_{jkp} = theta_{kp} for all j). An earlier version of this
+# file computed that intersection under the additivity label.
 #
 # The PRAE lies within these bounds by construction:
 #   L_{kp} <= PRAE_{kp} <= U_{kp}
@@ -63,8 +73,8 @@ frechet_bounds_additivity <- function(A_star, V_counts,
   #   At each active j:
   #     lb_j = max(0, (Y[j,p] - (1 - A[j,k])) / A[j,k])
   #     ub_j = min(1,  Y[j,p] / A[j,k])
-  #   L_{kp} = max over active j of lb_j
-  #   U_{kp} = min over active j of ub_j
+  #   L_{kp} = sum over active j of B[k,j] * lb_j
+  #   U_{kp} = sum over active j of B[k,j] * ub_j
 
   lower <- matrix(0,   K, P, dimnames = list(NULL, party_names))
   upper <- matrix(1,   K, P, dimnames = list(NULL, party_names))
@@ -91,8 +101,8 @@ frechet_bounds_additivity <- function(A_star, V_counts,
       lb_j <- pmax(0, (y_jp - (1 - A_k)) / A_k)
       ub_j <- pmin(1,  y_jp / A_k)
 
-      lower[k, p] <- max(lb_j)
-      upper[k, p] <- min(ub_j)
+      lower[k, p] <- sum(B[k, active_j] * lb_j)
+      upper[k, p] <- sum(B[k, active_j] * ub_j)
 
       # Flag if bounds are empty (should not happen under additivity)
       if (lower[k, p] > upper[k, p] + tol) {

@@ -195,17 +195,34 @@ gs_update_par <- function(st, par, dat, prior, tune) {
   }
   if (np) par$lambda <- rgamma(1, 1 + np * Pm1 / 2, 1 + 0.5 * sum(diag(solve(par$Sigma, BtB))))
 
-  # delta | eta_jk, eta_k, Omega (flat prior; ordinary venues are the reference)
+  # delta | eta_jk, eta_k, Omega (ordinary venues are the reference). Flat prior unless
+  # prior$delta_sd is supplied: then Delta[p, v] ~ N(delta_mean[p, v], delta_sd[p, v]^2)
+  # independently, with delta_sd = Inf leaving that element flat.
   D <- st$eta_jk - st$eta_k[dat$ck, , drop = FALSE]
   if (!is.null(par$b)) D <- D - par$b[dat$cj, , drop = FALSE]
   U <- chol(par$Omega)
   for (v in 2:dat$nv) {
     iv <- which(dat$cv == v)
-    par$Delta[, v] <- colMeans(D[iv, , drop = FALSE]) + as.vector(rnorm(Pm1) %*% U) / sqrt(length(iv))
+    p0 <- if (is.null(prior$delta_sd)) numeric(Pm1) else 1 / prior$delta_sd[, v]^2   # prior precisions
+    if (all(p0 == 0)) {
+      par$Delta[, v] <- colMeans(D[iv, , drop = FALSE]) + as.vector(rnorm(Pm1) %*% U) / sqrt(length(iv))
+    } else {
+      m0 <- prior$delta_mean[, v]
+      Oi <- solve(par$Omega)
+      C  <- solve(length(iv) * Oi + diag(p0, Pm1)); C <- (C + t(C)) / 2
+      par$Delta[, v] <- as.vector(C %*% (Oi %*% colSums(D[iv, , drop = FALSE]) + p0 * m0)) +
+        as.vector(rnorm(Pm1) %*% chol(C))
+    }
     # shift the offset and that venue's cells together
     sh <- rnorm(Pm1, 0, tune[["delta"]])
     ejk <- st$eta_jk; ejk[iv, ] <- sweep(ejk[iv, , drop = FALSE], 2, sh, "+")
-    if (log(runif(1)) < sum(gs_ll_cell(ejk[iv, , drop = FALSE], st$y[iv, , drop = FALSE], dat$cn[iv])) -
+    lpr <- if (any(p0 > 0)) {
+      f <- p0 > 0
+      -0.5 * sum(p0[f] * ((par$Delta[f, v] + sh[f] - prior$delta_mean[f, v])^2 -
+                          (par$Delta[f, v] - prior$delta_mean[f, v])^2))
+    } else 0
+    if (log(runif(1)) < lpr +
+                        sum(gs_ll_cell(ejk[iv, , drop = FALSE], st$y[iv, , drop = FALSE], dat$cn[iv])) -
                         sum(gs_ll_cell(st$eta_jk[iv, , drop = FALSE], st$y[iv, , drop = FALSE], dat$cn[iv]))) {
       st$eta_jk <- ejk; par$Delta[, v] <- par$Delta[, v] + sh; acc[["delta"]] <- acc[["delta"]] + 1 / (dat$nv - 1)
     }
@@ -275,6 +292,9 @@ gibbs_sa1 <- function(dat, n_iter = 6000L, n_warmup = 2000L, thin = 5L,
   prior$S0_omega <- diag(prior$sd_omega^2 * (prior$nu0 - Pm1 - 1), Pm1)
   if (is.null(prior$sd_tau)) prior$sd_tau <- 0.3
   prior$S0_tau <- diag(prior$sd_tau^2 * (prior$nu0 - Pm1 - 1), Pm1)
+  if (!is.null(prior$delta_sd))
+    stopifnot(identical(dim(prior$delta_sd), c(Pm1, dat$nv)), identical(dim(prior$delta_mean), c(Pm1, dat$nv)),
+              all(prior$delta_sd > 0), all(is.finite(prior$delta_mean[is.finite(prior$delta_sd)])))
 
   # start the SA1 effects at the proportional reverse allocation estimate
   Bm <- matrix(0, dat$K, dat$J); Bm[cbind(dat$ck, dat$cj)] <- dat$cn / dat$n_k[dat$ck]
