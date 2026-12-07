@@ -74,6 +74,60 @@ are not valid (see the 4 December notes).
 
 ---
 
+## Session notes, 6 to 7 December 2026 (slides, HTML paper, publishing)
+
+- **Both documents read the `reported_*.rds` summaries** (renter-share model). `reported_nobooth.rds`
+  is written by `build_reported_summaries.R` only when `swap_nobooth_chain*.rds` exist (they do,
+  since 18:28 on 6 December); without it neither document renders.
+- **HTML paper is published** at https://jackman-sa1.netlify.app (record in `analysis/sa1/_publish.yml`).
+  Republish from `analysis/sa1` with
+  `PATH="/Library/TeX/texbin:$PATH" quarto publish netlify sa1.qmd --no-prompt --no-browser`
+  (re-renders HTML and PDF, about 2 minutes; `--no-prompt` fails without the publish record).
+  The slides' address is `.netlify.app`; `.netlify.com` returns 404.
+- **Interactive figures in the HTML paper** (`#sec-hm-results`): `fig-hm-widths`, `fig-hm-map`,
+  `fig-hm-vs-prae` are OJS plots with a party selector and rollovers; the static ggplot versions
+  sit in `content-visible when-format="pdf"` blocks with `eval: !expr knitr::is_latex_output()`.
+  Data come from chunk `hm-ojs-data` (`ojs_define(hm_geojson, hm_est)`); helpers are prefixed
+  `hm` (`hmScatter`, `hmMap`, `hmWithTip`) to avoid clashing with the paper's other OJS names.
+  HTML shows one party at a time; SA1s with turnout of 20 or fewer are grey on the HTML maps.
+  `fig-hm-prior-profile` is still static. Rollovers not checked by hovering; Safari not checked.
+- **Maths in kable tables with `escape = FALSE`** is raw HTML, which Pandoc does not scan for
+  `$...$`. `hm_math()` (chunk `tbl-hm-variance`) emits `<span class="math inline">` for HTML.
+- **KaTeX accents** in the HTML paper are drawn with the body font (Source Serif Pro), so hats
+  printed inside the letter in every browser, not only Safari. `analysis/sa1/accent-hack-hats.html`
+  (replaces the shared `js/accent-hack.js`, which only matched hats over x-height letters) raises
+  hats by 0.404em, lowers tildes by 0.03em and moves tildes over upright bold left by 0.16em;
+  constants at the top of the file. Checked in Chrome only.
+- **Checking a figure in the long HTML paper:** headless Chrome screenshots do not follow an
+  anchor or a scroll; inject a script into a copy that pins the element (`position: fixed; top: 0`)
+  on a `setTimeout`, and read diagnostics back with `--dump-dom`.
+- **Paper additions:** paragraph in `#sec-hm-vs-sampling` stating SMH as the restriction zero
+  covariate slopes and Sigma = Omega = 0, with delta, beta_j and T unrestricted (they cancel from
+  the table distribution), on the boundary of the parameter space; the uniform distribution is
+  not nested. Paragraph and chunk `smh-dispersion` in `#sec-sampler-assumptions`: turnout-weighted
+  SD of formal-vote share across polling places against the PRAE across SA1s (Teal 6.6 vs 3.5,
+  Liberal 12.4 vs 8.1, Labor 4.9 vs 3.3, Greens 4.5 vs 2.7); the PRAE there is rebuilt from the
+  allocation matrix, not read from `plotData_smh.RData`. Feller is cited as ch. II, sec. 5
+  (section confirmed from an online copy, not the printed book).
+  `chatterjeeFluctuations2014` is in the bib but cited only on the slides.
+- **Slides (now 19 counted slides plus backups).** Deck CSS additions in the header style block:
+  `.reveal-viewport` painted navy (scroll view, R key or window under 435px, and print view
+  showed the dark theme's #191919); `.cards` on a `.columns` block and `.card` on a single
+  `.column` outline columns as cards. Content added: SMH / uniform slide rewritten around
+  deals vs tables and exchangeability, with a toy example (two SA1s of 10 voters, 10 Teal
+  ballots: 5 / 5 split 34% under SMH, 9% uniform; 10 / 0 split 0.0005% and 9%; hard-coded);
+  model slide has the realised-share formula, "two-way model" label, partial pooling and the SMH
+  restriction; selection rationale for polling place effects; polytope gloss; Laplace / Keynes
+  bullet on the PRAE slide (Keynes attribution from memory); particles row and references on the
+  Maxwell-Boltzmann / Bose-Einstein backup slide (fermions follow Fermi-Dirac, a third rule).
+- **Published deck checked 7 December** in headless Chrome with a fresh profile: maps and plots
+  are inline SVG (no tiles); Source Sans Pro is embedded, and loads when the installed copy is
+  blocked; IBM Plex Sans (Google Fonts) and MathJax (jsDelivr) need the network. Not tested:
+  Windows, Safari, Internet Explorer (will not work), rollovers.
+- `quarto publish` uses the file on disk; unsaved editor changes are not included.
+
+---
+
 ## Current model (as of 5 December 2026)
 
 ```
