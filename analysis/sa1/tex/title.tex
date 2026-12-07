@@ -1,0 +1,15 @@
+$-- Quarto's default PDF title partial, with affiliations and email added under each author's name.
+$if(title)$
+\title{$title$$if(thanks)$\thanks{$thanks$}$endif$}
+$endif$
+$if(subtitle)$
+\usepackage{etoolbox}
+\makeatletter
+\providecommand{\subtitle}[1]{% add subtitle to \maketitle
+  \apptocmd{\@title}{\par {\large #1 \par}}{}{}
+}
+\makeatother
+\subtitle{$subtitle$}
+$endif$
+\author{$for(by-author)$$it.name.literal$$for(it.affiliations)$\\ {\normalsize $it.name$}$endfor$$if(it.email)$\\ {\normalsize $it.email$}$endif$$sep$ \and $endfor$}
+\date{$date$}

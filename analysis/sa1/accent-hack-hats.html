@@ -1,0 +1,37 @@
+<script>
+// KaTeX's hat and tilde accents are drawn here with the body font's glyphs, which do not sit
+// where KaTeX's metrics assume.  Hats print inside the letter beneath them, so every hat is
+// raised by a fixed amount, whatever the height of that letter (the shared js/accent-hack.js
+// only matched hats over x-height letters, whose wrapper has top: -3em).  Tildes sit a touch
+// high, and to the right of centre over an upright bold letter; they are lowered slightly and,
+// over upright bold, moved left.
+(function () {
+  var HAT_RAISE_EM = 0.404;
+  var TILDE_LOWER_EM = 0.03;
+  var TILDE_BOLD_LEFT_EM = 0.16;
+  function fixAccents() {
+    document.querySelectorAll(".katex .accent-body > .mord").forEach(function (m) {
+      var ch = m.textContent;
+      if (ch !== "^" && ch !== "~") return;
+      var body = m.parentElement, wrapper = body.parentElement;
+      var top = parseFloat(wrapper.style.top);
+      if (isNaN(top) || wrapper.dataset.accentFixed) return;
+      wrapper.dataset.accentFixed = "1";
+      if (ch === "^") {
+        wrapper.style.top = (top - HAT_RAISE_EM).toFixed(4) + "em";
+        return;
+      }
+      wrapper.style.top = (top + TILDE_LOWER_EM).toFixed(4) + "em";
+      var base = wrapper.previousElementSibling;
+      if (base && base.querySelector(".mathbf")) {
+        body.style.left = ((parseFloat(body.style.left) || 0) - TILDE_BOLD_LEFT_EM).toFixed(4) + "em";
+      }
+    });
+  }
+  // KaTeX renders after the DOM is ready, so try more than once; each accent is moved only once
+  document.addEventListener("DOMContentLoaded", function () {
+    [500, 2000, 5000].forEach(function (ms) { setTimeout(fixAccents, ms); });
+  });
+  window.addEventListener("load", fixAccents);
+})();
+</script>

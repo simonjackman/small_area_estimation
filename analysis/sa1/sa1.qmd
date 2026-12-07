@@ -2,7 +2,7 @@
 title: "Spatial disaggregation of vote shares for Australian elections"
 title-block-banner: true
 description: &abstract |
-  Australian electoral authorities publish vote counts by polling place and a matrix of turnout counts linking SA1s (Statistical Area 1, clusters of about 260 adult citizens) to polling places. Analysts routinely combine the two to estimate vote shares at the SA1 level, with little methodological guidance. The problem is ill-posed: the data are consistent with a high-dimensional polytope of solutions, and because so many votes are cast at a few early voting centres and by post, each drawing voters from across a division, that set is wide. The commonly used proportional reverse allocation estimator (PRAE) picks one point in it by assuming that everyone voting at a polling place has the same preferences wherever they live. Each SA1's estimate is then an average over much the same few large polling places, so the estimates are overly homogeneous across SA1s, and they carry no account of their uncertainty. Using the division of Wentworth at the 2025 Federal election, we derive the bounds the data imply, compare ways of sampling the feasible set, and fit a Bayesian hierarchical model with SA1-level Census covariates and polling-place effects, drawing on ecological inference and algebraic statistics. The model's point estimates vary two to three times as much across SA1s as the PRAE's. It yields narrower credible intervals than uniform sampling for the two leading candidates only, and even that depends on priors about which the data say little. Estimates of SA1-level vote shares are therefore necessarily imprecise and sensitive to modelling choices. Point estimates that ignore this indeterminacy are naïve; a model that states its assumptions, uses covariates and reports the uncertainty that remains is probably the best one can do.
+  Australian electoral authorities publish vote counts by polling place and a matrix of turnout counts linking SA1s (Statistical Area 1, clusters of about 260 adult citizens) to polling places. Analysts routinely combine the two to estimate vote shares at the SA1 level, with little methodological guidance. The problem is ill-posed. The data are consistent with a high-dimensional polytope of equally feasible SA1 level vote shares.  Because so many votes are cast at a few early voting centres and by post --- each drawing voters from across a division --- the polytope of feasible estimates is wide. The commonly used proportional reverse allocation estimator (PRAE) picks one point in that polytope by assuming that everyone voting at a polling place has the same voting profile irrespective of their originating SA1.  Each SA1's estimate is then heavily driven by results at the same few large polling places, so the estimates are overly homogeneous across SA1s, and unaccompanied by any assessment of uncertainty or acknowledgement of the problem's indeterminacy.  Using the division of Wentworth at the 2025 Federal election, we derive the bounds the data imply, compare methods of sampling from the feasible polytope, and fit a Bayesian hierarchical model with SA1-level Census covariates and polling-place effects, drawing on ecological inference and algebraic statistics. The model's point estimates vary two to three times as much across SA1s as the PRAE's. Credible intervals on the model estimates are more narrow than those from uniform sampling for the two leading candidates only, but dependent on priors little modified by the data.  Estimates of SA1-level vote shares are necessarily imprecise and sensitive to modelling choices. Point estimates of SA1-level vote shares that ignore this indeterminacy are naïve; a model that states its assumptions, uses covariates and reports the uncertainty that remains is probably the best one can do.
    
 date: now
 date-format: "h:mmA D MMMM YYYY"
@@ -19,12 +19,12 @@ editor:
     wrap: 72
 format:
   html:
+    reference-location: margin
     include-in-header:
       text: |
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1/dist/leaflet.css" />
     include-after-body:
-      - file: js/accent-hack.js
-      - file: js/appendix-toc.html
+      - file: accent-hack-hats.html
   pdf:
     abstract: *abstract
     number-sections: true
@@ -348,7 +348,9 @@ The almost universally used procedure is a naïve, proportional allocation of vo
 
 Moreover, these small area estimates are attempts to solve an _ill-posed inverse problem_, an inferential problem admitting no unique solution.  In our experience this is seldom acknowledged when the estimates are put to use.  
 
-Here we unpack the problem, revealing why the polling place to SA1 projection task is ill-posed.  Absent assumptions, additional data or both, only a _range_ of feasible vote shares can be inferred at the SA1 level.  In general, a _distribution_ over a feasible set of SA1 level estimates can be generated.   We first present the dispersion of these distributions over SA1-level vote shares, before considering how to make those distributions less dispersed.   We incorporate SA1-level Census data in a Bayesian, hierarchical statistical model that concentrates probability within the feasible set (the set itself is unchanged), yielding narrower intervals than uniform sampling from that set for some parties, though not for all, and only under a prior for the model's variance components that the data do little to inform.   
+Here we unpack the problem, revealing why the polling place to SA1 projection task is ill-posed.  Only a _range_ of feasible vote shares can be inferred at the SA1 level; additional data and assumptions can constrain or shape those ranges and the data offer few clues as to which assumptions are more valid than others.   In general, the scientifically defensible position is that a _distribution_ over a feasible set of SA1 level estimates can be generated; analysts might choose to summarise those distributions with statistics like the mean, but the underlying uncertainty and reliance on assumptions should be acknowledged.
+
+We first present the dispersion of these distributions over SA1-level vote shares, before considering how to make those distributions less dispersed.   We incorporate SA1-level Census data in a Bayesian, hierarchical statistical model that concentrates probability within the feasible set (the set itself is unchanged), yielding narrower intervals than uniform sampling from that set for some partie (though not for all), and only under a prior for the model's variance components that the data do little to inform.   
 
 This is no mere technical exercise.  Campaign resources are allocated based on these SA1-level estimates, as well as inferences about the socio-demographic correlates of voter support for candidates and parties.  We explore these consequences below.   
 
@@ -1259,7 +1261,7 @@ map2 = {
   let osmLayer = async () => {
     const out = await 
       L.tileLayer(
-        'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+        'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=cb1_5m52_1_846b3e87eb4bab9977c96da9',
         {
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
 	        subdomains: 'abcd',
@@ -1994,9 +1996,9 @@ But even a brief reflection on turnout patterns in Australian elections reveals 
 
 Assigning the identical vote shares from these large and widely utilised polling places back to each SA1 has the result of _homogenising_ estimated vote shares across SA1s, shrinking each SA1's distinctiveness towards the vote shares observed at these large polling places drawing on votes from many or almost all SA1s in the division. Yet, absent data or methods to do things differently, the PRAE has become a common default method for estimating SA1-level vote shares from polling place data.^[A similarly simple model also appears in the ecological inference literature, the so-called "neighborhood model" [@freedmanEcologicalRegressionVoting1991], held out as an example of how implausible-yet-implementable models are often the most the data can support: such is the nature of ill-posed inverse problems like EI or the current problem.]
 
-## Summary
+## The story so far
 
-In summary:
+My argument and conclusions, thus far:
  
  - recovering SA1 level estimates of vote shares is an ill-posed inverse problem, with more unknown parameters than observed data points, and no unique solution;
 
@@ -2263,7 +2265,7 @@ smh_disp_f <- function(v, p) sprintf("%.1f", smh_disp[[v]][p])
 
 The assumption behind the SMH distribution also has an implication that can be set against the polling place results without recourse to a model.  Under it an SA1's expected vote share, the PRAE, is a weighted average of the shares recorded at the polling places its voters attend, and averages vary less than the quantities averaged: weighting by turnout, the PRAE cannot vary more across SA1s than vote shares vary across polling places (exactly so for shares of all votes, and very nearly so for shares of the formal vote).  In Wentworth the standard deviation of the Teal incumbent's share of the formal vote is `r smh_disp_f("pp", "Teal")` percentage points across polling places but `r smh_disp_f("sa1", "Teal")` points across SA1s under the PRAE; the corresponding figures are `r smh_disp_f("pp", "LP")` and `r smh_disp_f("sa1", "LP")` for the Liberal candidate, `r smh_disp_f("pp", "ALP")` and `r smh_disp_f("sa1", "ALP")` for Labor, and `r smh_disp_f("pp", "GRN")` and `r smh_disp_f("sa1", "GRN")` for the Greens.  SA1s, areas of about 260 adults, are thereby held to differ from one another about half to two-thirds as much as tallies of hundreds or thousands of votes.  Residential sorting leads us to expect the reverse, with small areas more varied than the larger aggregates formed from them.  This does not refute the assumption, which the polling place results cannot do, but it is a reason to doubt it that owes nothing to the model of @sec-hierarchical.
 
-The two measures can also be read as two answers to the question of which outcomes are to be treated as equally likely, a question the principle of insufficient reason invoked in @sec-naive leaves open.  Label the voters at polling place $j$ and the ballots counted there, and suppose that every assignment of ballots to voters is equally likely.  The number of assignments that produce a given table $\bfZ_j$ is proportional to $1/\prod_{k,p} Z_{jkp}!$, so the distribution induced on tables is the SMH distribution; tables in which each SA1's votes are divided in roughly the proportions $Y_{jp}$ are produced by vastly more assignments than the rest, which is why that distribution is concentrated around them [@diaconisStatisticalEnumeration2022].  Suppose instead that every feasible table is equally likely, however many assignments produce it: this is the uniform distribution.  In the terms of @diaconisRandomSamplingContingency2025, the tables are the orbits of the assignments under relabelling of voters within SA1s and of ballots within parties; a uniformly random assignment gives the SMH distribution over orbits, while the Burnside process of [Appendix @sec-sampling] gives the uniform distribution over them.  The same choice arises in statistical mechanics, in counting the ways that particles can occupy states: equal weight on arrangements of labelled particles is Maxwell--Boltzmann statistics, and equal weight on the occupancy counts is Bose--Einstein statistics [@feller1968, ch. II].  The analogy is ours, but it is close: the SMH distribution is the counterpart of the former for tables with both margins fixed, and the uniform distribution the counterpart of the latter.  Two points follow.  First, indifference does not single out a measure.  Applied to assignments of ballots it yields the PRAE and the narrow SMH intervals; applied to tables it yields the uniform distribution, with different means and much wider intervals.  Second, that voters and ballots are in fact distinguishable does not favour the first of these.  Distinguishable assignments are equally likely only if the voters from every SA1 at a polling place are alike in their propensities to support each party, which is @def-conditional-independence-backward again; and, as noted above, the uniform distribution arises with perfectly distinguishable voters once those propensities are unknown and free to differ from cell to cell.  In physics, experiment determines which way of counting describes a given kind of particle.  Here the margins of the tables are all we observe, and they cannot discriminate between the two.
+The two measures can also be read as two answers to the question of which outcomes are to be treated as equally likely, a question the principle of insufficient reason invoked in @sec-naive leaves open.  Label the voters at polling place $j$ and the ballots counted there, and suppose that every assignment of ballots to voters is equally likely.  The number of assignments that produce a given table $\bfZ_j$ is proportional to $1/\prod_{k,p} Z_{jkp}!$, so the distribution induced on tables is the SMH distribution; tables in which each SA1's votes are divided in roughly the proportions $Y_{jp}$ are produced by vastly more assignments than the rest, which is why that distribution is concentrated around them [@diaconisStatisticalEnumeration2022].  Suppose instead that every feasible table is equally likely, however many assignments produce it: this is the uniform distribution.  In the terms of @diaconisRandomSamplingContingency2025, the tables are the orbits of the assignments under relabelling of voters within SA1s and of ballots within parties; a uniformly random assignment gives the SMH distribution over orbits, while the Burnside process of [Appendix @sec-sampling] gives the uniform distribution over them.  The same choice arises in statistical mechanics, in counting the ways that particles can occupy states: equal weight on arrangements of labelled particles is Maxwell--Boltzmann statistics, and equal weight on the occupancy counts is Bose--Einstein statistics [@feller1968, ch. II, sec. 5].  The analogy is ours, but it is close: the SMH distribution is the counterpart of the former for tables with both margins fixed, and the uniform distribution the counterpart of the latter.  Two points follow.  First, indifference does not single out a measure.  Applied to assignments of ballots it yields the PRAE and the narrow SMH intervals; applied to tables it yields the uniform distribution, with different means and much wider intervals.  Second, that voters and ballots are in fact distinguishable does not favour the first of these.  Distinguishable assignments are equally likely only if the voters from every SA1 at a polling place are alike in their propensities to support each party, which is @def-conditional-independence-backward again; and, as noted above, the uniform distribution arises with perfectly distinguishable voters once those propensities are unknown and free to differ from cell to cell.  In physics, experiment determines which way of counting describes a given kind of particle.  Here the margins of the tables are all we observe, and they cannot discriminate between the two.
 
 Two consequences follow.  First, the intervals produced by either sampler are narrower than the Fréchet bounds, and that narrowing is due entirely to the choice of measure; the data contribute nothing beyond the bounds.  Second, uniformity over tables is not a neutral expression of ignorance about SA1-level vote shares.  It is one model among others, and a model in which an SA1's voters tend to vote alike wherever they turn out can imply wider intervals.  We take this up in @sec-hm-vs-sampling.
 
@@ -2482,7 +2484,7 @@ map = {
 
   const m = L.map(container).setView([-33.88, 151.22], 12);
 
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=cb1_5m52_1_846b3e87eb4bab9977c96da9", {
     attribution: "© OpenStreetMap contributors © CARTO",
     subdomains: "abcd", maxZoom: 19
   }).addTo(m);
@@ -3301,11 +3303,16 @@ _Variance components._  @tbl-hm-variance summarises the three covariance matrice
 ```{r}
 #| label: tbl-hm-variance
 #| tbl-cap: "Posterior summaries of the variance components of the hierarchical model, division of Wentworth, 2025.  Each covariance matrix is summarised by the root mean square of the standard deviations (log-odds scale) on its diagonal.  $\\hat{R}$ is the potential scale reduction factor computed across chains."
+## with escape = FALSE the HTML table is raw HTML, which Pandoc does not scan for $...$; mark
+## the maths up as Pandoc itself would, so that KaTeX renders it
+hm_math <- function(x) {
+  if (knitr::is_latex_output()) paste0("$", x, "$") else paste0('<span class="math inline">', x, "</span>")
+}
 hm$vc |>
   filter(logodds == "RMS") |>
   mutate(
     level = c(Sigma = "SA1s, given covariates", Omega = "SA1-by-polling-place cells", Tau = "Polling places, given type")[component],
-    symbol = c(Sigma = "$\\boldsymbol{\\Sigma}$", Omega = "$\\boldsymbol{\\Omega}$", Tau = "$\\mathbf{T}$")[component],
+    symbol = hm_math(c(Sigma = "\\boldsymbol{\\Sigma}", Omega = "\\boldsymbol{\\Omega}", Tau = "\\mathbf{T}")[component]),
     ci = sprintf("%.2f to %.2f", lo, hi)
   ) |>
   select(symbol, level, mean, ci, rhat) |>
@@ -3313,7 +3320,7 @@ hm$vc |>
     # escape = FALSE, so a bare % would start a LaTeX comment and swallow the rest of the header row
     col.names = c("", "Level", "Posterior mean",
                   if (knitr::is_latex_output()) "95\\% credible interval" else "95% credible interval",
-                  "$\\hat{R}$"),
+                  hm_math("\\hat{R}")),
     digits = 2, align = c("l", "l", "r", "c", "r"), booktabs = TRUE, escape = FALSE
   )
 ```
@@ -3390,8 +3397,38 @@ hm_w |>
   add_header_above(c(" " = 2, "Sampling from the feasible set" = 2, "Hierarchical model" = 4, " " = 1))
 ```
 
+::::: {.content-visible when-format="html"}
+
+:::: {#fig-hm-widths}
+
+```{ojs}
+viewof hmPartyWidths = Inputs.radio(hmParties, {value: "Teal"})
+{
+  const d = hmEst.filter(r => r.party === hmPartyWidths);
+  const domain = [0, Math.ceil(d3.max(hmEst, r => Math.max(r.u_w, r.m_w)) / 10) * 10];
+  return hmScatter(d, {
+    x: "u_w", y: "m_w", domain,
+    xlabel: "Uniform sampling, 95% credible interval width (percentage points) →",
+    ylabel: "↑ Hierarchical model, 95% credible interval width",
+    fmt: r => `${r.suburb} · SA1 ${r.SA1}\nTurnout: ${r.n_k}\nUniform sampling, width: ${r.u_w.toFixed(0)} points\nModel, width: ${r.m_w.toFixed(0)} points (${hmIv(r.lo, r.hi)})`
+  });
+}
+```
+
+```{=html}
+```
+
+Widths of 95% credible intervals for realised SA1-level shares of the formal vote under the hierarchical model with polling place effects (vertical axis) and under uniform sampling from the feasible set (horizontal axis).  Each point is an SA1, with size proportional to turnout.  Points below the diagonal line are SA1s for which the model yields the narrower interval.  Select a party with the buttons above the plot; move the pointer over a point for details of that SA1.
+
+::::
+
+:::::
+
+:::: {.content-visible when-format="pdf"}
+
 ```{r}
 #| label: fig-hm-widths
+#| eval: !expr knitr::is_latex_output()
 #| fig-cap: "Widths of 95% credible intervals for realised SA1-level shares of the formal vote under the hierarchical model with polling place effects (vertical axis) and under uniform sampling from the feasible set (horizontal axis), by party.  Each point is an SA1, with size proportional to turnout.  Points below the diagonal line are SA1s for which the model yields the narrower interval."
 ggplot(
   hm_sa1 |> mutate(party = factor(hm_parties[party], levels = hm_parties)),
@@ -3411,6 +3448,8 @@ ggplot(
   )
 ```
 
+::::
+
 ```{r}
 #| label: hm-point-estimates
 ## posterior means of realised shares alongside the PRAE (both as shares of the formal vote)
@@ -3428,6 +3467,120 @@ hm_pt_cor <- range(sapply(split(hm_pt20, hm_pt20$party), \(d) cor(d$mean, d$prae
 hm_pt_in <- range(sapply(split(hm_pt20, hm_pt20$party), \(d) mean(d$prae >= d$lo & d$prae <= d$hi)))
 ```
 
+```{r}
+#| label: hm-ojs-data
+## data for the interactive (HTML) versions of the figures in this section: percentage points,
+## SA1s with turnout above 20; polygons in MGA zone 56 (metres) so the browser can treat them as planar
+hm_ojs_sa1 <- st_read(here("data/2025/wentworth/sa1_wentworth_shp.json"), quiet = TRUE) |>
+  select(SA1, suburb = SA2_NAME21)
+hm_ojs_est <- hm_pt20 |>
+  filter(party %in% names(hm_parties)) |>
+  transmute(
+    SA1, party = unname(hm_parties[party]), n_k,
+    across(c(prae, mean, lo, hi), \(x) round(100 * unname(x), 1)),
+    u_w = round(100 * unname(b_width), 1), m_w = round(100 * unname(width), 1)
+  ) |>
+  left_join(st_drop_geometry(hm_ojs_sa1), by = "SA1")
+hm_ojs_geo <- hm_ojs_sa1 |>
+  st_transform(7856) |>
+  st_simplify(preserveTopology = TRUE, dTolerance = 4) |>
+  left_join(
+    hm_ojs_est |>
+      filter(party %in% c("Teal", "Liberal")) |>
+      select(SA1, party, n_k, prae, mean, lo, hi) |>
+      pivot_wider(names_from = party, values_from = c(prae, mean, lo, hi)),
+    by = "SA1"
+  )
+ojs_define(hm_geojson = geojsonsf::sf_geojson(hm_ojs_geo, digits = 0), hm_est = hm_ojs_est)
+```
+
+::::: {.content-visible when-format="html"}
+
+```{ojs}
+hmSa1 = JSON.parse(hm_geojson)
+hmEst = transpose(hm_est)
+hmParties = ["Teal", "Liberal", "Labor", "Greens"]
+hmPct = x => x == null ? "—" : x.toFixed(1) + "%"
+hmIv = (lo, hi) => lo == null ? "—" : `${lo.toFixed(0)} to ${hi.toFixed(0)}%`
+hmPlotStyle = ({background: "transparent", fontSize: "13px", fontFamily: "inherit"})
+// one tooltip shared by the figures of this section
+hmTipDiv = {
+  const div = document.createElement("div");
+  Object.assign(div.style, {
+    position: "fixed", pointerEvents: "none", display: "none", zIndex: 1000,
+    background: "white", color: "black", border: "1px solid #999", borderRadius: "4px",
+    boxShadow: "0 1px 4px rgba(0,0,0,0.25)", padding: "6px 10px",
+    font: "13px/1.45 system-ui, sans-serif", whiteSpace: "pre"
+  });
+  document.body.append(div);
+  invalidation.then(() => div.remove());
+  return div;
+}
+// Plot.pointer sets plot.value to the datum under the pointer and fires "input"
+function hmWithTip(plot, fmt) {
+  const hide = () => { hmTipDiv.style.display = "none"; };
+  plot.addEventListener("input", () => {
+    const d = plot.value;
+    if (d == null) return hide();
+    hmTipDiv.textContent = fmt(d);
+    hmTipDiv.style.display = "block";
+  });
+  plot.addEventListener("pointermove", (event) => {
+    const flip = event.clientX > window.innerWidth - 300;
+    hmTipDiv.style.left = (flip ? event.clientX - 14 - hmTipDiv.offsetWidth : event.clientX + 14) + "px";
+    hmTipDiv.style.top = (event.clientY + 14) + "px";
+  });
+  plot.addEventListener("pointerleave", hide);
+  return plot;
+}
+// one point per SA1, sized by turnout, with the line of equality
+function hmScatter(data, {x, y, xlabel, ylabel, domain, fmt, size = 520}) {
+  const plot = Plot.plot({
+    width: size, height: size, marginLeft: 56, marginBottom: 48, marginTop: 24,
+    style: hmPlotStyle,
+    x: {label: xlabel, domain, grid: true},
+    y: {label: ylabel, domain, grid: true},
+    r: {range: [1.5, 7]},
+    marks: [
+      Plot.line(domain.map(v => ({v})), {x: "v", y: "v", stroke: "#555"}),
+      Plot.dot(data, {x, y, r: "n_k", fill: "#2780e3", fillOpacity: 0.3, stroke: "#2780e3", strokeWidth: 0.6}),
+      Plot.dot(data, Plot.pointer({x, y, r: 9, stroke: "black", strokeWidth: 1.5}))
+    ]
+  });
+  const div = html`<div style="display:flex;justify-content:center;"></div>`;
+  div.append(hmWithTip(plot, fmt));
+  return div;
+}
+function hmDomain(v, step = 5) {
+  return [Math.floor(d3.min(v) / step) * step, Math.ceil(d3.max(v) / step) * step];
+}
+function hmMap(field, domain, title, fmt, {width = 370, height = 400} = {}) {
+  const plot = Plot.plot({
+    width, height,
+    style: {background: "transparent"},
+    projection: {type: "reflect-y", domain: hmSa1, inset: 6},
+    color: {type: "linear", scheme: "viridis", domain, unknown: "#d9d9d9"},
+    marks: [
+      Plot.geo(hmSa1.features, {fill: d => d.properties[field], stroke: "white", strokeWidth: 0.25}),
+      Plot.geo(hmSa1.features, Plot.pointer(Plot.centroid({stroke: "black", strokeWidth: 1.8})))
+    ]
+  });
+  const legend = Plot.legend({color: {type: "linear", scheme: "viridis", domain, label: "Share of the formal vote (%)"}, width: 260, marginLeft: 14, marginRight: 14, ticks: 5});
+  legend.style.display = "block";
+  legend.style.margin = "0 auto";
+  return html`<div style="text-align:center;">
+    <div style="font-weight:600;margin-bottom:2px;">${title}</div>
+    ${legend}
+    ${hmWithTip(plot, f => fmt(f.properties))}
+  </div>`;
+}
+```
+
+```{=html}
+```
+
+:::::
+
 _Point estimates._  @fig-hm-map maps the posterior means of the realised SA1-level vote shares for the Teal and Liberal candidates alongside the PRAE, and @fig-hm-vs-prae plots one against the other for the four largest parties.  The two sets of estimates agree on the division-wide result, as they must, and they are positively correlated across SA1s (correlations between `r sprintf("%.2f", hm_pt_cor[1])` and `r sprintf("%.2f", hm_pt_cor[2])`, depending on the party).  But the model's estimates differ far more from one SA1 to the next.  The standard deviation across SA1s of the estimated Teal share is `r hm_pt_sd("mean", "Teal")` percentage points under the model against `r hm_pt_sd("prae", "Teal")` for the PRAE (and `r hm_pt_sd("b_mean", "Teal")` for the means from uniform sampling); for the Liberal candidate the corresponding figures are `r hm_pt_sd("mean", "LP")`, `r hm_pt_sd("prae", "LP")` and `r hm_pt_sd("b_mean", "LP")`.  The PRAE nonetheless lies inside the model's 95% credible interval for most SA1s (between `r sprintf("%.0f", 100 * hm_pt_in[1])`% and `r sprintf("%.0f", 100 * hm_pt_in[2])`%, depending on the party), a reminder of how wide those intervals are.  The greater dispersion of the model's estimates comes almost entirely from the covariates.  @tbl-hm-decomp sets the dispersion of the posterior means beside that of the vote shares implied by the fitted covariate surface alone, $\text{softmax}\left((\hat{\boldsymbol{\Gamma}}' \mathbf{b}(\bfx_k))', 0\right)$ with $\boldsymbol{\Gamma}$ at its posterior mean, which omits the SA1-level residuals, the offsets for types of polling place, the polling place effects and the cell-level variation.  The two are almost equally dispersed and are highly correlated; the surface accounts for at least `r sprintf("%.0f", 100 * min(hm_dec$r2))`% of the variance across SA1s of the posterior means for each party.  The model's point estimates are thus close to the predictions of an ecological regression of polling place results on the Census characteristics of the SA1s they draw on: the polling place results inform the coefficients of that regression, but say little about how far any one SA1 departs from its prediction.  The dispersion shows that the homogeneity of the PRAE is a property of that estimator and not of the data.  It is not evidence that the model's estimate for any particular SA1 is closer to the truth, which is never observed, and which SA1s are estimated to be high or low depends on the choice of covariates.
 
 ```{r}
@@ -3442,8 +3595,37 @@ hm_dec |>
   )
 ```
 
+::::: {.content-visible when-format="html"}
+
+:::: {#fig-hm-map}
+
+```{ojs}
+viewof hmPartyMap = Inputs.radio(["Teal", "Liberal"], {value: "Teal"})
+{
+  const p = hmPartyMap;
+  const domain = hmDomain(hmSa1.features.flatMap(f => [f.properties[`prae_${p}`], f.properties[`mean_${p}`]]).filter(x => x != null));
+  const fmt = d => `${d.suburb} · SA1 ${d.SA1}\nTurnout: ${d.n_k ?? "20 or fewer"}\nPRAE: ${hmPct(d[`prae_${p}`])}\nModel: ${hmPct(d[`mean_${p}`])} (${hmIv(d[`lo_${p}`], d[`hi_${p}`])})`;
+  return html`<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+    ${hmMap(`prae_${p}`, domain, "PRAE", fmt)}
+    ${hmMap(`mean_${p}`, domain, "Hierarchical model, posterior mean", fmt)}
+  </div>`;
+}
+```
+
+```{=html}
+```
+
+Choropleth maps of Wentworth SA1s shaded by estimated share of the formal vote: the proportional reverse allocation estimator (PRAE) and the posterior mean of the realised share under the hierarchical model with polling place effects.  The two maps share a colour scale; SA1s with turnout of 20 or fewer are shaded grey.  Select the Teal or the Liberal candidate with the buttons above the maps; move the pointer over an SA1 for both estimates and the model's 95% credible interval.
+
+::::
+
+:::::
+
+:::: {.content-visible when-format="pdf"}
+
 ```{r}
 #| label: fig-hm-map
+#| eval: !expr knitr::is_latex_output()
 #| fig-width: 6.5
 #| fig-height: 6.5
 #| fig-cap: "Choropleth maps of Wentworth SA1s shaded by estimated share of the formal vote for the Teal and Liberal candidates: the proportional reverse allocation estimator (PRAE) and the posterior mean of the realised share under the hierarchical model with polling place effects.  A common colour scale is used across the four panels."
@@ -3468,8 +3650,39 @@ st_read(here("data/2025/wentworth/sa1_wentworth_shp.json"), quiet = TRUE) |>
   theme(legend.position = "bottom")
 ```
 
+::::
+
+::::: {.content-visible when-format="html"}
+
+:::: {#fig-hm-vs-prae}
+
+```{ojs}
+viewof hmPartyScatter = Inputs.radio(hmParties, {value: "Teal"})
+{
+  const d = hmEst.filter(r => r.party === hmPartyScatter);
+  return hmScatter(d, {
+    x: "prae", y: "mean", domain: hmDomain(d.flatMap(r => [r.prae, r.mean])),
+    xlabel: "Proportional reverse allocation estimator (PRAE, %) →",
+    ylabel: "↑ Hierarchical model, posterior mean (%)",
+    fmt: r => `${r.suburb} · SA1 ${r.SA1}\nTurnout: ${r.n_k}\nPRAE: ${hmPct(r.prae)}\nModel: ${hmPct(r.mean)} (${hmIv(r.lo, r.hi)})`
+  });
+}
+```
+
+```{=html}
+```
+
+Posterior means of realised SA1-level shares of the formal vote under the hierarchical model with polling place effects (vertical axis) against the proportional reverse allocation estimator (PRAE, horizontal axis).  Each point is an SA1, with size proportional to turnout; SA1s with turnout of 20 or fewer are excluded.  The diagonal line corresponds to equality between the two estimates.  Select a party with the buttons above the plot; move the pointer over a point for details of that SA1.
+
+::::
+
+:::::
+
+:::: {.content-visible when-format="pdf"}
+
 ```{r}
 #| label: fig-hm-vs-prae
+#| eval: !expr knitr::is_latex_output()
 #| fig-cap: "Posterior means of realised SA1-level shares of the formal vote under the hierarchical model with polling place effects (vertical axis) against the proportional reverse allocation estimator (PRAE, horizontal axis), by party.  Each point is an SA1, with size proportional to turnout; SA1s with turnout of 20 or fewer are excluded.  The diagonal line corresponds to equality between the two estimates."
 ggplot(
   hm_pt20 |> mutate(party = factor(hm_parties[party], levels = hm_parties)),
@@ -3491,6 +3704,8 @@ ggplot(
   theme(panel.grid.minor = element_blank()) +
   labs(x = "Proportional reverse allocation estimator (PRAE)", y = "Hierarchical model, posterior mean")
 ```
+
+::::
 
 ```{r}
 #| label: hm-regression
@@ -3620,7 +3835,7 @@ The larger lesson does not depend on those refinements.  The indeterminacy of th
 \addtocontents{toc}{\protect\DeclareTOCStyleEntry[entrynumberformat=\protect\appendixtocnumber,numwidth=6em]{tocline}{section}}
 ```
 
-# [Appendix A ]{.content-visible when-format="html"}Pre-processing and correcting errors in the AEC's SA1-to-polling place allocations {#sec-preprocessing .appendix}
+# [Appendix A:&nbsp;]{.content-visible when-format="html"}Pre-processing and correcting errors in the AEC's SA1-to-polling place allocations {#sec-preprocessing .appendix}
 
 The allocation matrix $\tilde{\mathbf{A}}$ (derived from the AEC's SA1-to-polling place file) and the polling place vote counts 
 $\bfV$ are produced by distinct data pipelines inside the AEC.  $\tilde{\mathbf{A}}$ is derived from electoral roll mark-off data compiled by polling officials; $\bfV$ is compiled from ballot counts overseen by 
@@ -3808,7 +4023,7 @@ The optimal value of @eq-phase1 is zero if and only if
 @eq-party-feasibility is feasible.  When positive, the optimal slack vector 
 identifies which polling places drive the incompatibility and by how much. -->
 
-## Adjusting the Allocation Matrix {#sec-correction .appendix}
+## Adjusting the AEC's allocation matrix {#sec-correction .appendix}
 
 Letting $\epsilon_j = \sum_k \tilde{A}_{jk} - n_j$ denote the signed discrepancy for
 polling place $j$, rows with $\epsilon_j \neq 0$ are infeasible and require adjustment.  Let $\mathcal{K}_j = \{k : \tilde{A}_{jk} > 0\}$ be the set of non-zero entries in
@@ -3835,7 +4050,7 @@ Astar <- A_raw
 ```
 
 
-# [Appendix B: ]{.content-visible when-format="html"}Fréchet bounds under additivity and simplex constraints {#sec-frechet-bounds .appendix}
+# [Appendix B:&nbsp;]{.content-visible when-format="html"}Fréchet bounds on SA1-level vote shares: definition and derivation {#sec-frechet-bounds .appendix}
 
 ::: {#def-frechet-bounds}
 **Fréchet bounds under additivity.** The _Fréchet bounds_ on the SA1-level vote share $\theta_{kp}$
@@ -3975,7 +4190,7 @@ onto each coordinate $\theta_{kp}$: they reveal that, for the
 parties of greatest substantive interest, the projection is close to the entire
 unit interval.
 
-# [Appendix C: ]{.content-visible when-format="html"}Diaconis-Howes algorithm for sampling uniformly from the set of feasible tables {#sec-sampling .appendix}
+# [Appendix C:&nbsp;]{.content-visible when-format="html"}Diaconis-Howes algorithm for sampling uniformly from the set of feasible tables {#sec-sampling .appendix}
 
 In the language of group theory, the symmetric group $S_{n_j}$ acts on the $n_j$ voters at polling place $j$ by permuting their labels.  A feasible table requires the product of two subgroups acting on $S_{n_j}$: the subgroup $R$ of permutations that respect the row sums (permuting voters within SA1s, keeping each voter in their originating SA1), and the subgroup $C$ of permutations that respect the column sums (permuting voters within parties). The group $G = R \times C$ acts on $S_{n_j}$ by relabelling voters within SA1s and within parties simultaneously.  The collection of all permutations encoding the same table (cell counts) is called the _orbit_ of that table under the group action.  Each unique table corresponds to one of the orbits of the group action $R \backslash S_{n_j}/C$.   The task of sampling uniformly from the set of feasible tables is equivalent to sampling uniformly from the set of orbits of $G$ acting on $S_{n_j}$.
 
@@ -4004,7 +4219,7 @@ Stage 2 is the second step of the Burnside process: sampling a table from the SM
 
 Two properties of the lumped Burnside process are worth emphasising for the present application.  First, the chain can move from any feasible table to any other in a single step, including tables with very different sparsity structure.  A table with zeros in many cells --- such as a vertex solution of the transportation polytope --- is not a trap: the sequential multivariate hypergeometric (SMH) sampling in Stage 2 can produce positive entries in any cell regardless of whether that cell was zero in the current table, because the cycle decomposition in Stage 1 generates row and column totals for each cycle length independently of the current cell values.  This contrasts with the swap chain of @diaconis1998, which changes four entries of the table by one at each step.  That chain can also reach every feasible table, but only through many small steps, and at a table with many zeros most proposed moves would make an entry negative and are rejected.  Second, the per-step computational cost is modest: Stage 1 requires only $O(\log Z_{jkp})$ random draws per nonzero cell on average --- since a random permutation of $m$ objects has $O(\log m)$ cycles in expectation --- and Stage 2 requires one pass of SMH sampling per active cycle length, each of which is a small independent sub-problem.
 
-# [Appendix D: ]{.content-visible when-format="html"}Iterative proportional fitting and the expected table given the margins {#sec-ipf .appendix}
+# [Appendix D:&nbsp;]{.content-visible when-format="html"}Iterative proportional fitting and the expected table given the margins {#sec-ipf .appendix}
 
 An alternative to sampling the unobserved tables $\bfZ_j$ (@sec-hierarchical) is to replace each with a single fitted table: the table of expected counts implied by the current cell probabilities $\bftheta_{jk}$, adjusted to reproduce the observed margins.  An earlier implementation of the model in this paper proceeded in this way, embedding the adjustment in the E-step of an EM algorithm.  We record the relevant result here, and why we do not rely on it.
 
@@ -4046,7 +4261,7 @@ $\mathbf{M}^\ast$ is a large-sample approximation to the conditional expectation
 
 More importantly, _any_ single fitted table, exact or approximate, discards the variation of $\bfZ_j$ around its conditional expectation.  That variation is one of the sources of variation in the hierarchical model, alongside $\bfSigma$, $\boldsymbol{\Omega}$ and $\mathbf{T}$, and the covariance matrices cannot be estimated reliably once it is suppressed: in simulations, estimates of $\bfSigma$ obtained this way were insensitive to the value of $\bfSigma$ used to generate the data, and the resulting intervals for SA1-level vote shares covered the truth far less often than their nominal rate.  We therefore sample the tables (@sec-hierarchical), and regard fitted tables of the kind in @prp-ipf as useful for obtaining point estimates and starting values only.
 
-# [Appendix E: ]{.content-visible when-format="html"}Full conditional distributions for the Gibbs sampler {#sec-gibbs .appendix}
+# [Appendix E:&nbsp;]{.content-visible when-format="html"}Full conditional distributions for the Gibbs sampler {#sec-gibbs .appendix}
 
 This appendix states the update used at each step of the Gibbs sampler of @sec-hierarchical: the full conditional distribution where we sample from it directly, and otherwise the target density and the acceptance probability.
 
@@ -4054,7 +4269,10 @@ _Notation._  Let $d = P - 1$.  Let $N$ be the number of SA1-by-polling-place cel
 $$
 \ell_{jk}(\boldsymbol{\eta}) = \sum_{p=1}^{d} Z_{jkp}\,\eta_p - \tilde{A}_{jk} \log\Bigl(1 + \sum_{p=1}^{d} e^{\eta_p}\Bigr).
 $$ {#eq-gibbs-loglik}
-We write $\text{IW}(\nu, \mathbf{S})$ for the inverse-Wishart distribution with density proportional to $|\mathbf{C}|^{-(\nu + d + 1)/2} \exp\{-\tfrac{1}{2}\text{tr}(\mathbf{S}\mathbf{C}^{-1})\}$.  The priors of @sec-hierarchical are $\bfSigma \sim \text{IW}(\nu_0, \mathbf{S}_\Sigma)$, $\boldsymbol{\Omega} \sim \text{IW}(\nu_0, \mathbf{S}_\Omega)$ and $\mathbf{T} \sim \text{IW}(\nu_0, \mathbf{S}_T)$ with $\nu_0 = P + 1$, $\mathbf{S}_\Sigma = \mathbf{S}_\Omega = 0.5^2\,\bfI$ and $\mathbf{S}_T = 0.3^2\,\bfI$.
+We write $\text{IW}(\nu, \mathbf{S})$ for the inverse-Wishart distribution with density proportional to $$
+|\mathbf{C}|^{-(\nu + d + 1)/2} \exp\{-\tfrac{1}{2}\text{tr}(\mathbf{S}\mathbf{C}^{-1})\}
+$$  
+The priors of @sec-hierarchical are $\bfSigma \sim \text{IW}(\nu_0, \mathbf{S}_\Sigma)$, $\boldsymbol{\Omega} \sim \text{IW}(\nu_0, \mathbf{S}_\Omega)$ and $\mathbf{T} \sim \text{IW}(\nu_0, \mathbf{S}_T)$ with $\nu_0 = P + 1$, $\mathbf{S}_\Sigma = \mathbf{S}_\Omega = 0.5^2\,\bfI$ and $\mathbf{S}_T = 0.3^2\,\bfI$.
 
 ## The tables, log-odds and SA1 effects {.appendix}
 
@@ -4155,6 +4373,11 @@ The second and third terms are the log ratio of the inverse-Wishart prior densit
 ## Implementation details {.appendix}
 
 The proposal standard deviations $\tau_\delta$, $\tau_\beta$, $\tau_\Sigma$, $\tau_T$ and $\tau_\Omega$ are adapted during the warm-up iterations towards an acceptance rate of 0.3 (each is multiplied by $\exp\{0.05(a - 0.3)\}$ after every iteration, where $a$ is the acceptance rate of that move in the iteration) and are held fixed thereafter.  The elliptical slice sampling updates are limited to 60 shrinkages of the bracket, after which the current value is retained.  Chains are started with $\boldsymbol{\eta}_k$ and $\boldsymbol{\eta}_{jk}$ at the log-odds of the PRAE, $\boldsymbol{\Gamma}$ at the least-squares fit of those log-odds to the covariates, the offsets and polling place effects at zero, $\mathbf{T} = 0.3^2\,\bfI$, and a feasible table for each polling place constructed by the north-west corner rule and then updated by 50 passes of step 1.  The chains differ in their starting values for $\bfSigma$ and $\boldsymbol{\Omega}$, which are $(0.5c)^2\,\bfI$ with $c$ equal to 0.3, 1, 2 and 4.  The realised SA1-level vote shares are computed from the tables at each retained iteration.
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
 
 ```{r}
 knitr::knit_exit()

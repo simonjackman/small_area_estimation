@@ -203,9 +203,7 @@ sa1Map("prae_Teal", d3.extent(sa1.features, f => f.properties.prae_Teal), "Teal 
 
 - Wentworth, 2025: `r K` SA1s, `r format(sum(pp$turnout), big.mark = ",")` votes, Teal incumbent `r sprintf("%.1f", 100 * sum(V_counts[, "Teal"]) / sum(V_counts))`%, Liberal `r sprintf("%.1f", 100 * sum(V_counts[, "LP"]) / sum(V_counts))`%
 
-- **Votes are tallied at polling places.**  
-
-- **But votes aren't counted by SA1.**  Votes shares on the map are estimates, and simple ones at that.
+- **Votes are tallied at polling places, not SA1s**.  Votes shares on the map are estimates, and simple ones at that.
 
 ::: {.takeaway}
 How much can the data tell us about each SA1?
@@ -617,7 +615,7 @@ Each SA1 gets a weighted average of the results at the polling places its voters
 
 - **Not self-consistent:** push the PRAE back through the turnout counts and 9,047 votes (8% of turnout) land with the wrong party; at 43 of `r J` polling places some party is off by more than 5 points
 
-- No uncertainty intervals, no statement of assumptions; simple and rationalizable via appeals to 
+- No uncertainty intervals, no statement of assumptions; simple, and (implicitly/naïvely/ex-post) rationalised by Laplace's principle of insufficient reason (Keynes's "principle of indifference"): no basis for treating a polling place's voters differently, so treat them alike
 :::
 
 ::::::
@@ -1101,17 +1099,18 @@ scatter(
 |:--|:--|:--|
 | Equally likely | arrangements of labelled particles | occupancy counts |
 | 2 particles, 2 states: (2,0), (1,1), (0,2) | 1/4, 1/2, 1/4 | 1/3, 1/3, 1/3 |
+| Particles that follow it | none exactly; a good approximation for dilute, hot gases | bosons: photons, helium-4 atoms, gluons |
 | At a polling place | ballots dealt to voters: SMH | feasible tables: uniform |
 | Weight on a table | $\propto 1/\prod_{k,p} Z_{jkp}!$ | constant |
 | Lopsided tables | rare | common |
 | Model for voters | SA1s share the polling place's vote shares | every cell has its own shares, flat prior |
 
-- Distinguishable voters do not settle it: arrangements are equally likely only if the SA1s at a polling place vote alike
+<!-- - Distinguishable voters do not settle it: arrangements are equally likely only if the SA1s at a polling place vote alike -->
 
-- Physics has experiments to say which count applies; we have only the margins
+- Physics has experiments to say which count applies; we have only the margins of the tables and no ground truth
 
 :::
 
 ::: {.takeaway}
-The labels are our analogy.  Tables as orbits of assignments: Diaconis and Simper (2022); Diaconis and Howes (2025).
+The "I'm not a physicist" caveat: Fermions (electrons, protons, neutrons) follow a third rule, Fermi--Dirac: at most one particle per state.  The labels in the table above are my likely imprecise and incomplete take.  On occupancy statistics: see Feller (1968, ch. II, sec. 5);  tables as orbits of assignments, Diaconis and Simper (2022); Diaconis and Howes (2025).  On probability for bosons: Chatterjee and Diaconis (2014, *J. Phys. A*).
 :::

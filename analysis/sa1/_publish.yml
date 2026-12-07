@@ -1,0 +1,4 @@
+- source: sa1.qmd
+  netlify:
+    - id: a2555d1b-4fb9-4154-98dc-406fcad91a1e
+      url: https://jackman-sa1.netlify.app
