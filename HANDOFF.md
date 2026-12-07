@@ -11,8 +11,8 @@ and syncing only. Written 7 December 2026 on the laptop (Apple silicon, `arm64`)
 - **Treat GitHub as the source of truth.** Before starting on another machine: let iCloud finish
   syncing, then `git status` and `git pull`. Before leaving a machine: commit and push.
 - Do not have the project open on two machines at once. iCloud resolves clashes by writing
-  duplicates with a " 2" suffix; `sa1 2.rmarkdown`, `sa1_slides 2.html` and a file named `1`
-  look like leftovers of that kind (none is tracked).
+  duplicates with a " 2" suffix (four such files and folders were cleared out on 7 December).
+  To list any new ones: `find . -name '* [0-9]' -o -name '* [0-9].*'`.
 - If `git status` reports a damaged repository or unexpected changes after a sync, a fresh
   `git clone` outside iCloud is the fallback, with the untracked inputs below copied across.
 
