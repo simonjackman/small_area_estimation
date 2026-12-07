@@ -12,6 +12,9 @@ M-step, SAEM, DEM, joint MAP, and the Stan models) are **superseded**. They are 
 reference. `mcem_fit.RData` is a point estimate only: its variance components and intervals
 are not valid (see the 4 December notes).
 
+**Working from another machine:** see `HANDOFF.md` (inputs that are not in git, software and
+fonts, syncing through iCloud and GitHub, and the render-and-publish checklist).
+
 ---
 
 ## Reported model changed on 6 December 2026: renter share replaces Indigenous share
