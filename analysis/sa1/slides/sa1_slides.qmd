@@ -670,7 +670,7 @@ A point estimate conceals the indeterminacy.  Whatever precision it conveys come
 | Hierarchical models | King, Rosen and Tanner (1999); Rosen et al. (2001); Wakefield (2004); Greiner and Quinn (2009) | closest to Greiner and Quinn, with SA1s **crossed** with polling places |
 
 ::: {style="font-size:0.8em; margin-top:0.6em;"}
-Same family: network tomography (traffic flows from link counts), isotope mixing models in ecology, emissions from monitoring sites.  Mixtures are observed and sources are wanted.  Here the mixing matrix is known exactly, but a source's signature changes from one mixture to the next.
+Analogs in other disciplines: network tomography (traffic flows from link counts), isotope mixing models in ecology, emissions from monitoring sites.  Mixtures are observed but we want inferences for sources (here, SA1s).  Here the mixing matrix is known exactly (AEC routing table), but a source's signature changes over observed mixtures (polling places).
 :::
 
 ::::::
