@@ -193,6 +193,10 @@ sa1Map("prae_Teal", d3.extent(sa1.features, f => f.properties.prae_Teal), "Teal 
   {width: 520, height: 530})
 ```
 
+::: {.dim style="font-size:0.85em; text-align:center; margin-top:-0.4em;"}
+Estimates: proportional reverse allocation (PRAE), the standard method.  More on what it assumes shortly.
+:::
+
 :::
 
 ::: {.column style="width: 50%; font-size: 1.3em;"}
