@@ -188,13 +188,13 @@ pp_share <- function(types) sprintf("%.0f", 100 * sum(pp$turnout[pp$type %in% ty
 
 ```{ojs}
 //| label: ojs-wall-map
-sa1Map("prae_Teal", d3.extent(sa1.features, f => f.properties.prae_Teal), "Teal share of the formal vote, by SA1 (%)",
+sa1Map("prae_Teal", d3.extent(sa1.features, f => f.properties.prae_Teal), "Teal 1st preferences (%), 2025 Federal election, by SA1",
   p => `${p.suburb} · SA1 ${p.SA1}\nTurnout: ${p.n_k}\nTeal: ${pct(p.prae_Teal)}\nLiberal: ${pct(p.prae_Liberal)}`,
   {width: 520, height: 530})
 ```
 
 ::: {.dim style="font-size:0.85em; text-align:center; margin-top:-0.4em;"}
-Estimates: proportional reverse allocation (PRAE), the standard method.  More on what it assumes shortly.
+Estimates for Wentworth: proportional reverse allocation (PRAE), the standard method.  More on what it assumes shortly.
 :::
 
 :::
@@ -205,7 +205,7 @@ Estimates: proportional reverse allocation (PRAE), the standard method.  More on
 
 - SA1: the smallest Census geography, about 260 adult citizens
 
-- Wentworth, 2025: `r K` SA1s, `r format(sum(pp$turnout), big.mark = ",")` votes, Teal incumbent `r sprintf("%.1f", 100 * sum(V_counts[, "Teal"]) / sum(V_counts))`%, Liberal `r sprintf("%.1f", 100 * sum(V_counts[, "LP"]) / sum(V_counts))`%
+- **Wentworth, 2025:** `r K` SA1s, `r format(sum(pp$turnout), big.mark = ",")` votes, Teal incumbent `r sprintf("%.1f", 100 * sum(V_counts[, "Teal"]) / sum(V_counts))`%, Liberal `r sprintf("%.1f", 100 * sum(V_counts[, "LP"]) / sum(V_counts))`%
 
 - **Votes are tallied at polling places, not SA1s**.  Votes shares on the map are estimates, and simple ones at that.
 
@@ -538,9 +538,9 @@ viewof ppSel = {
     </table>
     <div class="key">
       <div style="text-align:center;font-size:21px;margin:4px 0 8px 0;">${sym("Y", "jp")} = Σ<sub class="sym">k</sub> ${sym("A", "jk")} ${sym("θ", "jkp")}</div>
-      <div><span class="sw" style="background:rgba(66,175,240,0.6);"></span>${sym("Y", "jp")}: party ${sym("p", "")}'s share of the votes at polling place ${sym("j", "")}.  Observed.</div>
-      <div><span class="sw" style="background:rgba(127,209,139,0.6);"></span>${sym("A", "jk")}: the share of polling place ${sym("j", "")}'s voters who live in SA1 ${sym("k", "")}.  Observed.</div>
-      <div><span class="sw" style="background:rgba(255,255,255,0.3);"></span>${sym("θ", "jkp")}: party ${sym("p", "")}'s share among those voters.  Never observed.</div>
+      <div><span class="sw" style="background:rgba(66,175,240,0.6);"></span>${sym("Y", "jp")}: party ${sym("p", "")}'s share of the votes at polling place ${sym("j", "")}.  <strong>Observed.</strong></div>
+      <div><span class="sw" style="background:rgba(127,209,139,0.6);"></span>${sym("A", "jk")}: the share of polling place ${sym("j", "")}'s voters who live in SA1 ${sym("k", "")}.  <strong>Observed.</strong></div>
+      <div><span class="sw" style="background:rgba(255,255,255,0.3);"></span>${sym("θ", "jkp")}: party ${sym("p", "")}'s share among those voters.  <strong>Never observed.</strong></div>
     </div>`;
   return div;
 }
@@ -667,6 +667,7 @@ A point estimate conceals the indeterminacy.  Whatever precision it conveys come
 | Backward assumption | Freedman's neighbourhood model | the PRAE |
 | Bounds (Duncan-Davis) | informative where one group dominates | no SA1 dominates a polling place |
 | Covariates | on precincts | **on the rows**: Census data for SA1s |
+| Hierarchical models | King, Rosen and Tanner (1999); Rosen et al. (2001); Wakefield (2004); Greiner and Quinn (2009) | closest to Greiner and Quinn, with SA1s **crossed** with polling places |
 
 ::: {style="font-size:0.8em; margin-top:0.6em;"}
 Same family: network tomography (traffic flows from link counts), isotope mixing models in ecology, emissions from monitoring sites.  Mixtures are observed and sources are wanted.  Here the mixing matrix is known exactly, but a source's signature changes from one mixture to the next.
@@ -753,14 +754,15 @@ $$
 \boldsymbol{\eta}_k &\sim N(\boldsymbol{\Gamma}' \mathbf{x}_k,\ \boldsymbol{\Sigma}) \\[4pt]
 \boldsymbol{\eta}_{jk} &= \boldsymbol{\eta}_k + \boldsymbol{\delta}_{v(j)} + \boldsymbol{\beta}_j + \boldsymbol{\xi}_{jk} \\[4pt]
 \boldsymbol{\beta}_j &\sim N(\mathbf{0}, \mathbf{T}), \quad \boldsymbol{\xi}_{jk} \sim N(\mathbf{0}, \boldsymbol{\Omega}) \\[4pt]
-\mathbf{Z}_{jk} &\sim \text{Multinomial}\big(\tilde{A}_{jk},\ \text{softmax}(\boldsymbol{\eta}_{jk}, 0)\big) \\[4pt]
-\textstyle\sum_k Z_{jkp} &= V_{jp} \quad \text{exactly} \\[14pt]
+\mathbf{Z}_{jk} &\sim \text{Multinomial}\big(\tilde{A}_{jk},\ \boldsymbol{\pi}_{jk}\big) \\[4pt]
+\log\big(\pi_{jkp} / \pi_{jk,\text{Teal}}\big) &= \eta_{jkp} \\[4pt]
+\textstyle\sum_k Z_{jkp} &= V_{jp} \quad \text{exactly} \\[8pt]
 \theta_{kp} &= \frac{\sum_j Z_{jkp}}{\sum_j \tilde{A}_{jk}}
 \end{aligned}
 $$
 
 ::: {style="font-size:0.8em;"}
-The SA1 share $\boldsymbol{\theta}_k = \{\theta_{kp}\}$ is the *realised* share: the SA1's votes in the sampled tables, summed over polling places.  It is not $\text{softmax}(\boldsymbol{\eta}_k, 0)$, which is the SA1's expected share at an election-day polling place with $\boldsymbol{\beta}_j = \boldsymbol{\xi}_{jk} = \mathbf{0}$.
+A multinomial logit for each cell, Teal incumbent as baseline.  The SA1 share $\boldsymbol{\theta}_k = \{\theta_{kp}\}$ is the *realised* share: the SA1's votes in the sampled tables, summed over polling places $j$; not the share implied by $\boldsymbol{\eta}_k$ alone.
 :::
 
 :::
@@ -769,7 +771,7 @@ The SA1 share $\boldsymbol{\theta}_k = \{\theta_{kp}\}$ is the *realised* share:
 
 ::: {.tight}
 
-- $\mathbf{x}_k$: Census covariates **for the SA1** (Jewish, professional, median age, renters)
+- $\mathbf{x}_k$: Census covariates **for the SA1** (Jewish, professional, median age, renters; Wentworth specific)
 
 - $\boldsymbol{\delta}$: offsets for pre-poll, postal, absent
 
